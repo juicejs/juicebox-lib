@@ -1,0 +1,16 @@
+.mark {
+  vertical-align: middle;
+
+  &--done {
+    color: var(--color-success);
+  }
+
+  &--failed {
+    color: var(--color-error);
+  }
+}
+
+// A failed move's row
+.failed {
+  color: var(--color-error);
+}

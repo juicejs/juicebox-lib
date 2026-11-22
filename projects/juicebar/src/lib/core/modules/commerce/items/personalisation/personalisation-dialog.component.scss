@@ -1,0 +1,32 @@
+.persons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.person {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+
+  &__article {
+    padding: 0 4px;
+    font-weight: 600;
+  }
+
+  &__description {
+    margin: 0 0 8px;
+    color: var(--color-text-secondary);
+  }
+}
+
+.submit {
+  margin-top: 16px;
+}
+
+@media (max-width: 768px) {
+  .persons {
+    grid-template-columns: 1fr;
+  }
+}

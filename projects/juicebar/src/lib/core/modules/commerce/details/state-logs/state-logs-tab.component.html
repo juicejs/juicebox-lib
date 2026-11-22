@@ -1,0 +1,18 @@
+<app-data-table
+  [rows]="rows()"
+  [columns]="columns"
+  [totalCount]="rows().length"
+  [pageSize]="pageSize()"
+  [pageSizeOptions]="[]"
+  [emptyMessage]="'no_data_to_display' | translate">
+  <ng-template [cellDef]="'result'" let-row>
+    @if (row.failed) {
+      <app-icon [icon]="'error'" class="mark mark--failed" [attr.aria-label]="'error' | translate" />
+    } @else {
+      <app-icon [icon]="'check_circle'" class="mark mark--done" [attr.aria-label]="'success' | translate" />
+    }
+  </ng-template>
+  <ng-template [cellDef]="'timestamp'" let-row>{{ row.timestamp | date: 'dd.MM.yy - HH:mm' }}</ng-template>
+  <ng-template [cellDef]="'state'" let-row><span [class.failed]="row.failed">{{ row.state }}</span></ng-template>
+  <ng-template [cellDef]="'error'" let-row><span [class.failed]="row.failed">{{ row.error }}</span></ng-template>
+</app-data-table>

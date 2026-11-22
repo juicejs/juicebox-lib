@@ -1,6 +1,6 @@
 import { EnvironmentProviders, inject, makeEnvironmentProviders, provideEnvironmentInitializer } from '@angular/core';
 import { BASE_APP_CONFIG, BaseAppConfig, USERS_CUSTOMIZATION, EXPORTS_CUSTOMIZATION, LOCATIONS_CUSTOMIZATION, CATEGORIES_CUSTOMIZATION, COMMUNICATIONS_CUSTOMIZATION, CONFIGURATIONS_CUSTOMIZATION } from '../../../config/base-app.config';
-import { ENTITIES_CUSTOMIZATION } from '../../../config/base-app.config';
+import { ASSETS_CUSTOMIZATION, COMMERCE_CUSTOMIZATION, ENTITIES_CUSTOMIZATION } from '../../../config/base-app.config';
 import { SidebarService } from '../../shared/services/sidebar.service';
 import { MainTranslationPipe } from './i18n/main.translation';
 
@@ -45,6 +45,16 @@ export function provideMain(): EnvironmentProviders {
       if (inject(ENTITIES_CUSTOMIZATION, { optional: true }) != null) {
         // As the old juicebox registered it; the main dictionary reads 'entities' as "Customers"
         sidebarService.registerSidebarItem('entities', 'entities', 'entities:role', 'fa-address-book', 'entities');
+      }
+
+      if (inject(COMMERCE_CUSTOMIZATION, { optional: true }) != null) {
+        // As the old juicebox registered it; the main dictionary names it
+        sidebarService.registerSidebarItem('commerce', 'commerce', 'commerces:role', 'fa-cash-register', 'commerce');
+      }
+
+      if (inject(ASSETS_CUSTOMIZATION, { optional: true }) != null) {
+        // The old juicebox's entry, kept although its page has been empty since 2022
+        sidebarService.registerSidebarItem('assets', 'assets', 'assets:role', 'fa-university', 'assets');
       }
 
       if (config?.mainRoutes) {

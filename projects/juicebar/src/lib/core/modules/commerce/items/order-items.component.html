@@ -1,0 +1,34 @@
+<app-data-table
+  [rows]="rows()"
+  [columns]="columns"
+  [totalCount]="rows().length"
+  [pageSize]="pageSize()"
+  [pageSizeOptions]="[]"
+  [emptyMessage]="'no_data_to_display' | translate">
+  <ng-template [cellDef]="'name'" let-row>{{ row.name }}</ng-template>
+  <ng-template [cellDef]="'description'" let-row>{{ row.description }}</ng-template>
+  <ng-template [cellDef]="'price'" let-row>{{ row.price }}</ng-template>
+  <ng-template [cellDef]="'discount'" let-row>{{ row.discountText }}</ng-template>
+  <ng-template [cellDef]="'quantity'" let-row>{{ row.quantity }}</ng-template>
+  <ng-template [cellDef]="'delivery'" let-row>{{ row.attributes?.delivery }}</ng-template>
+  <ng-template [cellDef]="'total'" let-row>{{ row.grossSummary }}</ng-template>
+  <ng-template [cellDef]="'actions'" let-row>
+    <div class="dt-row-actions">
+      <button app-button appearance="icon" type="button"
+              [disabled]="!row.printable"
+              [promiseBtn]="printing()[row._id]"
+              [attr.aria-label]="('print' | translate) + ': ' + row.name"
+              [appTooltip]="'print' | translate"
+              (click)="$event.stopPropagation(); print(row)">
+        <app-icon [icon]="'picture_as_pdf'" />
+      </button>
+      <button app-button appearance="icon" type="button" class="danger"
+              [hasPermissionsHide]="'commerces:role#delete'"
+              [attr.aria-label]="('delete' | translate) + ': ' + row.name"
+              [appTooltip]="'delete' | translate"
+              (click)="$event.stopPropagation(); remove(row)">
+        <app-icon [icon]="'delete'" />
+      </button>
+    </div>
+  </ng-template>
+</app-data-table>

@@ -1,0 +1,10 @@
+@if (shown()) {
+  <app-form-field appearance="outline" class="voucher-price">
+    <app-label>{{ 'price' | translate }} (€)</app-label>
+    <input appInput type="number" [min]="min() ?? null" [max]="max() ?? null" [value]="price()"
+           (input)="emit($any($event.target).valueAsNumber)" />
+    @if (invalid()) {
+      <app-error>{{ 'invalid-price' | translate }}</app-error>
+    }
+  </app-form-field>
+}

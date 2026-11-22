@@ -1,0 +1,97 @@
+@if (order(); as order) {
+  <app-card class="order-card">
+    <div class="order-form">
+      <div class="field-row field-row--three">
+        @if (order.number) {
+          <app-form-field appearance="outline">
+            <app-label>{{ 'order_number' | translate }}</app-label>
+            <input appInput type="text" readonly [value]="order.number" />
+          </app-form-field>
+        }
+        @if (attributes()['invoiceNumber']) {
+          <app-form-field appearance="outline">
+            <app-label>{{ 'invoice_number' | translate }}</app-label>
+            <input appInput type="text" readonly [value]="attributes()['invoiceNumber']" />
+          </app-form-field>
+        }
+        <div class="field-switch">
+          <button app-button appearance="flat" type="button" [hasPermissionsHide]="'invoice:role#create'"
+                  [promiseBtn]="printPromise()" (click)="print()">
+            {{ 'print_invoice' | translate }}
+          </button>
+        </div>
+      </div>
+
+      @if (fiscal().jir || fiscal().zki) {
+        <div class="field-row">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'jir' | translate }}</app-label>
+            <input appInput type="text" readonly [value]="fiscal().jir" />
+          </app-form-field>
+          <app-form-field appearance="outline">
+            <app-label>{{ 'zki' | translate }}</app-label>
+            <input appInput type="text" readonly [value]="fiscal().zki" />
+          </app-form-field>
+        </div>
+      }
+
+      @if (state()) {
+        <div class="field-row">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'state' | translate }}</app-label>
+            <input appInput type="text" readonly [value]="stateText()" />
+          </app-form-field>
+          <div>
+            <app-form-field appearance="outline">
+              <app-label>{{ 'change_state' | translate }}</app-label>
+              <app-select [value]="chosenState() || null" [clearable]="true" [placeholder]="'state' | translate"
+                          (selectionChange)="chooseState($event.value)">
+                @for (option of states(); track option.value) {
+                  <app-option [value]="option.value">{{ option.name }}</app-option>
+                }
+              </app-select>
+            </app-form-field>
+            @if (state() === 'order') {
+              <p class="field-note">{{ 'change_state_explained' | translate }}</p>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="field-row">
+        @if (paymentMethod(); as method) {
+          <app-form-field appearance="outline">
+            <app-label>{{ 'payment_method' | translate }}</app-label>
+            <input appInput type="text" readonly [value]="method" />
+          </app-form-field>
+        }
+        @if (paymentMethod() === 'invoice-payment') {
+          <div class="field-switch">
+            <app-slide-toggle [checked]="paid()" (toggled)="setPaid($event)">{{ 'payed' | translate }}</app-slide-toggle>
+          </div>
+        }
+        @if (attributes()['platform']) {
+          <app-form-field appearance="outline" class="capitalised">
+            <app-label>{{ 'platform' | translate }}</app-label>
+            <input appInput type="text" readonly [value]="attributes()['platform']" />
+          </app-form-field>
+        }
+      </div>
+
+      @if (attributes()['user']) {
+        <div class="field-row">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'sold_by_user' | translate }}</app-label>
+            <input appInput type="text" readonly [value]="attributes()['user']" />
+          </app-form-field>
+        </div>
+      }
+
+      <div class="form-actions">
+        <button app-button appearance="raised" color="primary" type="button" [promiseBtn]="savePromise()" (click)="save()">
+          {{ 'save' | translate }}
+        </button>
+      </div>
+    </div>
+  </app-card>
+}

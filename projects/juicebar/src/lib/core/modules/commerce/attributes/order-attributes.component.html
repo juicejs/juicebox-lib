@@ -1,0 +1,33 @@
+@if (fields().length) {
+  <app-card class="order-card">
+    <form class="order-form" [formGroup]="form()">
+      @for (field of fields(); track field.key) {
+        <app-form-field appearance="outline">
+          <app-label class="capitalise">{{ field.label || field.name }}@if (field.required) {<span> *</span>}</app-label>
+          @switch (field.datatype) {
+            @case ('date') {
+              <app-datepicker [formControlName]="field.name" [minDate]="minDate" placeholder="dd-mm-yyyy" />
+            }
+            @case ('dropdown') {
+              <app-select [formControlName]="field.name" [placeholder]="field.label || field.name">
+                @for (value of field.values ?? []; track value) {
+                  <app-option [value]="value">{{ value }}</app-option>
+                }
+              </app-select>
+            }
+            @default {
+              <input appInput [type]="field.datatype" [formControlName]="field.name" />
+            }
+          }
+        </app-form-field>
+      }
+
+      <div class="form-actions">
+        <button app-button appearance="raised" color="primary" type="button"
+                [disabled]="form().invalid" [promiseBtn]="savePromise()" (click)="save()">
+          {{ 'save' | translate }}
+        </button>
+      </div>
+    </form>
+  </app-card>
+}

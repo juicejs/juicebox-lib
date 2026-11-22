@@ -1,0 +1,67 @@
+// The forms of the commerce module's tabs
+.order-card {
+  display: block;
+  max-width: 880px;
+}
+
+.order-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 24px 24px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+
+  &--three {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  &--four {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.field-switch {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+}
+
+.field-note {
+  margin: -8px 0 12px;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.field-title {
+  margin: 8px 0 4px;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.capitalised input {
+  text-transform: capitalize;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+@media (max-width: 768px) {
+  .field-row,
+  .field-row--three,
+  .field-row--four {
+    grid-template-columns: 1fr;
+  }
+}
+
+.capitalise {
+  text-transform: capitalize;
+}

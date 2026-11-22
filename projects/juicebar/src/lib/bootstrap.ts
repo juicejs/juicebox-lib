@@ -1,7 +1,8 @@
 import { EnvironmentProviders, importProvidersFrom, inject, isDevMode, makeEnvironmentProviders, provideAppInitializer } from '@angular/core';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideRouter, Routes } from '@angular/router';
-import { BASE_APP_CONFIG, BaseAppConfig, JuicebarFeature, ModuleConfig } from './config/base-app.config';
+import { BASE_APP_CONFIG, BaseAppConfig, FEATURE_TABS, JuicebarFeature, ModuleConfig } from './config/base-app.config';
+import { applyFeatureTabs } from './config/route-customization';
 import { DialogModule } from '@angular/cdk/dialog';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { CdkTableModule } from '@angular/cdk/table';
@@ -22,7 +23,9 @@ import { unsavedChangesGuard } from './core/shared/guards/unsaved-changes.guard'
 import { BrandService } from './core/shared/services/brand.service';
 
 export function provideJuicebar(config: BaseAppConfig, ...features: JuicebarFeature[]): EnvironmentProviders {
-  const featureRoutes = features.flatMap(f => f.routes);
+  // The tabs modules add to each other's pages (commerce's Purchases on a customer) go into those pages' routes
+  const featureTabs = features.flatMap(f => f.tabs ?? []);
+  const featureRoutes = applyFeatureTabs(features.flatMap(f => f.routes), featureTabs);
   const featureProviders = features.map(f => f.providers);
 
   return makeEnvironmentProviders([
@@ -32,6 +35,7 @@ export function provideJuicebar(config: BaseAppConfig, ...features: JuicebarFeat
       useValue: config,
     },
     provideRouter(generateRoutes(config.modules, config.mainRoutes, featureRoutes)),
+    { provide: FEATURE_TABS, useValue: featureTabs },
     DialogService,
     SnackbarService,
     importProvidersFrom(

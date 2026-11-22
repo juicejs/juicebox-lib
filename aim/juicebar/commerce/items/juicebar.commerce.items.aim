@@ -1,0 +1,213 @@
+---
+aim: juicebar.commerce.items
+kind: intent
+parent: juicebar.commerce
+approved_by: Mario
+approved_at: 2026-11-22
+---
+
+# Order items
+
+## Summary
+
+The Items tab of an opened order: the order's items with their prices, printing an item's tickets and removing an item; and the dialog that adds an article to the order, with what the article's asset needs chosen first: a voucher's price, a ticket's day, time and number of persons, or seats on the room plan, and, for an article that is personalised, a person for each unit.
+
+## Requirements
+
+- **ITEMLIST** — The tab lists the order's items, all on one page: Name, the article's name in the admin's language; Description, the article's short description in the admin's language; Price, the item's gross price before discount, else its gross price; Discount, the item's discount with two decimals, else 0; Quantity; Delivery; Total price, the item's gross total; and the item's actions.
+- **ITEMADDBTN** — "Add item" is the tab's button, shown only while the order is not locked.
+- **ITEMPRINT** — "Print", off for an item without issued assets, downloads one ticket as `ticket.pdf` for each unit of the item's quantity: the ticket of the unit's asset, for the order's customer, with the item, the unit's person where the item is personalised (the item's one person where it holds a single one) and the order.
+- **ITEMDELETE** — The delete button, for staff with `commerces:role#delete`, asks "Are you sure you want to delete item?", with Cancel and Ok. Confirmed, the item is removed, "Item deleted" shows and the items are read again; a refusal shows "Item delete failed". Cancelled, nothing is removed.
+- **ADDDIALOG** — "Add item" opens the dialog "Add item"; a click outside it and the Escape key do not close it, and "Close" and the × close it without adding.
+- **ADDOFFER** — For an order whose attributes set `addOffer`, the dialog asks for an Offer first: it offers the first 10 offers that are not archived, and typing offers those whose name contains the text in the admin's language. Choosing an offer offers that offer's articles, each named by its title, and clears the article chosen. Without `addOffer` no offer is asked.
+- **ADDARTICLE** — Article offers, with its name and short description in the admin's language, the 10 most recently created articles that are not archived and are no package, and typing offers those whose name contains the text in the admin's language; once an offer is chosen, the offer's articles. Quantity is a number, 1 at first, at most the article's stock. Choosing an article with no stock left warns "No more assets of this element available. Please check stocks.". For a voucher article, the rate of its first price's VAT configuration is read with the price.
+- **ADDASSET** — Under the fields the dialog shows what the article's asset needs: for a `voucher` asset the voucher price; for a ticket sold by `tickets:calendar` or `group:tickets:calendar` the calendar ticket; for a ticket sold by `tickets:seating` the seats; for any other asset nothing.
+- **VOUCHER** — Where the voucher has a minimum or a maximum price, "Price" takes the price in euros, the minimum at first where it has both; a price outside them shows the label `invalid-price`.
+- **CALENDAR** — The calendar ticket has a date picker that starts today, its placeholder the label `select_start_date`. The days with hours in the ticket's calendar are marked, within the period the calendar is open, which ends as many days earlier as the slot rule's `time_validation`. Where the ticket's slot rule has a start day, only that weekday can be chosen, within the same period. For the day chosen the free time slots are read, and a list of times offers them, the first chosen, unless the ticket has a slot rule; with a slot rule the day's lowest free quantity applies. A group ticket asks "Bitte Personenanzahl eingeben", the number of persons, at least 1, 1 at first.
+- **SEATS** — The seats show the ticket's room plan with the free seats green and a legend of the labels `available` (green) and `selected` (red). A click on a free seat selects it, red; a click on a selected seat frees it again; once as many seats are selected as the quantity, a further seat replaces the one selected first. The plan can be moved and zoomed, by pinching and by a double tap. Where the plan's drawing cannot be read, the dialog closes.
+- **ADDCHECK** — "Add" is on only when an article is chosen, a quantity given and, where asked, an offer, and the article can be sold now: its availability period has begun and not ended; it is not sold out; its stock, the chosen slot's free quantity and, for a group ticket, the persons times the quantity are not short of the quantity; a voucher's price is within its minimum and maximum; for an article with a slot rule, today is no other weekday than the rule's start day where today is the article's start day, and today's slot for the chosen day has not ended; and as many seats are selected as the quantity.
+- **ADDPERSON** — For an article that is personalised, "Add" first opens "Personalisation" with one block per unit of the quantity, each with the article's name and short description and "Vorname", "Nachname", "E-Mail Adresse", all required, the e-mail address a valid one, and "Tel.-Nr."; "Submit" is off until every block is valid. The × cancels, and then nothing is added and the item dialog stays open.
+- **ADDSEND** — For seats, one item is added per seat, each of quantity 1 with the seat; otherwise one item with the quantity: for a calendar ticket with the chosen slot's start and end, for a voucher with its net price, the price divided by one plus the VAT rate, to five decimals. The item's attributes hold the offer chosen and the persons; for an item that is not a seat they are the same as what is sent for the stock. An item the backend refuses shows "No more assets of this element available. Please check stocks.". Then the dialog closes and the items are read again.
+
+## Tests
+
+- A locked order shows no "Add item".
+- An item without issued assets has its "Print" off.
+- Answering the delete question with "Ok" removes the item and shows "Item deleted".
+- Without `addOffer` on the order the dialog asks no offer, and "Add" turns on once an available article and a quantity are chosen.
+- A voucher with prices from 10 to 50 shows `invalid-price` for 60 and keeps "Add" off.
+- With quantity 2 on a seated ticket, a third click on a free seat frees the seat selected first.
+- A personalised article with quantity 3 asks three persons before it is added.
+- A voucher priced at 119 with a VAT rate of 19 is added with a net price of 100.
+
+## View: OrderItems
+
+### Summary
+
+The Items tab: the order's items.
+
+### Display
+
+- Each item's name and short description in the admin's language, price, discount, quantity, delivery and total — [reads](aim:juicebar.commerce#Record:OrderItem), [reads](aim:juicebar.commerce#Record:ItemDiscount), [satisfies](aim:juicebar.commerce.items#Requirements[ITEMLIST]), [satisfies](aim:juicebar.commerce#Requirements[COMEUR])
+- "Add item" while the order is not locked — [reads](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.items#Requirements[ITEMADDBTN])
+- "Print", off without issued assets — [satisfies](aim:juicebar.commerce.items#Requirements[ITEMPRINT])
+- The delete button for staff with `commerces:role#delete` — [satisfies](aim:juicebar.commerce.items#Requirements[ITEMDELETE]), [satisfies](aim:juicebar.commerce#Requirements[COMROLE])
+
+### Actions
+
+- Add item — [navigates](aim:juicebar.commerce.items#View:AddItemDialog)
+- Print — [exposes](aim:juicebar.commerce.items#Operation:PrintItemTickets)
+- Delete — [exposes](aim:juicebar.commerce.items#Operation:RemoveItem)
+
+### Layout
+
+- "Add item" is the tab's action; "Print" and delete are icon buttons on each row.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/order-items.component.ts#OrderItemsComponent` — as: component
+- provenance: inferred
+
+## View: AddItemDialog
+
+### Summary
+
+The dialog that adds an article to the order.
+
+### Display
+
+- Offer, for an order with `addOffer` — [reads](aim:juicebar.commerce#Record:Offer), [satisfies](aim:juicebar.commerce.items#Requirements[ADDOFFER])
+- Article and Quantity — [reads](aim:juicebar.commerce#Record:Article), [reads](aim:juicebar.commerce#Record:ArticleStock), [reads](aim:juicebar.commerce#Record:ArticlePrice), [satisfies](aim:juicebar.commerce.items#Requirements[ADDARTICLE]), [satisfies](aim:juicebar.commerce.items#Requirements[ADDDIALOG])
+- What the article's asset needs: the voucher price, the calendar ticket or the seats — [reads](aim:juicebar.commerce#Record:LedgerAsset), [reads](aim:juicebar.commerce#Record:AssetStrategy), [satisfies](aim:juicebar.commerce.items#Requirements[ADDASSET]), [satisfies](aim:juicebar.commerce.items#Requirements[VOUCHER]), [satisfies](aim:juicebar.commerce.items#Requirements[CALENDAR]), [satisfies](aim:juicebar.commerce.items#Requirements[SEATS])
+- "Add", on only when the article can be sold as chosen — [satisfies](aim:juicebar.commerce.items#Requirements[ADDCHECK])
+
+### Actions
+
+- Add — [exposes](aim:juicebar.commerce.items#Operation:AddItem)
+- Close — [navigates](aim:juicebar.commerce.items#View:OrderItems)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/add-item/add-item-dialog.component.ts#AddItemDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/can-add-to-cart.ts#canAddToCart` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/add-item/add-item-dialog.component.ts#AddItemDialogComponent.assetKind` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/asset-params/voucher-price.component.ts#VoucherPriceComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/asset-params/calendar-ticket.component.ts#CalendarTicketComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/asset-params/seating-ticket.component.ts#SeatingTicketComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/asset-params/room-plan.ts#sanitisePlan` — as: component
+- binds: `service:juicecommerce:articles#fetch` — as: handler
+- binds: `service:juicecommerce:offers#searchOffers` — as: handler
+- binds: `service:juicecommerce:offers#getArticles` — as: handler
+- binds: `service:juicechain:assets#get` — as: handler
+- binds: `service:juice:tickets#getAvailability` — as: handler
+- binds: `service:calendar#get` — as: handler
+- binds: `service:seating-visitor#get` — as: handler
+- binds: `service:room-plan#getRoomPlan` — as: handler
+- provenance: inferred
+
+## View: PersonalisationDialog
+
+### Summary
+
+The dialog that asks a person for each unit of a personalised article.
+
+### Display
+
+- One block per unit with the article's name and short description, and the person's first name, last name, e-mail address and phone — [reads](aim:juicebar.commerce#Record:Article), [satisfies](aim:juicebar.commerce.items#Requirements[ADDPERSON])
+
+### Actions
+
+- Submit — [navigates](aim:juicebar.commerce.items#View:AddItemDialog)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/personalisation/personalisation-dialog.component.ts#PersonalisationDialogComponent` — as: component
+- provenance: inferred
+
+## Operation: AddItem
+
+### Summary
+
+A staff member adds an article to an order.
+
+### Input
+
+```schema
+orderId: string required ref(juicebar.commerce#Order.id)
+articleId: string required ref(juicebar.commerce#Article.id)
+quantity: integer required
+volume: map(string)
+attributes: map(string)
+```
+
+### Authz
+
+- `juicebar.commerce#Persona:OrderEditor`
+
+### Ensures
+
+- One item per seat, or one item with the quantity, is added with the volume and the attributes described, and the order's totals are calculated again — [mutates](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.items#Requirements[ADDSEND]), [satisfies](aim:juicebar.commerce.items#Requirements[ADDPERSON])
+- An item the backend refuses shows "No more assets of this element available. Please check stocks."; the dialog closes and the items are read again — [satisfies](aim:juicebar.commerce.items#Requirements[ADDSEND])
+- The backend asks for the commerce role — [satisfies](aim:juicebar.commerce#Requirements[COMROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/add-item/add-item-dialog.component.ts#AddItemDialogComponent.add` — as: component
+- binds: `service:juicecommerce:commerce#insert` — as: handler
+- provenance: inferred
+
+## Operation: RemoveItem
+
+### Summary
+
+A staff member removes an item from an order.
+
+### Input
+
+```schema
+orderId: string required ref(juicebar.commerce#Order.id)
+itemId: string required
+```
+
+### Authz
+
+- `juicebar.commerce#Persona:OrderEditor`
+
+### Ensures
+
+- The item is removed and the order's totals are calculated again — [mutates](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.items#Requirements[ITEMDELETE])
+- "Item deleted" shows and the items are read again; a refusal shows "Item delete failed" — [satisfies](aim:juicebar.commerce.items#Requirements[ITEMDELETE])
+- The backend refuses it without the `delete` permission — [satisfies](aim:juicebar.commerce#Requirements[COMROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/order-items.component.ts#OrderItemsComponent.remove` — as: component
+- binds: `service:juicecommerce:commerce#remove` — as: handler
+- provenance: inferred
+
+## Operation: PrintItemTickets
+
+### Summary
+
+A staff member downloads the tickets of an item.
+
+### Input
+
+```schema
+orderId: string required ref(juicebar.commerce#Order.id)
+itemId: string required
+```
+
+### Authz
+
+- `juicebar.commerce#Persona:OrderEditor`
+
+### Ensures
+
+- The ledger generates one ticket per unit of the item's quantity, for the unit's asset and the order's customer, with the item, the unit's person and the order, and the browser saves each as `ticket.pdf` — [reads](aim:juicebar.commerce#Record:OrderItem), [satisfies](aim:juicebar.commerce.items#Requirements[ITEMPRINT])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/items/order-items.component.ts#OrderItemsComponent.print` — as: component
+- binds: `service:juicechain:assets#generateOfflineTicket` — as: handler
+- provenance: inferred

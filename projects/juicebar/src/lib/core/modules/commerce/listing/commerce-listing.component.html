@@ -1,0 +1,139 @@
+@if (pane) {
+  <!-- The compact list next to an open order -->
+  <app-data-table compact
+    [rows]="rows()"
+    [columns]="compactColumns"
+    [activeId]="pane.activeId()"
+    [totalCount]="count()"
+    [pageSize]="pageSize()"
+    [pageIndex]="page() - 1"
+    [emptyMessage]="'no_data_to_display' | translate"
+    (pageChange)="onPage($event)"
+    (rowClick)="open($event)">
+    <ng-template compactRowDef let-row>
+      <span class="dt-list-title">{{ row.number }}</span>
+      <span class="dt-list-subtitle">{{ row._customer.lastname }} · {{ row.stateText }}</span>
+    </ng-template>
+  </app-data-table>
+} @else {
+  <div class="parent listing-page">
+    <div class="listing-toolbar">
+      <app-form-field appearance="outline" class="listing-filter">
+        <app-label>{{ 'select_commerce_workflow' | translate }}</app-label>
+        <app-select [value]="workflow() ?? null" [clearable]="true"
+                    [placeholder]="'select_commerce_workflow' | translate"
+                    (selectionChange)="selectWorkflow($event.value)">
+          @for (option of workflows(); track option.key) {
+            <app-option [value]="option.key">{{ option.key }}</app-option>
+          }
+        </app-select>
+      </app-form-field>
+
+      @if (states().length) {
+        <app-form-field appearance="outline" class="listing-filter">
+          <app-label>{{ 'search_commerce_state' | translate }}</app-label>
+          <app-select [value]="state()" [clearable]="true"
+                      [placeholder]="'search_commerce_state' | translate"
+                      (selectionChange)="selectState($event.value)">
+            @for (option of states(); track option.value) {
+              <app-option [value]="option.value">{{ option.name }}</app-option>
+            }
+          </app-select>
+        </app-form-field>
+
+        <app-form-field appearance="outline" class="listing-filter listing-filter--wide">
+          <app-label>{{ 'hide_states' | translate }}</app-label>
+          <app-select [value]="exclude()" [multiple]="true" [clearable]="true"
+                      [placeholder]="'hide_states' | translate"
+                      (selectionChange)="setExclude($event.value)">
+            @for (option of states(); track option.value) {
+              <app-option [value]="option.value">{{ option.name }}</app-option>
+            }
+          </app-select>
+        </app-form-field>
+      }
+
+      <app-form-field appearance="outline" class="listing-filter">
+        <app-label>{{ 'payment_method' | translate }}</app-label>
+        <app-select [value]="paymentMethod() || null" [clearable]="true"
+                    [placeholder]="'payment_method' | translate"
+                    (selectionChange)="selectPaymentMethod($event.value)">
+          @for (method of paymentMethods; track method.value) {
+            <app-option [value]="method.value">{{ method.name }}</app-option>
+          }
+        </app-select>
+      </app-form-field>
+
+      @if (amgCommerce()) {
+        <app-slide-toggle [checked]="hideCheckoutV2()" (toggled)="setHideCheckoutV2($event)">
+          {{ 'hide_checkout_v2' | translate }}
+        </app-slide-toggle>
+      }
+    </div>
+
+    <app-data-table
+      [rows]="rows()"
+      [columns]="columns()"
+      [totalCount]="count()"
+      [pageSize]="pageSize()"
+      [pageIndex]="page() - 1"
+      [pageSizeOptions]="pageSizeOptions"
+      [sort]="sort()"
+      [emptyMessage]="'no_data_to_display' | translate"
+      (pageChange)="onPage($event)"
+      (sortChange)="onSort($event)"
+      (rowClick)="open($event)">
+
+      @for (filter of textFilters; track filter.column) {
+        <ng-template [headerDef]="filter.column">
+          <div class="header-wrap">
+            <input class="filter-input" type="text"
+                   [attr.aria-label]="filter.label"
+                   [placeholder]="filter.label"
+                   [value]="typedByColumn()[filter.column]"
+                   (input)="onFilter(filter.column, $any($event.target).value)"
+                   (click)="$event.stopPropagation()"
+                   (keydown)="$event.stopPropagation()">
+          </div>
+        </ng-template>
+      }
+
+      <ng-template [cellDef]="'result'" let-row>
+        @if (row.completed) {
+          <app-icon [icon]="'check_circle'" class="mark mark--done" [attr.aria-label]="'completed' | translate" />
+        } @else {
+          <app-icon [icon]="'help'" class="mark mark--open" [attr.aria-label]="row.stateText" />
+        }
+      </ng-template>
+
+      <ng-template [cellDef]="'number'" let-row>
+        <a class="dt-row-link" [routerLink]="[detailsUrl, row._id, 'details-commerce']" (click)="$event.stopPropagation()">{{ row.number }}</a>
+      </ng-template>
+
+      <ng-template [cellDef]="'invoiceNumber'" let-row>{{ row.attributes?.invoiceNumber }}</ng-template>
+
+      <ng-template [cellDef]="'offer'" let-row>{{ row.offer }}</ng-template>
+
+      <ng-template [cellDef]="'updated'" let-row>{{ row.updated | date: 'dd.MM.yy - HH:mm' }}</ng-template>
+
+      <ng-template [cellDef]="'state'" let-row>{{ row.stateText }}</ng-template>
+
+      <ng-template [cellDef]="'total'" let-row>{{ row.totals?.grossValue | number: '1.2-2' }} EUR</ng-template>
+
+      <ng-template [cellDef]="'discount'" let-row>{{ row.totals?.discount || 0 }}</ng-template>
+
+      <ng-template [cellDef]="'items'" let-row>{{ row.items?.length ?? 0 }}</ng-template>
+
+      @if (!phone()) {
+        <ng-template [headerDef]="'fees'">
+          <span [appTooltip]="'fees_explained' | translate">{{ 'fees' | translate }}</span>
+        </ng-template>
+      }
+      <ng-template [cellDef]="'fees'" let-row>{{ row.fees }}</ng-template>
+
+      <ng-template [cellDef]="'lastname'" let-row>{{ row._customer.lastname }}</ng-template>
+
+      <ng-template [cellDef]="'email'" let-row>{{ row._customer.email }}</ng-template>
+    </app-data-table>
+  </div>
+}

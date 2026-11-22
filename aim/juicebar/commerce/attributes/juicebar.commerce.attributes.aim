@@ -1,0 +1,136 @@
+---
+aim: juicebar.commerce.attributes
+kind: intent
+parent: juicebar.commerce
+approved_by: Mario
+approved_at: 2026-11-22
+---
+
+# Order attributes
+
+## Summary
+
+The Attributes tab of an opened order: one field for each attribute field the project keeps for its orders, holding the order's value, with "Save"; and the dialog that adds an attribute field.
+
+## Requirements
+
+- **ATTRFORM** — The tab shows one field for each `juicecommerce:commerce:attribute` configuration, labelled with its `label` or else its `name`, capitalised, with "*" after a required one: a text field for `text`, a number field for `number`, a date picker from 1 January 1960 for `date`, and a choice of its values for `dropdown`. Each holds the order's value stored under the field's `name`.
+- **ATTRSAVE** — "Save", shown where there is at least one field and off while a required field is empty, stores the fields' values in the order's attributes under each field's `name`, the other attributes staying. A date is sent as its day, month and year; for a field whose `property` is its own `name`, as a date. Stored, "Attributes updated" shows; a refusal shows the backend's reason.
+- **ATTRADD** — "Add attribute" is the tab's button. Its dialog, "Add attribute", asks: Required, a switch; Name, required, at most 15 lowercase letters and digits ("Must include name.", and "Invalid field name, please use only letters in lowercase and numbers." for anything else); Label, required ("Must include label."); Type, one of text, number, date and dropdown, required ("You must select type"); and, for a dropdown, the values separated by commas. "Add" is off until the dialog is valid.
+- **ATTRCREATE** — "Add" installs a `juicecommerce:commerce:attribute` configuration whose key is the name, whose name is the label, whose values are the text split at its commas, and whose `required` is the switch's value, sent empty where the switch was never touched. Added, the dialog closes and the tab is read again; a refusal shows the backend's reason and the dialog stays open. "Cancel" and the × close the dialog, and the tab is read again; a click outside closes it without reading the tab again.
+
+## Tests
+
+- With no attribute fields the tab shows no "Save".
+- A required field left empty keeps "Save" off.
+- Saving a date field of a field added in the admin stores its day, month and year.
+- A name with a capital letter shows "Invalid field name, please use only letters in lowercase and numbers." and "Add" stays off.
+- Adding a dropdown with "red,green" makes the new field offer "red" and "green" once the tab is read again.
+
+## View: OrderAttributes
+
+### Summary
+
+The Attributes tab: the order's attribute values.
+
+### Display
+
+- One field per attribute field, by its type, holding the order's value under the field's name, required ones marked — [reads](aim:juicebar.commerce#Record:OrderAttributeField), [reads](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.attributes#Requirements[ATTRFORM])
+- "Save" where there are fields, off while a required one is empty — [satisfies](aim:juicebar.commerce.attributes#Requirements[ATTRSAVE])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.commerce.attributes#Operation:UpdateOrderAttributes)
+- Add attribute — [navigates](aim:juicebar.commerce.attributes#View:AddAttributeDialog)
+
+### Layout
+
+- "Add attribute" is the tab's action; the fields one under the other, "Save" at the foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/attributes/order-attributes.component.ts#OrderAttributesComponent` — as: component
+- binds: `configuration:juicecommerce:commerce:attribute` — as: handler
+- provenance: inferred
+
+## View: AddAttributeDialog
+
+### Summary
+
+The dialog that adds an attribute field for the orders.
+
+### Display
+
+- Required, Name, Label, Type, and the values for a dropdown, each telling what is missing or wrong under it — [satisfies](aim:juicebar.commerce.attributes#Requirements[ATTRADD])
+- The backend's reason when it refuses, the dialog staying open — [satisfies](aim:juicebar.commerce.attributes#Requirements[ATTRCREATE])
+
+### Actions
+
+- Add — [exposes](aim:juicebar.commerce.attributes#Operation:CreateOrderAttributeField)
+- Cancel — [navigates](aim:juicebar.commerce.attributes#View:OrderAttributes)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/attributes/add-attribute-dialog.component.ts#AddAttributeDialogComponent` — as: component
+- provenance: inferred
+
+## Operation: UpdateOrderAttributes
+
+### Summary
+
+A staff member saves an order's attribute values.
+
+### Input
+
+```schema
+orderId: string required ref(juicebar.commerce#Order.id)
+values: map(string) required
+```
+
+### Authz
+
+- `juicebar.commerce#Persona:OrderEditor`
+
+### Ensures
+
+- Each value given is stored in the order's attributes under its field's name; the attributes not given stay — [mutates](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.attributes#Requirements[ATTRSAVE])
+- "Attributes updated" shows; a refusal shows the backend's reason — [satisfies](aim:juicebar.commerce.attributes#Requirements[ATTRSAVE])
+- The backend refuses it without the `update` permission — [satisfies](aim:juicebar.commerce#Requirements[COMROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/attributes/order-attributes.component.ts#OrderAttributesComponent.save` — as: component
+- binds: `service:juicecommerce:commerce#updateAttributes` — as: handler
+- provenance: inferred
+
+## Operation: CreateOrderAttributeField
+
+### Summary
+
+A staff member adds an attribute field for the orders.
+
+### Input
+
+```schema
+name: string required
+label: string required
+datatype: enum(text, number, date, dropdown) required
+values: string
+required: boolean
+```
+
+### Authz
+
+- `juicebar.commerce#Persona:OrderEditor`
+
+### Ensures
+
+- A `juicecommerce:commerce:attribute` configuration is installed with the name as its key, the label as its name, the values split at the commas, and `required` as given — [mutates](aim:juicebar.commerce#Record:OrderAttributeField), [satisfies](aim:juicebar.commerce.attributes#Requirements[ATTRCREATE])
+- The dialog closes and the tab is read again; a refusal shows the backend's reason — [satisfies](aim:juicebar.commerce.attributes#Requirements[ATTRCREATE])
+- The backend refuses it without the `create` permission — [satisfies](aim:juicebar.commerce#Requirements[COMROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/attributes/add-attribute-dialog.component.ts#AddAttributeDialogComponent.add` — as: component
+- binds: `service:juicecommerce:commerce#createAttribute` — as: handler
+- provenance: inferred

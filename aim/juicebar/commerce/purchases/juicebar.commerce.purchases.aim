@@ -1,0 +1,46 @@
+---
+aim: juicebar.commerce.purchases
+kind: intent
+parent: juicebar.commerce
+approved_by: Mario
+approved_at: 2026-11-22
+---
+
+# Customer purchases
+
+## Summary
+
+The Purchases tab that the commerce module adds to a customer's page: the orders whose customer e-mail address matches the customer's, page by page. A project that has the commerce module gets the tab on its customers without naming it.
+
+## Requirements
+
+- **PURTAB** — Where the project has both the commerce and the customers module, an opened customer has a "Purchases" tab for staff with `commerces:role#update`. It stands where the old admin had it: after Tickets and before Participations, so after Media and before Communication where those are shown — from [juicebar.entities.details#Requirements[DETTABS]]
+- **PURLIST** — The tab lists, 10 to a page, the orders of the staff member's organisation whose customer e-mail address contains the customer's: Number, Date (the last change, as day.month.year and hours:minutes), State (as stored), Total price (the order's gross total) and Amount of items — from [juicebar.commerce#Requirements[COMORG]]
+- **PURHEAD** — The breadcrumb names the customers module and the customer by first and last name, and leads back to the customers listing.
+
+## Tests
+
+- A staff member without `commerces:role#update` sees no Purchases tab on a customer.
+- On a customer with Tickets, Purchases and Communication tabs, Purchases stands between Tickets and Communication.
+- A customer with 12 matching orders shows 10 on the first page and 2 on the second.
+
+## View: CustomerPurchasesTab
+
+### Summary
+
+The Purchases tab on a customer's page.
+
+### Display
+
+- The tab, for staff with `commerces:role#update`, in its old place among the customer's tabs — [satisfies](aim:juicebar.commerce.purchases#Requirements[PURTAB]), [satisfies](aim:juicebar.commerce#Requirements[COMROLE])
+- The customer's orders, 10 to a page, with number, date, state, total and number of items — [reads](aim:juicebar.entities#Record:Customer), [reads](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.purchases#Requirements[PURLIST]), [satisfies](aim:juicebar.commerce#Requirements[COMEUR])
+- The breadcrumb with the customer's name, leading to the customers listing — [satisfies](aim:juicebar.commerce.purchases#Requirements[PURHEAD])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/purchases/customer-purchases.component.ts#CustomerPurchasesComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.providers.ts#provideCommerce` — as: component
+- binds: `projects/juicebar/src/lib/config/route-customization.ts#applyFeatureTabs` — as: component
+- binds: `service:entities#fetchEntityById` — as: handler
+- binds: `service:juicecommerce:commerce#fetch` — as: handler
+- provenance: inferred

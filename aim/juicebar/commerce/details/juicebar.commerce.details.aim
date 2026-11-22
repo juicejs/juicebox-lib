@@ -1,0 +1,221 @@
+---
+aim: juicebar.commerce.details
+kind: intent
+parent: juicebar.commerce
+approved_by: Mario
+approved_at: 2026-11-22
+---
+
+# Order details
+
+## Summary
+
+An opened order: its tabs, the Details tab where staff read the order's numbers, fiscal codes, payment and seller, move the order to another state, mark an invoice payment as paid and print the invoice, the Customer tab with the order's customer and addresses, and the State logs tab with the states the order went through. The Attributes and Items tabs are the module's other parts.
+
+## Requirements
+
+- **DETTABS** — An opened order shows these tabs, in this order: Details; Attributes; Items; Customer, only for an order that has a customer; State logs. The order opens on Details.
+- **DETHEAD** — The page is headed by the order's number, and the breadcrumb leads back to the listing as it was left.
+- **DETNUMBERS** — The Details tab shows, none of them changeable: the Order number and the Invoice number, each only where the order has one, and, for an order with fiscal receipts, JIR and ZKI, each the last one its receipts hold.
+- **DETINVOICE** — "Print invoice", for staff with `invoice:role#create`, downloads the order's invoice as `invoice.pdf`.
+- **DETSTATE** — For an order that has a state, the tab shows the State, by its name in the admin's language, not changeable, and "Change state" with the states the order can move to from there, each by its name in the admin's language. For an order in the state `order` a note under it explains changing the state ("change_state_explained") — from [juicebar.commerce#Requirements[COMWORKFLOW]]
+- **DETSAVE** — "Save" moves the order to the state chosen in "Change state", in the order's workflow. When the move worked, "State updated" shows, the choice is cleared, and the order and the states it can move to are read again; when the backend refuses it or the move fails, "Error changing state" shows. "Save" is not held back when no state is chosen — from [juicebar.commerce#Requirements[COMSESSION]]
+- **DETPAYMENT** — For an order with a payment method, the tab shows the Payment method, not changeable: for a vendor's order paid with a wallet, the wallet (`apple_pay`, `google_pay`); else the wallet of the payment's first card charge; else the first of the payment's method types; else the first of its authorisation's method types; else the payment method's key.
+- **DETPAID** — For an order paid by `invoice-payment`, "Payed" is a switch holding the order's `invoicePaymentPayed`. Switching it stores the new value at once; the notice `updated` shows, and the order and its states are read again; a refusal shows the notice `error_saving_changes`.
+- **DETSELLER** — Where the order has them, the tab shows the Platform it came through, capitalised, and the staff member who sold it ("Sold by User"), neither changeable.
+- **CUSTTAB** — The Customer tab reads the order's customer and shows, none of them changeable: Title, Customer number (the customer's `customerInvoiceNumber`), Firstname, Lastname, Organisation name, VAT (the customer's `vatid`), Email and Phone, the phone after the customer's calling number where it has one; then the order's billing address and shipping address, each with street, city, country and postcode.
+- **CUSTOPEN** — "Open customer" opens the customer's page in a new browser tab.
+- **LOGTAB** — The State logs tab lists the order's moves to a state, oldest first, all on one page: a green tick for a move that worked and a red exclamation mark for one that failed or has no result, the time as day.month.year and hours:minutes, the state, and the error. A failed move's row is marked. An order without moves shows an empty list.
+
+## Tests
+
+- An order without a customer shows no Customer tab.
+- A staff member without `invoice:role#create` sees no "Print invoice".
+- Choosing a state in "Change state" and pressing "Save" moves the order there and shows "State updated".
+- An order paid by Stripe shows no "Payed" switch.
+- Switching "Payed" on stores `invoicePaymentPayed` as true without pressing "Save".
+- "Open customer" opens the customer's page in a new browser tab.
+- A failed move shows a red exclamation mark and its error in the State logs.
+
+## View: OrderDetails
+
+### Summary
+
+An opened order: its number and its tabs.
+
+### Display
+
+- The order's number as the page's header — [reads](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.details#Requirements[DETHEAD]), [satisfies](aim:juicebar.commerce#Requirements[COMROLE])
+- The tabs, Customer only for an order with a customer — [satisfies](aim:juicebar.commerce.details#Requirements[DETTABS])
+
+### Actions
+
+- Details — [navigates](aim:juicebar.commerce.details#View:OrderDetailsTab)
+- Attributes — [navigates](aim:juicebar.commerce.attributes#View:OrderAttributes)
+- Items — [navigates](aim:juicebar.commerce.items#View:OrderItems)
+- Customer — [navigates](aim:juicebar.commerce.details#View:OrderCustomerTab)
+- State logs — [navigates](aim:juicebar.commerce.details#View:StateLogsTab)
+
+### Layout
+
+- The tabs in one row under the header; next to the listing's compact list where the screen is wide.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/details/order-details.component.ts#OrderDetailsComponent` — as: component
+- binds: `service:juicecommerce:commerce#get` — as: handler
+- provenance: inferred
+
+## View: OrderDetailsTab
+
+### Summary
+
+The Details tab: the order's numbers, state, payment and seller.
+
+### Display
+
+- Order number, Invoice number, JIR and ZKI where the order has them — [reads](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.details#Requirements[DETNUMBERS])
+- "Print invoice" for staff with `invoice:role#create` — [satisfies](aim:juicebar.commerce.details#Requirements[DETINVOICE])
+- State and "Change state" with the states the order can move to, and the note for an order in the state `order` — [reads](aim:juicebar.commerce#Record:OrderWorkflow), [satisfies](aim:juicebar.commerce.details#Requirements[DETSTATE]), [satisfies](aim:juicebar.commerce#Requirements[COMSESSION])
+- Payment method, and "Payed" for an invoice payment — [reads](aim:juicebar.commerce#Record:OrderPayment), [satisfies](aim:juicebar.commerce.details#Requirements[DETPAYMENT]), [satisfies](aim:juicebar.commerce.details#Requirements[DETPAID])
+- Platform and "Sold by User" where the order has them — [satisfies](aim:juicebar.commerce.details#Requirements[DETSELLER])
+- "Save", not held back without a chosen state — [satisfies](aim:juicebar.commerce.details#Requirements[DETSAVE])
+
+### Actions
+
+- Print invoice — [exposes](aim:juicebar.commerce.details#Operation:PrintInvoice)
+- Save — [exposes](aim:juicebar.commerce.details#Operation:ChangeState)
+- Payed — [exposes](aim:juicebar.commerce.details#Operation:MarkInvoicePaid)
+
+### Layout
+
+- The numbers and "Print invoice" in the first row, then the fiscal codes, the state and its change, the payment, the seller; "Save" at the foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/details/details-tab/order-details-tab.component.ts#OrderDetailsTabComponent` — as: component
+- binds: `service:juicebox:workflow:service#getAvailableStates` — as: handler
+- provenance: inferred
+
+## View: OrderCustomerTab
+
+### Summary
+
+The Customer tab: the order's customer and addresses.
+
+### Display
+
+- The customer's title, customer number, names, organisation name, VAT, e-mail address and phone — [reads](aim:juicebar.entities#Record:Customer), [satisfies](aim:juicebar.commerce.details#Requirements[CUSTTAB])
+- The order's billing and shipping address — [reads](aim:juicebar.commerce#Record:OrderAddress), [satisfies](aim:juicebar.commerce.details#Requirements[CUSTTAB])
+- "Open customer", which opens the customer's page in a new browser tab — [satisfies](aim:juicebar.commerce.details#Requirements[CUSTOPEN])
+
+### Actions
+
+- Open customer — [navigates](aim:juicebar.entities.details#View:CustomerDetails)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/details/customer-tab/order-customer-tab.component.ts#OrderCustomerTabComponent` — as: component
+- binds: `service:entities#fetchEntityById` — as: handler
+- provenance: inferred
+
+## View: StateLogsTab
+
+### Summary
+
+The State logs tab: the states the order went through.
+
+### Display
+
+- Each move with its result mark, time, state and error, a failed one marked — [reads](aim:juicebar.commerce#Record:StateLogEntry), [reads](aim:juicebar.commerce#Record:StateResult), [satisfies](aim:juicebar.commerce.details#Requirements[LOGTAB])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/details/state-logs/state-logs-tab.component.ts#StateLogsTabComponent` — as: component
+- provenance: inferred
+
+## Operation: ChangeState
+
+### Summary
+
+A staff member moves an order to another state of its workflow.
+
+### Input
+
+```schema
+orderId: string required ref(juicebar.commerce#Order.id)
+workflow: string required
+process: string
+options: string
+```
+
+### Authz
+
+- `juicebar.core#Persona:Staff`
+
+### Ensures
+
+- The workflow moves the order to the state given as `process`, with `options` sent empty, and records the move in the order's history — [mutates](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.details#Requirements[DETSAVE])
+- "State updated" shows and the order and its states are read again; a refusal or a failed move shows "Error changing state" — [satisfies](aim:juicebar.commerce.details#Requirements[DETSAVE])
+- The backend asks only for a signed-in session — [satisfies](aim:juicebar.commerce#Requirements[COMSESSION])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/details/details-tab/order-details-tab.component.ts#OrderDetailsTabComponent.save` — as: component
+- binds: `service:juicebox:workflow:service#switchState` — as: handler
+- provenance: inferred
+
+## Operation: MarkInvoicePaid
+
+### Summary
+
+A staff member marks an order paid by invoice as paid, or as not paid.
+
+### Input
+
+```schema
+orderId: string required ref(juicebar.commerce#Order.id)
+invoicePaymentPayed: boolean required
+```
+
+### Authz
+
+- `juicebar.commerce#Persona:OrderEditor`
+
+### Ensures
+
+- The order's `invoicePaymentPayed` attribute is stored as given; its other attributes stay — [mutates](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.details#Requirements[DETPAID])
+- The notice `updated` shows and the order and its states are read again; a refusal shows the notice `error_saving_changes` — [satisfies](aim:juicebar.commerce.details#Requirements[DETPAID])
+- The backend refuses it without the `update` permission — [satisfies](aim:juicebar.commerce#Requirements[COMROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/details/details-tab/order-details-tab.component.ts#OrderDetailsTabComponent.setPaid` — as: component
+- binds: `service:juicecommerce:commerce#updateAttributes` — as: handler
+- provenance: inferred
+
+## Operation: PrintInvoice
+
+### Summary
+
+A staff member downloads an order's invoice.
+
+### Input
+
+```schema
+orderId: string required ref(juicebar.commerce#Order.id)
+```
+
+### Authz
+
+- `juicebar.commerce#Persona:OrderEditor`
+
+### Ensures
+
+- The marketplace generates the order's invoice and the browser saves it as `invoice.pdf` — [reads](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.details#Requirements[DETINVOICE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/details/details-tab/order-details-tab.component.ts#OrderDetailsTabComponent.print` — as: component
+- binds: `service:marketplace:invoice#generateInvoice` — as: handler
+- provenance: inferred

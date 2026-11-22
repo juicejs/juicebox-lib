@@ -1,0 +1,53 @@
+<app-dialog-title>{{ 'add_attribute' | translate }}</app-dialog-title>
+
+<form [formGroup]="form">
+  <app-dialog-content>
+    <app-slide-toggle formControlName="required">{{ 'required' | translate }}</app-slide-toggle>
+
+    <app-form-field appearance="outline">
+      <app-label>{{ 'name' | translate }} *</app-label>
+      <input appInput type="text" formControlName="name" placeholder="Name" aria-required="true" />
+      @if (form.controls.name.touched && form.controls.name.invalid) {
+        @if (form.controls.name.errors?.['required']) {
+          <app-error>{{ 'must_include_name' | translate }}.</app-error>
+        }
+        <app-error>{{ 'invalid_field_name' | translate }}</app-error>
+      }
+    </app-form-field>
+
+    <app-form-field appearance="outline">
+      <app-label>{{ 'label' | translate }} *</app-label>
+      <input appInput type="text" formControlName="label" placeholder="Label" aria-required="true" />
+      @if (form.controls.label.touched && form.controls.label.errors?.['required']) {
+        <app-error>{{ 'must_include_label' | translate }}.</app-error>
+      }
+    </app-form-field>
+
+    <app-form-field appearance="outline">
+      <app-label>{{ 'type' | translate }} *</app-label>
+      <app-select formControlName="datatype" placeholder="Type">
+        @for (type of types; track type) {
+          <app-option [value]="type">{{ type }}</app-option>
+        }
+      </app-select>
+      @if (form.controls.datatype.touched && form.controls.datatype.errors?.['required']) {
+        <app-error>{{ 'must_select_type' | translate }}</app-error>
+      }
+    </app-form-field>
+
+    @if (form.controls.datatype.value === 'dropdown') {
+      <app-form-field appearance="outline">
+        <app-label>{{ 'enter_values_separated_by_comma' | translate }}</app-label>
+        <textarea appInput formControlName="values" rows="3" placeholder="Values"></textarea>
+      </app-form-field>
+    }
+  </app-dialog-content>
+
+  <app-dialog-actions align="end">
+    <button app-button type="button" (click)="cancel()">{{ 'cancel' | translate }}</button>
+    <button app-button appearance="raised" color="primary" type="button"
+            [disabled]="form.invalid" [promiseBtn]="addPromise()" (click)="add()">
+      {{ 'add' | translate }}
+    </button>
+  </app-dialog-actions>
+</form>

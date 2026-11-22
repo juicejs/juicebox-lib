@@ -1,6 +1,6 @@
 import {inject} from '@angular/core';
-import {ENTITIES_CUSTOMIZATION, EntitiesOptions} from '../../../config/base-app.config';
-import {CustomTab, getCustomTabs} from '../../../config/route-customization';
+import {ENTITIES_CUSTOMIZATION, EntitiesOptions, FEATURE_TABS} from '../../../config/base-app.config';
+import {CustomTab, getCustomTabs, getFeatureTabs} from '../../../config/route-customization';
 import {TranslationPipe} from '../../shared/pipes/TranslationPipe';
 import {ConfigurationService} from '../../shared/services/configuration.service';
 import {JuiceboxService} from '../../shared/services/Juicebox.service';
@@ -16,14 +16,33 @@ export function injectEntitiesOptions(): EntitiesOptions {
 }
 
 /**
- * Tabs the project adds to an opened customer through componentOverrides (its tickets, purchases, bookings …),
- * for the staff who may see them, with translated labels. Call in an injection context.
+ * The old juicebox's tab bar of an opened customer, by route: the tabs other modules add (Tickets, Purchases,
+ * Participations, Licence history, Bookings, Vouchers) stand among the customer's own where they stood there.
+ */
+export const CUSTOMER_TAB_ORDER = [
+  'details-entity', 'address-entity', 'attributes-entity', 'wallets-entity', 'media-entity',
+  'tickets', 'purchases', 'participations',
+  'history-entity', 'push-notifications-entity', 'payment-entity', 'api-access',
+  'licence-history', 'bookings', 'vouchers',
+] as const;
+
+/**
+ * Tabs other modules add to an opened customer: those the library's modules add themselves (commerce's Purchases)
+ * and those the project adds through componentOverrides (its tickets, bookings …), for the staff who may see them,
+ * with translated labels. A project's own route at a module tab's path replaces that tab. Call in an injection context.
  */
 export function injectCustomEntityTabs(): CustomTab[] {
   const overrides = inject(ENTITIES_CUSTOMIZATION, {optional: true})?.componentOverrides;
   const i18n = inject(EntitiesTranslationPipe);
-  return getCustomTabs(overrides, ['details/:id'], inject(JuiceboxService))
-    .map(tab => ({...tab, label: translatedOr(i18n, tab.label)}));
+  const juicebox = inject(JuiceboxService);
+  const projectTabs = getCustomTabs(overrides, ['details/:id'], juicebox);
+  // The route is the project's wherever it has its own at that path, whether this staff member may see its tab or not
+  const projectRoutes = new Set((overrides ?? [])
+    .filter(override => override.routePath.slice(0, -1).join('/') === 'details/:id')
+    .map(override => override.routePath[override.routePath.length - 1]));
+  const moduleTabs = getFeatureTabs(inject(FEATURE_TABS), ['entities', 'details/:id'], juicebox)
+    .filter(tab => !projectRoutes.has(tab.route));
+  return [...moduleTabs, ...projectTabs].map(tab => ({...tab, label: translatedOr(i18n, tab.label)}));
 }
 
 /** The dictionary's text for a name that comes from a configuration, or the name itself where it has none */

@@ -1,0 +1,654 @@
+---
+aim: juicebar.commerce
+kind: intent
+parent: juicebar
+approved_by: Mario
+approved_at: 2026-11-22
+---
+
+# Commerce
+
+## Summary
+
+The orders a project's shop keeps (the backend calls them commerces): each with its customer, its items, its totals, its payment, its attribute values and its place in a workflow. Staff with the commerce role list the orders of their organisation and filter them, create an order for a customer, change an order's state, mark an invoice as paid, print the invoice, keep the order's attribute values and the attribute fields, add articles to an order (choosing a voucher's price, a ticket's day and time or a seat on the room plan where the article needs it), print an item's tickets and remove an item. A customer's page also lists the customer's orders.
+
+The parts only some projects use are switched by the project's backend configuration: the "Offer" column, the fees column and the checkout v2 switch by the `juicecommerce:commerce` configuration's `amg_commerce` option, and choosing an offer before an article by the order's own `addOffer` attribute.
+
+## Requirements
+
+- **COMROLE** — The module needs `commerces:role`. Creating an order and adding an attribute field need its `create` permission; saving an order's attribute values and its paid switch need `update`; removing an item needs `delete`. Reading orders and adding an item need only the role. The backend refuses each operation without its permission — from [juicebar#Requirements[ROLES]]
+- **COMSESSION** — Reading the states an order can move to and moving it to one need only a signed-in session on the backend, whatever the staff member's roles.
+- **COMORG** — The listing shows staff the orders of the organisation they are signed in to, and an order created here belongs to that organisation. An order opened by its address is read whatever organisation it belongs to.
+- **COMWORKFLOW** — The workflows are the configurations of the schemas `workflows:workflow`, `workflows:marketplace` and `workflow`, read in that order; where the first cannot be read there are none, and where one of the other two cannot be read only the first's are used. A workflow's states are the `states` of its configuration's options. An order's state is shown by its name in the admin's language where the module's dictionary has one, else as it is stored.
+- **COMAMG** — Where the `juicecommerce:commerce` configuration's options set `amg_commerce`, the listing has an "Offer" column, has no fees column, and has the "Hide checkout v2" switch. Without the option none of them is shown — from [juicebar#Requirements[CONFIG]]
+- **COMEUR** — Prices and totals are in euros, as the backend calculates them; the admin calculates none of them except a voucher's net price.
+
+## Tests
+
+- A staff member without `commerces:role` does not see Commerce and cannot read orders from the backend.
+- A staff member signed in to organisation A does not find an order of organisation B in the listing.
+- A staff member without the `update` permission who saves an order's attribute values gets the backend's refusal.
+- Without `amg_commerce` the listing shows a fees column and no "Offer" column.
+
+## Dependencies
+
+### Requires
+
+- Workflows as Workflows
+- Invoices as Invoices
+- Articles as Articles
+- Offers as Offers
+- LedgerAssets as Assets
+- TicketAvailability as Availability
+- Calendars as Calendars
+- Seating as Seating
+
+## Persona: OrderEditor
+
+### Summary
+
+A staff member whose role has the commerce role.
+
+### Role
+
+- Keeps the organisation's orders — [plays](aim:juicebar.core#Persona:Staff)
+
+### Access
+
+- The commerce module — [accesses](aim:juicebar.commerce)
+
+## Record: Order
+
+### Summary
+
+One order of the project's shop: a cart that became, or is becoming, an order.
+
+### Schema
+
+```schema
+id: string required unique
+number: string
+customer_id: string ref(juicebar.entities#Customer.id)
+customer: part(juicebar.commerce#OrderCustomer)
+items: list(part(juicebar.commerce#OrderItem))
+totals: part(juicebar.commerce#OrderTotals)
+workflow: part(juicebar.commerce#OrderWorkflow)
+remaining_workflow: part(juicebar.commerce#OrderWorkflow)
+payment: part(juicebar.commerce#OrderPayment)
+attributes: map(string)
+billingAddress: part(juicebar.commerce#OrderAddress)
+shippingAddress: part(juicebar.commerce#OrderAddress)
+locked: boolean
+organisation_id: string ref(juicebar.core#Organisation.id)
+created: datetime
+updated: datetime
+```
+
+### Constraints
+
+- `number` is the order number the shop gives an order; a cart has none.
+- `attributes` holds, besides the values of the attribute fields (under each field's `name`): `invoiceNumber`; `manual`, set on an order created in the admin; `invoicePaymentPayed`; `platform`, the channel the order came through; `user`, the staff member who sold it; `fiscalization`, a list of fiscal receipts each with its `jir` and `zki`; the fees in cents `platform_fee_amount`, `payment_fee_amount` and `article_fee_amount`; `addOffer`, which makes the add-item dialog ask for an offer first; and `customerInvoiceNumber` on some customers.
+- An order whose `locked` is set takes no new items.
+- The backend keeps the payment as its provider returned it; only the fields below are read.
+
+### Immutable
+
+- `organisation_id`
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#Order` — as: model
+- provenance: inferred
+
+## Record: OrderCustomer
+
+### Summary
+
+The customer copied onto an order, as far as the listing shows it.
+
+### Schema
+
+```schema
+firstname: string
+lastname: string
+email: string
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#OrderCustomer` — as: model
+- provenance: inferred
+
+## Record: OrderItem
+
+### Summary
+
+One line of an order: an article, its quantity and its price.
+
+### Schema
+
+```schema
+id: string required
+article_id: string required ref(juicebar.commerce#Article.id)
+_article: part(juicebar.commerce#Article)
+quantity: integer required
+volume: map(string)
+attributes: map(string)
+grossValue: number
+grossValueWithoutDiscount: number
+grossSummary: number
+netValue: number
+netSummary: number
+discount: part(juicebar.commerce#ItemDiscount)
+```
+
+### Constraints
+
+- `_article` is the article as it was when the item was added.
+- `attributes` holds what was chosen with the item: `offerId`, `personalisation` (a list of persons, one per unit, each with `firstname`, `lastname`, `email` and `phone`), `delivery`, `date` with `from` and `till`, and `assets`, the ledger assets issued for the item, one per unit.
+- `volume` is what the article's stock strategy needs: `seat` for a seat, `start` and `end` for a ticket's time, `price` for a voucher's net price.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#OrderItem` — as: model
+- provenance: inferred
+
+## Record: ItemDiscount
+
+### Summary
+
+The discount on one item.
+
+### Schema
+
+```schema
+value: number
+percentage: number
+priceType: string
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#OrderItem` — as: model
+- provenance: inferred
+
+## Record: OrderTotals
+
+### Summary
+
+An order's totals, as the backend calculated them.
+
+### Schema
+
+```schema
+grossValue: number
+netValue: number
+discount: number
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#Order` — as: model
+- provenance: inferred
+
+## Record: OrderWorkflow
+
+### Summary
+
+Where an order stands in its workflow, and the states it went through.
+
+### Schema
+
+```schema
+workflow: string
+state: string
+history: list(part(juicebar.commerce#StateLogEntry))
+```
+
+### Constraints
+
+- `workflow` is the key of a workflow configuration, such as `workflow:commerce`; `state` one of its states.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#OrderWorkflow` — as: model
+- provenance: inferred
+
+## Record: StateLogEntry
+
+### Summary
+
+One move of an order to a state, and whether it worked.
+
+### Schema
+
+```schema
+timestamp: datetime
+state: string
+result: part(juicebar.commerce#StateResult)
+error: string
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#StateLogEntry` — as: model
+- provenance: inferred
+
+## Record: StateResult
+
+### Summary
+
+The outcome of a move to a state.
+
+### Schema
+
+```schema
+success: boolean
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#StateLogEntry` — as: model
+- provenance: inferred
+
+## Record: OrderPayment
+
+### Summary
+
+An order's payment, as far as the admin reads it.
+
+### Schema
+
+```schema
+method: string
+wallet_type: string
+payment_method_types: list(string)
+authorisation: map(string)
+```
+
+### Constraints
+
+- `method` is a payment method's key: `stripe-payments`, `zero-payments`, `paypal-payments`, `cash-payments`, `invoice-payment` and others.
+- `wallet_type` is set on a vendor's order paid with a wallet (`apple_pay`, `google_pay`). `authorisation` is the payment provider's record: its `payment_method_types`, and its `charges` whose first `payment_method_details.card.wallet.type` names the wallet of a regular order.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#OrderPayment` — as: model
+- provenance: inferred
+
+## Record: OrderAddress
+
+### Summary
+
+The billing or shipping address of an order.
+
+### Schema
+
+```schema
+street: string
+city: string
+country: string
+postcode: string
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#OrderAddress` — as: model
+- provenance: inferred
+
+## Record: WorkflowDefinition
+
+### Summary
+
+A workflow an order can go through: a configuration of the schema `workflows:workflow`, `workflows:marketplace` or `workflow`.
+
+### Schema
+
+```schema
+key: string required unique
+states: list(part(juicebar.commerce#WorkflowStateDefinition))
+```
+
+### Constraints
+
+- `states` are the configuration's `options.states`.
+
+### Bindings
+
+- binds: `configuration:workflows:workflow` — as: model
+- binds: `configuration:workflows:marketplace` — as: model
+- binds: `configuration:workflow` — as: model
+- provenance: inferred
+
+## Record: WorkflowStateDefinition
+
+### Summary
+
+One state of a workflow.
+
+### Schema
+
+```schema
+state: string required
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#WorkflowDefinition` — as: model
+- provenance: inferred
+
+## Record: OrderAttributeField
+
+### Summary
+
+An attribute field the project keeps for its orders: a `juicecommerce:commerce:attribute` configuration.
+
+### Schema
+
+```schema
+key: string required unique
+name: string required
+label: string
+property: string
+datatype: enum(text, number, date, dropdown) required
+values: list(string)
+required: boolean
+```
+
+### Constraints
+
+- A field added in the admin has as `key` the name typed and as `name` the label typed; it has no `label` and no `property`.
+- `values` are the choices of a `dropdown`.
+
+### Bindings
+
+- binds: `configuration:juicecommerce:commerce:attribute` — as: model
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#OrderAttributeField` — as: model
+- provenance: inferred
+
+## Record: Article
+
+### Summary
+
+An article of the shop, as far as the order screens read it.
+
+### Schema
+
+```schema
+id: string required unique
+name: map(string)
+title: map(string)
+shortDescription: map(string)
+type: string
+archived: boolean
+stocks: list(part(juicebar.commerce#ArticleStock))
+prices: list(part(juicebar.commerce#ArticlePrice))
+attributes: map(string)
+availability: map(string)
+```
+
+### Constraints
+
+- `name`, `title` and `shortDescription` hold one text per language; an item's copy of an older article may hold one text.
+- `type` is `event`, `voucher`, `package` and others.
+- `attributes` holds `personalisation` (each unit needs a person), `sold_out` and `assetRules`; `availability` holds `range` with `from` and `till`.
+
+### Bindings
+
+- binds: `service:juicecommerce:articles#fetchById` — as: model
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#Article` — as: model
+- provenance: inferred
+
+## Record: ArticleStock
+
+### Summary
+
+The stock of an article.
+
+### Schema
+
+```schema
+quantity: integer
+attributes: map(string)
+```
+
+### Constraints
+
+- `attributes.asset` is the ledger asset the article's units are issued from.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#Article` — as: model
+- provenance: inferred
+
+## Record: ArticlePrice
+
+### Summary
+
+A price of an article.
+
+### Schema
+
+```schema
+net: number
+vat: string
+```
+
+### Constraints
+
+- `vat` is the key of a VAT configuration, whose `value` is the rate in percent.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#Article` — as: model
+- provenance: inferred
+
+## Record: Offer
+
+### Summary
+
+An offer of the shop that groups articles.
+
+### Schema
+
+```schema
+id: string required unique
+name: map(string)
+archived: boolean
+```
+
+### Bindings
+
+- binds: `service:juicecommerce:offers#searchOffers` — as: model
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#Offer` — as: model
+- provenance: inferred
+
+## Record: LedgerAsset
+
+### Summary
+
+The asset on the project's ledger that an article's units are issued from: a voucher or a ticket, as far as the add-item dialog reads it.
+
+### Schema
+
+```schema
+id: string required unique
+type: string
+strategy: part(juicebar.commerce#AssetStrategy)
+content: map(string)
+pattern: list(map(string))
+```
+
+### Constraints
+
+- `type` is `voucher`, `ticket` and others.
+- `content` holds a voucher's `min_price` and `max_price`, each with a `value`, and a ticket's `slot` whose `value.startDay` is a weekday (1 Monday … 7 Sunday).
+- `pattern` holds the ticket's rules; the one whose `type` is `slot` is the slot rule, with `value.startDay`, `value.time_validation` (days) and `value.rules` (texts such as `#D2F1200T1300`: weekday 2, from 12:00 to 13:00).
+
+### Bindings
+
+- binds: `service:juicechain:assets#get` — as: model
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#LedgerAsset` — as: model
+- provenance: inferred
+
+## Record: AssetStrategy
+
+### Summary
+
+How a ticket asset is sold.
+
+### Schema
+
+```schema
+key: string
+params: map(string)
+```
+
+### Constraints
+
+- `key` is `tickets:calendar`, `group:tickets:calendar`, `tickets:seating` or another; `params` holds the `calendar` of a calendar ticket and the `seating` of a seated one.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.types.ts#LedgerAsset` — as: model
+- provenance: inferred
+
+## Capability: Workflows
+
+### Summary
+
+The backend's workflow engine: the states an order can move to from where it stands, and moving it.
+
+### Operations
+
+- `GetAvailableStates(orderId, workflow) -> states`
+- `SwitchState(orderId, workflow, process, options) -> result`
+
+### Bindings
+
+- binds: `service:juicebox:workflow:service#getAvailableStates` — as: GetAvailableStates
+- binds: `service:juicebox:workflow:service#switchState` — as: SwitchState
+- provenance: inferred
+
+## Capability: Invoices
+
+### Summary
+
+The marketplace's invoices: an order's invoice as a PDF, for staff with `invoice:role`.
+
+### Operations
+
+- `GenerateInvoice(orderId) -> pdf`
+
+### Bindings
+
+- binds: `service:marketplace:invoice#generateInvoice` — as: GenerateInvoice
+- provenance: inferred
+
+## Capability: Articles
+
+### Summary
+
+The shop's articles.
+
+### Operations
+
+- `FetchArticles(page, pageSize, options) -> articles`
+- `GetArticle(articleId) -> article`
+
+### Bindings
+
+- binds: `service:juicecommerce:articles#fetch` — as: FetchArticles
+- binds: `service:juicecommerce:articles#fetchById` — as: GetArticle
+- provenance: inferred
+
+## Capability: Offers
+
+### Summary
+
+The shop's offers and the articles of an offer.
+
+### Operations
+
+- `SearchOffers(page, pageSize, search, filters) -> offers`
+- `GetOfferArticles(offerId, options) -> articles`
+
+### Bindings
+
+- binds: `service:juicecommerce:offers#searchOffers` — as: SearchOffers
+- binds: `service:juicecommerce:offers#getArticles` — as: GetOfferArticles
+- provenance: inferred
+
+## Capability: LedgerAssets
+
+### Summary
+
+The project's ledger (JuiceChain): reading an asset, and a ticket of an issued asset as a PDF, for staff with `assets:role` and its `update` permission.
+
+### Operations
+
+- `GetAsset(assetId) -> asset`
+- `GenerateOfflineTicket(assetId, customerId, payload, code) -> pdf`
+
+### Bindings
+
+- binds: `service:juicechain:assets#get` — as: GetAsset
+- binds: `service:juicechain:assets#generateOfflineTicket` — as: GenerateOfflineTicket
+- provenance: inferred
+
+## Capability: TicketAvailability
+
+### Summary
+
+What is still free of a ticket asset: the time slots of a day with their quantities, or the free seats.
+
+### Operations
+
+- `GetAvailability(assetId, volume) -> availability`
+
+### Bindings
+
+- binds: `service:juice:tickets#getAvailability` — as: GetAvailability
+- provenance: inferred
+
+## Capability: Calendars
+
+### Summary
+
+The project's calendars: the weekdays a calendar has hours on, and the period it is open.
+
+### Operations
+
+- `GetCalendar(calendarId) -> calendar`
+
+### Bindings
+
+- binds: `service:calendar#get` — as: GetCalendar
+- provenance: inferred
+
+## Capability: Seating
+
+### Summary
+
+A venue's seatings and room plans: a seating's room plan, and the room plan's drawing as an SVG file, each seat an element whose id is the seat.
+
+### Operations
+
+- `GetSeating(seatingId) -> seating`
+- `GetRoomPlan(roomPlanId, options) -> roomPlan`
+- `DownloadPlan(path) -> svg`
+
+### Bindings
+
+- binds: `service:seating-visitor#get` — as: GetSeating
+- binds: `service:room-plan#getRoomPlan` — as: GetRoomPlan
+- binds: `projects/juicebar/src/lib/core/modules/commerce/commerce.service.ts#CommerceService.downloadPlan` — as: DownloadPlan
+- provenance: inferred
+
+## Children
+
+- [list](./list/juicebar.commerce.list.aim) — the listing of orders with its filters, and creating an order
+- [details](./details/juicebar.commerce.details.aim) — an opened order's tabs: its details and state, its customer and its state log
+- [attributes](./attributes/juicebar.commerce.attributes.aim) — an order's attribute values, and adding an attribute field
+- [items](./items/juicebar.commerce.items.aim) — an order's items: adding an article with its voucher price, ticket time or seats, printing tickets, removing an item
+- [purchases](./purchases/juicebar.commerce.purchases.aim) — the Purchases tab on a customer's page

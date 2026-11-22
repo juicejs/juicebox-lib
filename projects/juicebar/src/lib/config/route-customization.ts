@@ -1,5 +1,5 @@
 import { Route, Routes } from '@angular/router';
-import { ComponentOverride } from './base-app.config';
+import { ComponentOverride, FeatureTab } from './base-app.config';
 
 /** What a module needs to decide whether a custom tab is visible (JuiceboxService fits). */
 export interface TabPermissionChecker {
@@ -61,6 +61,44 @@ export function getCustomTabs(
     .filter(({ tab }) =>
       (!tab.permission || !!checker.hasPermission(tab.permission)) && (!tab.role || checker.hasRole(tab.role)))
     .map(({ routePath, tab }) => ({ route: routePath[routePath.length - 1], label: tab.label }));
+}
+
+/**
+ * Adds the tabs modules give to other modules' pages (`FeatureTab`) to those pages' routes. A tab whose page the
+ * project doesn't have is left out, and a path the page already has (a project's own tab) stays the project's.
+ */
+export function applyFeatureTabs(routes: Routes, tabs: FeatureTab[] = []): Routes {
+  if (!tabs.length) return routes;
+  const result = cloneRoutes(routes);
+  for (const tab of tabs) {
+    const [root, ...pagePath] = tab.page;
+    const page = pagePath.reduce<Route | undefined>((route, segment) =>
+      route?.children?.find(child => child.path === segment), result.find(route => route.path === root));
+    if (!page || page.children?.some(child => child.path === tab.path)) continue;
+    page.children = [...(page.children ?? []), { path: tab.path, loadComponent: tab.loadComponent }];
+  }
+  return result;
+}
+
+/** Tabs that modules add to `page` (its module's route first) and the current user may see. */
+export function getFeatureTabs(tabs: FeatureTab[] | undefined, page: string[], checker: TabPermissionChecker): CustomTab[] {
+  const address = page.join('/');
+  return (tabs ?? [])
+    .filter(tab => tab.page.join('/') === address)
+    .filter(tab => (!tab.permission || !!checker.hasPermission(tab.permission)) && (!tab.role || checker.hasRole(tab.role)))
+    .map(tab => ({ route: tab.path, label: tab.label }));
+}
+
+/**
+ * The tabs in the order the old juicebox's page had them, `order` naming their routes. A tab not named there comes
+ * after them, in the order it was given.
+ */
+export function orderTabs<T extends { route: string }>(tabs: T[], order: readonly string[]): T[] {
+  const rank = (tab: T) => {
+    const index = order.indexOf(tab.route);
+    return index === -1 ? order.length : index;
+  };
+  return [...tabs].sort((a, b) => rank(a) - rank(b));
 }
 
 function cloneRoutes(routes: Routes): Routes {

@@ -1,0 +1,29 @@
+.calendar-ticket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 16px;
+
+  &__field {
+    width: 260px;
+  }
+}
+
+// A day with tickets, as the old picker marked it
+.calendar-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+
+  &--available {
+    background: var(--color-success-light, rgba(var(--color-secondary-rgb), 0.15));
+    font-weight: 600;
+  }
+
+  &--disabled {
+    color: var(--color-text-disabled);
+  }
+}

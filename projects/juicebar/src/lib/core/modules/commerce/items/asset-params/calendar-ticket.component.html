@@ -1,0 +1,37 @@
+<div class="calendar-ticket">
+  <app-form-field appearance="outline" class="calendar-ticket__field">
+    <app-label>{{ 'select_start_date' | translate }}</app-label>
+    <app-datepicker [formControl]="date" [readonly]="true" [placeholder]="'select_start_date' | translate"
+                    [markDisabled]="markDisabled()" [dayTemplate]="day"
+                    (dateSelect)="selectDate($event)" />
+  </app-form-field>
+
+  <ng-template #day let-date="date" let-dayOfMonth="day" let-disabled="disabled">
+    <span class="calendar-day" [class.calendar-day--available]="date | dayAvailable: dayAvailable()"
+          [class.calendar-day--disabled]="disabled">{{ dayOfMonth }}</span>
+  </ng-template>
+
+  @if (loading()) {
+    <app-progress-spinner mode="indeterminate" [diameter]="32" />
+  } @else {
+    @if (showTimes()) {
+      <app-form-field appearance="outline" class="calendar-ticket__field">
+        <app-label>{{ 'time' | translate }}</app-label>
+        <app-select [value]="selectedIndex()" [disabled]="!timetable().length"
+                    [placeholder]="'time' | translate"
+                    (selectionChange)="selectTime($event.value)">
+          @for (slot of timetable(); track $index) {
+            <app-option [value]="$index">{{ slot.start | date: 'HH:mm' }} - {{ slot.end | date: 'HH:mm' }}</app-option>
+          }
+        </app-select>
+      </app-form-field>
+    }
+
+    @if (group()) {
+      <app-form-field appearance="outline" class="calendar-ticket__field">
+        <app-label>{{ 'enter_persons' | translate }}</app-label>
+        <input appInput type="number" min="1" [value]="persons()" (input)="setPersons($any($event.target).valueAsNumber)" />
+      </app-form-field>
+    }
+  }
+</div>

@@ -214,7 +214,40 @@ export interface EntitiesCustomization extends ModuleCustomization {
 
 export const ENTITIES_CUSTOMIZATION = new InjectionToken<EntitiesCustomization>('ENTITIES_CUSTOMIZATION');
 
+/** The commerce module has no options of its own: its project-only parts follow the backend's configuration */
+export type CommerceCustomization = ModuleCustomization;
+
+export const COMMERCE_CUSTOMIZATION = new InjectionToken<CommerceCustomization>('COMMERCE_CUSTOMIZATION');
+
+/** The Assets entry has no options */
+export type AssetsCustomization = ModuleCustomization;
+
+export const ASSETS_CUSTOMIZATION = new InjectionToken<AssetsCustomization>('ASSETS_CUSTOMIZATION');
+
+/**
+ * A tab one module adds to a page of another, as the old juicebox's `registerDynamicTab` did: commerce adds Purchases
+ * to an opened customer. It shows only where the project has both modules, and stands where that page puts it.
+ */
+export interface FeatureTab {
+  /** The other module's route and the page's path in it, one entry per route level, e.g. `['entities', 'details/:id']` */
+  page: string[];
+  /** The tab's own path under that page */
+  path: string;
+  loadComponent: () => Promise<Type<unknown>>;
+  /** Translation key of the page's module, or plain text */
+  label: string;
+  /** Only show the tab when the user has this permission, e.g. `'commerces:role#update'` */
+  permission?: string;
+  /** Only show the tab when the user has this role */
+  role?: string;
+}
+
+/** Every tab the project's modules add to other modules' pages (see `FeatureTab`) */
+export const FEATURE_TABS = new InjectionToken<FeatureTab[]>('FEATURE_TABS', {factory: () => []});
+
 export interface JuicebarFeature {
   routes: Routes;
   providers: EnvironmentProviders;
+  /** Tabs the module adds to other modules' pages */
+  tabs?: FeatureTab[];
 }

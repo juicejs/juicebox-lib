@@ -1,5 +1,7 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideCategories, provideCommunications, provideConfigurations, provideEntities, provideExports, provideJuicebar, provideLocations, provideUsers } from '@juicejs/juicebar';
+import { provideAssets } from '@juicejs/juicebar';
+import { provideCommerce } from '@juicejs/juicebar';
 import { environment } from '../environments/environment';
 
 /**
@@ -35,6 +37,8 @@ export const appConfig: ApplicationConfig = {
       provideConfigurations(),
       // Quality Circle's customers: no wallets, and the files and API keys of its assets portal
       provideEntities({options: {hiddenTabs: ['wallets'], extraTabs: ['media', 'api-access']}}),
+      provideCommerce(),
+      provideAssets(),
     ),
   ],
 };

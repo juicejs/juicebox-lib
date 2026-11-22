@@ -3,7 +3,7 @@ aim: juicebar.entities.details
 kind: intent
 parent: juicebar.entities
 approved_by: Mario
-approved_at: 2026-11-17
+approved_at: 2026-11-22
 ---
 
 # Customer details
@@ -14,7 +14,7 @@ An opened customer: its tabs, the Details tab where staff change its names, cont
 
 ## Requirements
 
-- **DETTABS** — An opened customer shows these tabs, in this order: Details; Address; Attributes, for staff with `entities:role#attributes`; Wallets; Media, where the project's `extraTabs` option has `media`; Communication and Push notifications, for staff with `communication:role`; Payment, for an organisation; API Access, for an organisation, where `extraTabs` has `api-access`, for staff with `superAdmin:role`. The project's `hiddenTabs` option takes out Attributes, Wallets, Push notifications or Payment. After them come the tabs the project added for its other modules, each with the permission or the role that shows it. The customer opens on Details — from [juicebar#Requirements[CONFIG]]
+- **DETTABS** — An opened customer shows these tabs, in this order: Details; Address; Attributes, for staff with `entities:role#attributes`; Wallets; Media, where the project's `extraTabs` option has `media`; Communication and Push notifications, for staff with `communication:role`; Payment, for an organisation; API Access, for an organisation, where `extraTabs` has `api-access`, for staff with `superAdmin:role`. The project's `hiddenTabs` option takes out Attributes, Wallets, Push notifications or Payment. Other modules add tabs too: a module of the library adds its own (commerce adds Purchases), and the project adds those of its own modules. Each shows by the permission or the role its module or the project names, and stands where the old admin had it: Tickets, Purchases and Participations after Media and before Communication; Licence history, Bookings and Vouchers after API Access. Any other added tab comes last, in the order the tabs were added. The customer opens on Details — from [juicebar#Requirements[CONFIG]]
 - **DETPAGES** — Three more pages of an opened customer have no tab and are opened by their address, for the projects that link to them: the customer's form files (`documents-entity`), its images (`addlogo-entity`), and a prices page (`prices-entity`) that shows nothing of the customer, where a project with prices puts its own page.
 - **DETHEAD** — The page is headed by the customer's name, and the breadcrumb leads back to the listing as it was left.
 - **DETFORM** — The Details tab shows the customer's Type and its Organisation name, neither of which can be changed here, and lets staff change: Group, Tax number, Salutation (Mr, Mrs, Diverse), Gender (Male, Female, Diverse), Title, Firstname, Lastname, Phone, Mobile phone, Email, Country and Languages (German, English, French, Croatian, Italian, and whatever else is typed in). The phone fields take only digits, "+", "-" and spaces. A first name, last name or e-mail address left empty, and an e-mail address that does not look like one, tell so under their field ("You must include a firstname", "You must include a lastname", "You must include an email", "Invalid email"), but Save does not wait for them: an organisation has no first and last name. With `amgshop` a calling-number field stands before the phone and before the mobile phone — from [juicebar.entities#Requirements[ENTAMG]]
@@ -46,7 +46,7 @@ An opened customer: its name and its tabs.
 ### Display
 
 - The customer's name as the page's header, read for staff with `entities:role` who may open it — [reads](aim:juicebar.entities#Record:Customer), [satisfies](aim:juicebar.entities.details#Requirements[DETHEAD]), [satisfies](aim:juicebar.entities#Requirements[ENTNAME]), [satisfies](aim:juicebar.entities#Requirements[ENTORG]), [satisfies](aim:juicebar.entities#Requirements[ENTROLE])
-- The tabs the customer's type, the staff member's permissions and roles, and the project's `hiddenTabs` and `extraTabs` options leave, then the tabs the project added — [satisfies](aim:juicebar.entities.details#Requirements[DETTABS]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- The tabs the customer's type, the staff member's permissions and roles, and the project's `hiddenTabs` and `extraTabs` options leave, with the tabs other modules and the project added in their old places — [satisfies](aim:juicebar.entities.details#Requirements[DETTABS]), [satisfies](aim:juicebar#Requirements[CONFIG])
 - The pages without a tab (form files, images, prices) open under the same header by their address — [satisfies](aim:juicebar.entities.details#Requirements[DETPAGES])
 
 ### Actions
@@ -70,6 +70,8 @@ An opened customer: its name and its tabs.
 ### Bindings
 
 - binds: `projects/juicebar/src/lib/core/modules/entities/details/entity-details.component.ts#EntityDetailsComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/entities/entities-shared.ts#CUSTOMER_TAB_ORDER` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/entities/entities-shared.ts#injectCustomEntityTabs` — as: component
 - binds: `projects/juicebar/src/lib/config/base-app.config.ts#EntitiesOptions` — as: component
 - binds: `projects/juicebar/src/lib/core/modules/entities/details/prices-entity/prices-entity.component.ts#PricesEntityComponent` — as: component
 - binds: `service:entities#fetchEntityById` — as: handler

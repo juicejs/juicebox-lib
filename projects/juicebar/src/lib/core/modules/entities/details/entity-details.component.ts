@@ -4,7 +4,8 @@ import {ActivatedRoute, NavigationEnd, Router, RouterOutlet} from '@angular/rout
 import {filter} from 'rxjs';
 import {TabComponent, TabsComponent} from '../../../../ui-components';
 import {JuiceboxService} from '../../../shared/services/Juicebox.service';
-import {ENTITIES_URL, entityName, injectCustomEntityTabs, injectEntitiesOptions} from '../entities-shared';
+import {orderTabs} from '../../../../config/route-customization';
+import {CUSTOMER_TAB_ORDER, ENTITIES_URL, entityName, injectCustomEntityTabs, injectEntitiesOptions} from '../entities-shared';
 import {EntitiesService} from '../entities.service';
 import {Entity} from '../entities.types';
 import {EntitiesTranslationPipe} from '../i18n/entities.translation';
@@ -18,7 +19,8 @@ interface EntityTab {
  * An opened customer: its name as the page's header and its tabs. Which tabs show depends on the customer's type,
  * the staff member's permissions and roles, and the project's options (the old juicebox went by the project's
  * title): `hiddenTabs` takes out Attributes, Wallets, Push notifications or Payment, `extraTabs` adds Media and API
- * Access. The tabs a project adds for its other modules come last.
+ * Access. The tabs other modules add (commerce's Purchases, a project's tickets …) stand where the old juicebox had
+ * them (`CUSTOMER_TAB_ORDER`); any other added tab comes last.
  */
 @Component({
   selector: 'app-entity-details',
@@ -60,7 +62,7 @@ export class EntityDetailsComponent implements OnDestroy {
     if (this.canSeeMessages && !hidden.includes('push-notifications')) tabs.push({route: 'push-notifications-entity', label: 'push_notifications'});
     if (organisation && !hidden.includes('payment')) tabs.push({route: 'payment-entity', label: 'payment'});
     if (organisation && this.isSuperAdmin && extra.includes('api-access')) tabs.push({route: 'api-access', label: 'api_access'});
-    return [...tabs.map(tab => ({...tab, label: String(this.i18n.transform(tab.label))})), ...this.customTabs];
+    return orderTabs([...tabs.map(tab => ({...tab, label: String(this.i18n.transform(tab.label))})), ...this.customTabs], CUSTOMER_TAB_ORDER);
   });
 
   constructor() {

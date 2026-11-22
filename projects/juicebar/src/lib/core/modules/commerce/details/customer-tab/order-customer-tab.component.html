@@ -1,0 +1,72 @@
+<app-card class="order-card">
+  <div class="order-form">
+    <div class="field-row">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'title' | translate }}</app-label>
+        <input appInput type="text" readonly [value]="customer()?.title ?? ''" />
+      </app-form-field>
+      <app-form-field appearance="outline">
+        <app-label>{{ 'customer_number' | translate }}</app-label>
+        <input appInput type="text" readonly [value]="attributes()['customerInvoiceNumber'] ?? ''" />
+      </app-form-field>
+    </div>
+
+    <div class="field-row">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'firstname' | translate }}</app-label>
+        <input appInput type="text" readonly [value]="customer()?.firstname ?? ''" />
+      </app-form-field>
+      <app-form-field appearance="outline">
+        <app-label>{{ 'lastname' | translate }}</app-label>
+        <input appInput type="text" readonly [value]="customer()?.lastname ?? ''" />
+      </app-form-field>
+    </div>
+
+    <div class="field-row">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'org_name' | translate }}</app-label>
+        <input appInput type="text" readonly [value]="customer()?.name ?? ''" />
+      </app-form-field>
+      <app-form-field appearance="outline">
+        <app-label>{{ 'vat' | translate }}</app-label>
+        <input appInput type="text" readonly [value]="attributes()['vatid'] ?? ''" />
+      </app-form-field>
+    </div>
+
+    <div class="field-row field-row--three">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'email' | translate }}</app-label>
+        <input appInput type="text" readonly [value]="customer()?.email ?? ''" />
+      </app-form-field>
+      <app-form-field appearance="outline">
+        <app-label>{{ 'phone' | translate }}</app-label>
+        <input appInput type="text" readonly [value]="phone()" />
+      </app-form-field>
+      <div class="field-switch">
+        <button app-button appearance="flat" type="button" (click)="openCustomer()">{{ 'open_customer' | translate }}</button>
+      </div>
+    </div>
+
+    @for (entry of addresses(); track entry.label) {
+      <p class="field-title">{{ entry.label | translate }}</p>
+      <div class="field-row field-row--four">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'street' | translate }}</app-label>
+          <input appInput type="text" readonly [value]="entry.address.street ?? ''" />
+        </app-form-field>
+        <app-form-field appearance="outline">
+          <app-label>{{ 'city' | translate }}</app-label>
+          <input appInput type="text" readonly [value]="entry.address.city ?? ''" />
+        </app-form-field>
+        <app-form-field appearance="outline">
+          <app-label>{{ 'country' | translate }}</app-label>
+          <input appInput type="text" readonly [value]="entry.address.country ?? ''" />
+        </app-form-field>
+        <app-form-field appearance="outline">
+          <app-label>{{ 'postcode' | translate }}</app-label>
+          <input appInput type="text" readonly [value]="entry.address.postcode ?? ''" />
+        </app-form-field>
+      </div>
+    }
+  </div>
+</app-card>

@@ -1,0 +1,20 @@
+.article-row {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 0 16px;
+}
+
+.article-option {
+  display: flex;
+  flex-direction: column;
+
+  small {
+    color: var(--color-text-secondary);
+  }
+}
+
+@media (max-width: 768px) {
+  .article-row {
+    grid-template-columns: 1fr;
+  }
+}

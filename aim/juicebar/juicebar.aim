@@ -57,3 +57,5 @@ A file store that keeps an uploaded file under a collection and a record, makes 
 - [communications](./communications/juicebar.communications.aim) — the messages sent to customers by e-mail, push notification or SMS: quick sends, contents, automations and their history
 - [configurations](./configurations/juicebar.configurations.aim) — the backend's configurations, in memory and in the database: comparing the two copies, adding, changing and deleting them
 - [entities](./entities/juicebar.entities.aim) — the customers a project keeps, with their groups, addresses, attributes, wallets, files and messages, and an organisation's payment account and API keys
+- [commerce](./commerce/juicebar.commerce.aim) — the orders of the project's shop: listing and creating them, their state, attributes and items, and the Purchases tab on a customer
+- [assets](./assets/juicebar.assets.aim) — the old admin's Assets entry, which opens an empty page

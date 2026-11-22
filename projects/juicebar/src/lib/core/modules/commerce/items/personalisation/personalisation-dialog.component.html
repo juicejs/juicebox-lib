@@ -1,0 +1,38 @@
+<app-dialog-title>{{ 'personalisation' | translate }}</app-dialog-title>
+
+<app-dialog-content>
+  <div class="persons">
+    @for (person of persons.controls; track $index) {
+      <fieldset class="person" [formGroup]="person">
+        @if (articleName) {
+          <legend class="person__article">{{ articleName }}</legend>
+        }
+        @if (articleDescription) {
+          <p class="person__description">{{ articleDescription }}</p>
+        }
+        <app-form-field appearance="outline">
+          <app-label>{{ 'personalisation_firstname' | translate }} *</app-label>
+          <input appInput type="text" formControlName="firstname" aria-required="true" />
+        </app-form-field>
+        <app-form-field appearance="outline">
+          <app-label>{{ 'personalisation_lastname' | translate }} *</app-label>
+          <input appInput type="text" formControlName="lastname" aria-required="true" />
+        </app-form-field>
+        <app-form-field appearance="outline">
+          <app-label>{{ 'personalisation_email' | translate }} *</app-label>
+          <input appInput type="email" formControlName="email" aria-required="true" />
+        </app-form-field>
+        <app-form-field appearance="outline">
+          <app-label>{{ 'personalisation_phone' | translate }}</app-label>
+          <input appInput type="tel" formControlName="phone" />
+        </app-form-field>
+      </fieldset>
+    }
+  </div>
+
+  <div class="submit">
+    <button app-button appearance="raised" color="primary" type="button" [disabled]="persons.invalid" (click)="submit()">
+      {{ 'submit' | translate }}
+    </button>
+  </div>
+</app-dialog-content>

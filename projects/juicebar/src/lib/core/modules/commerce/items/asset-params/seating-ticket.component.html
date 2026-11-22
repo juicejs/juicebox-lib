@@ -1,0 +1,11 @@
+@if (loading()) {
+  <app-progress-spinner mode="indeterminate" [diameter]="32" />
+} @else if (hasPlan()) {
+  <div class="seating">
+    <ul class="seating__legend">
+      <li><span class="seat-marker seat-marker--available" aria-hidden="true"></span>{{ 'available' | translate }}</li>
+      <li><span class="seat-marker seat-marker--selected" aria-hidden="true"></span>{{ 'selected' | translate }}</li>
+    </ul>
+    <svg #plan class="seating__plan" height="100%" width="100%"></svg>
+  </div>
+}

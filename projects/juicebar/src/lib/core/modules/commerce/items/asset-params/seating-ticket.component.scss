@@ -1,0 +1,36 @@
+.seating {
+  &__legend {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 16px 24px;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+  }
+
+  &__plan {
+    display: block;
+    min-height: 700px;
+  }
+}
+
+// The old picker's colours: they say the same as the seats on the plan in either theme
+.seat-marker {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+
+  &--available {
+    background-color: green;
+  }
+
+  &--selected {
+    background-color: red;
+  }
+}

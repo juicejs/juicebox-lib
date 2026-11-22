@@ -21,6 +21,7 @@
     "@kolkov/angular-editor": "~3.4.0",
     "rxjs": "~7.8.0",
     "socket.io-client": "^4.8.4",
+    "svg-pan-zoom": "~3.6.2",
     "tslib": "^2.3.0"
   },
   "devDependencies": {

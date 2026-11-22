@@ -1,0 +1,120 @@
+---
+aim: juicebar.commerce.list
+kind: intent
+parent: juicebar.commerce
+approved_by: Mario
+approved_at: 2026-11-22
+---
+
+# Order listing
+
+## Summary
+
+The orders of the staff member's organisation, page by page, newest change first, with filters by workflow, state, hidden states and payment method, a text filter in four column headers and, where the project uses it, a switch that hides checkout v2 orders. From here staff open an order and create one for a customer.
+
+## Requirements
+
+- **LISTPAGE** — The listing shows 10 orders to a page (10, 20, 30 or 50 can be chosen; changing the size starts from the first page), sorted by the last change, newest first, until a column is sorted. Sorting, paging and filtering happen on the backend.
+- **LISTCOLUMNS** — The columns are: a result mark, a green tick for an order in the state `completed` or `stock:shipped` and an orange question mark otherwise; Order number; Invoice number; with `amg_commerce`, Offer, the name in the admin's language of the order's last item whose article is an event; Date, the last change as day.month.year and hours:minutes; State, the order's state, or where it has no workflow the state of its remaining workflow; Total price, the order's gross total with two decimals and "EUR"; Discount, the order's discount or 0; Amount of items; without `amg_commerce`, Fees, where the order has a platform fee: the platform fee, "+", the payment fee and, where there is one, "+" and the article fee, each in euros with two decimals, the header explaining "Platform fee + payment fee + article fee (in €)"; Customer lastname and Customer email, of the customer copied onto the order — from [juicebar.commerce#Requirements[COMAMG]]
+- **LISTSORT** — Order number, Invoice number, Date, State, Total price, Discount, Customer lastname and Customer email sort the listing by the field they show; Amount of items and Fees do not sort. Sorting keeps the page.
+- **LISTTEXT** — Order number, Invoice number, Customer lastname and Customer email have a text filter in their header. Typing in one lists, from the first page, the orders whose field contains the text; an emptied filter is dropped.
+- **LISTWORKFLOW** — "Select commerce workflow" offers the workflows by their key. Choosing one keeps that workflow's orders, offers its states in the two state filters, and presets "Hide states": `cart` and `order` for a workflow whose key contains `commerce`, `approved-vendor`, `send-invoice` and `stock:processed` for any other. Where there is only one workflow it is chosen when the listing opens. Choosing another workflow drops the state filter. Clearing the workflow drops the workflow and the state filters and takes the two state filters away; the payment method and the hidden states stay as they were. Before a workflow is chosen the orders in the states `cart` and `order` are hidden — from [juicebar.commerce#Requirements[COMWORKFLOW]]
+- **LISTSTATE** — While the chosen workflow has states, "Search commerce state" offers them by their name in the admin's language and keeps the orders in the state chosen; clearing it drops that filter. "Hide states" offers the same states, holds those preset by the workflow, and hides the orders in any state it holds; removing one shows those orders again.
+- **LISTPAYMENT** — "Payment Method" offers Stripe Payment, Free Payment, Paypal Payment, Cash Payment and Invoice payment (`stripe-payments`, `zero-payments`, `paypal-payments`, `cash-payments`, `invoice-payment`), by their name in the admin's language, and keeps the orders paid by the one chosen; clearing it drops that filter.
+- **LISTCHECKOUT** — With `amg_commerce`, "Hide Checkout V2" is a switch, on at first; switching it lists the orders again from the first page with the switch's value sent to the backend. Without the option the switch is not shown and its value is always sent as on — from [juicebar.commerce#Requirements[COMAMG]]
+- **LISTOPEN** — A click on an order opens it on its Details tab.
+- **LISTCREATE** — "Create new" is the page's button. Its dialog, "Create new", has one field, Customer, required, which offers the organisation's private customers by first and last name, 10 at a time sorted by last name, more as the list is scrolled to its end; typing searches the first word in the first names and a second word in the last names. "Save" waits for a customer and creates an order for them in the workflow `workflow:commerce`; the dialog closes and the new order opens on its Details tab. A refusal shows the backend's reason and the dialog stays open. "Close" and the × close the dialog without creating; a click outside it and the Escape key do not close it.
+- **LISTCREATED** — A created order belongs to the staff member's organisation, is marked as made in the admin (`manual`), has the customer chosen, and starts in its workflow's `cart` state — from [juicebar.commerce#Requirements[COMORG]]
+
+## Tests
+
+- 25 orders show 10 on the first page, the most recently changed first.
+- Choosing the workflow `workflow:commerce` hides its carts and orders until they are removed from "Hide states".
+- Choosing "Invoice payment" in "Payment Method" leaves the orders paid by invoice.
+- Typing "1004" in the Order number header lists, from page 1, the orders whose number contains "1004".
+- Without `amg_commerce` there is no "Hide Checkout V2" switch and no Offer column.
+- "Save" in "Create new" is off until a customer is chosen; after it the new order opens on its Details tab.
+
+## View: OrderList
+
+### Summary
+
+The listing of orders.
+
+### Display
+
+- The orders of the staff member's organisation, 10 to a page, newest change first — [reads](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.list#Requirements[LISTPAGE]), [satisfies](aim:juicebar.commerce#Requirements[COMORG]), [satisfies](aim:juicebar.commerce#Requirements[COMROLE])
+- The result mark, the order and invoice numbers, the Offer with `amg_commerce`, the date, the state, the total, the discount, the number of items, the fees without `amg_commerce`, the customer's last name and e-mail address — [reads](aim:juicebar.commerce#Record:OrderCustomer), [reads](aim:juicebar.commerce#Record:OrderTotals), [reads](aim:juicebar.commerce#Record:Article), [satisfies](aim:juicebar.commerce.list#Requirements[LISTCOLUMNS]), [satisfies](aim:juicebar.commerce#Requirements[COMAMG]), [satisfies](aim:juicebar.commerce#Requirements[COMEUR]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- The sorting columns and the four header filters — [satisfies](aim:juicebar.commerce.list#Requirements[LISTSORT]), [satisfies](aim:juicebar.commerce.list#Requirements[LISTTEXT])
+- "Select commerce workflow", "Search commerce state" and "Hide states", the states by their name in the admin's language — [reads](aim:juicebar.commerce#Record:WorkflowDefinition), [satisfies](aim:juicebar.commerce.list#Requirements[LISTWORKFLOW]), [satisfies](aim:juicebar.commerce.list#Requirements[LISTSTATE]), [satisfies](aim:juicebar.commerce#Requirements[COMWORKFLOW])
+- "Payment Method", and with `amg_commerce` "Hide Checkout V2" — [satisfies](aim:juicebar.commerce.list#Requirements[LISTPAYMENT]), [satisfies](aim:juicebar.commerce.list#Requirements[LISTCHECKOUT])
+- A click on an order opens it — [satisfies](aim:juicebar.commerce.list#Requirements[LISTOPEN])
+- The page's labels from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Create new — [navigates](aim:juicebar.commerce.list#View:CreateOrderDialog)
+- Open an order — [navigates](aim:juicebar.commerce.details#View:OrderDetails)
+
+### Layout
+
+- The filters in one row above the table; "Create new" is the page's action.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/listing/commerce-listing.component.ts#CommerceListingComponent` — as: component
+- binds: `service:juicecommerce:commerce#fetch` — as: handler
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- binds: `configuration:juicecommerce:commerce` — as: handler
+- provenance: inferred
+
+## View: CreateOrderDialog
+
+### Summary
+
+The dialog that creates an order for a customer.
+
+### Display
+
+- Customer, required, with the organisation's private customers by first and last name, 10 at a time sorted by last name, more on scrolling, searched by first and last name — [reads](aim:juicebar.entities#Record:Customer), [satisfies](aim:juicebar.commerce.list#Requirements[LISTCREATE])
+- The backend's reason when it refuses, the dialog staying open; a click outside and Escape do not close it — [satisfies](aim:juicebar.commerce.list#Requirements[LISTCREATE])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.commerce.list#Operation:CreateOrder)
+- Close — [navigates](aim:juicebar.commerce.list#View:OrderList)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/create/create-order-dialog.component.ts#CreateOrderDialogComponent` — as: component
+- binds: `service:entities#fetch` — as: handler
+- provenance: inferred
+
+## Operation: CreateOrder
+
+### Summary
+
+A staff member creates an order for a customer.
+
+### Input
+
+```schema
+customerId: string required ref(juicebar.entities#Customer.id)
+workflow: string required
+```
+
+### Authz
+
+- `juicebar.commerce#Persona:OrderEditor`
+
+### Ensures
+
+- An order is created in the staff member's organisation, marked `manual`, with the customer chosen, in the `cart` state of `workflow:commerce` — [mutates](aim:juicebar.commerce#Record:Order), [satisfies](aim:juicebar.commerce.list#Requirements[LISTCREATED]), [satisfies](aim:juicebar.commerce#Requirements[COMORG])
+- The dialog closes and the new order opens on its Details tab; a refusal shows the backend's reason — [satisfies](aim:juicebar.commerce.list#Requirements[LISTCREATE])
+- The backend refuses it without the `create` permission — [satisfies](aim:juicebar.commerce#Requirements[COMROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/commerce/create/create-order-dialog.component.ts#CreateOrderDialogComponent.save` — as: component
+- binds: `service:juicecommerce:commerce#createCommerce` — as: handler
+- provenance: inferred

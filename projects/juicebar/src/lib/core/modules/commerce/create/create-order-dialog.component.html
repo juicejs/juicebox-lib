@@ -1,0 +1,23 @@
+<app-dialog-title>{{ 'create_commerce' | translate }}</app-dialog-title>
+
+<app-dialog-content>
+  <app-form-field appearance="outline">
+    <app-label>{{ 'customer' | translate }} *</app-label>
+    <app-select [formControl]="customer" [searchable]="true" [externalSearch]="true"
+                [placeholder]="'customer' | translate"
+                (searchChange)="search($event)"
+                (scrolledToEnd)="loadMore()">
+      @for (option of customers(); track option._id) {
+        <app-option [value]="option._id">{{ option.name }}</app-option>
+      }
+    </app-select>
+  </app-form-field>
+</app-dialog-content>
+
+<app-dialog-actions align="end">
+  <button app-button type="button" (click)="close()">{{ 'close' | translate }}</button>
+  <button app-button appearance="raised" color="primary" type="button"
+          [disabled]="customer.invalid" [promiseBtn]="savePromise()" (click)="save()">
+    {{ 'save' | translate }}
+  </button>
+</app-dialog-actions>

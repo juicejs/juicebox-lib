@@ -1,0 +1,65 @@
+<app-dialog-title>{{ 'add_item' | translate }}</app-dialog-title>
+
+<form [formGroup]="form">
+  <app-dialog-content>
+    @if (chooseOffer()) {
+      <app-form-field appearance="outline">
+        <app-label>{{ 'offer' | translate }} *</app-label>
+        <app-select formControlName="offer" [searchable]="true" [externalSearch]="true" [placeholder]="'offer' | translate"
+                    (searchChange)="searchOffers($event)"
+                    (selectionChange)="selectOffer($event.value)">
+          @for (offer of offers(); track offer._id) {
+            <app-option [value]="offer._id">{{ offer.name }}</app-option>
+          }
+        </app-select>
+      </app-form-field>
+    }
+
+    <div class="article-row">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'article' | translate }} *</app-label>
+        <app-select formControlName="article" [searchable]="true" [externalSearch]="true" [placeholder]="'article' | translate"
+                    (searchChange)="searchArticles($event)"
+                    (selectionChange)="selectArticle($event.value)">
+          @for (option of articleOptions(); track option._id) {
+            <app-option [value]="option._id">
+              <span class="article-option">
+                <strong>{{ option.name }}</strong>
+                @if (option.description) {
+                  <small>{{ option.description }}</small>
+                }
+              </span>
+            </app-option>
+          }
+        </app-select>
+      </app-form-field>
+
+      <app-form-field appearance="outline">
+        <app-label>{{ 'quantity' | translate }} *</app-label>
+        <input appInput type="number" formControlName="quantity" [max]="maxQuantity() ?? null" />
+      </app-form-field>
+    </div>
+
+    @if (article() && asset(); as asset) {
+      @switch (assetKind()) {
+        @case ('voucher') {
+          <app-voucher-price [asset]="asset" (choice)="onChoice($event)" />
+        }
+        @case ('calendar') {
+          <app-calendar-ticket [asset]="asset" (choice)="onChoice($event)" />
+        }
+        @case ('seating') {
+          <app-seating-ticket [asset]="asset" [quantity]="quantity() ?? 0" (choice)="onChoice($event)" (unreadable)="close()" />
+        }
+      }
+    }
+  </app-dialog-content>
+
+  <app-dialog-actions align="end">
+    <button app-button type="button" (click)="close()">{{ 'close' | translate }}</button>
+    <button app-button appearance="raised" color="primary" type="button"
+            [disabled]="!canAdd()" [promiseBtn]="addPromise()" (click)="add()">
+      {{ 'add' | translate }}
+    </button>
+  </app-dialog-actions>
+</form>

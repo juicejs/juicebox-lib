@@ -1,0 +1,52 @@
+---
+aim: juicebar.assets
+kind: intent
+parent: juicebar
+approved_by: Mario
+approved_at: 2026-11-22
+---
+
+# Assets
+
+## Summary
+
+The sidebar entry "Assets" of the old admin, kept as it is: since the old admin removed its asset pages in 2022, the entry opens a page that shows nothing but the breadcrumb. The asset parts other modules show inside their own screens belong to those modules.
+
+## Requirements
+
+- **ASSETENTRY** — Staff whose role has `assets:role` see "Assets" in the sidebar, at the address `/main/assets`. The page it opens names "Assets" in the breadcrumb and shows nothing else — from [juicebar#Requirements[ROLES]]
+
+## Tests
+
+- A staff member without `assets:role` does not see "Assets" in the sidebar.
+- Opening `/main/assets` shows "Assets" in the breadcrumb and an empty page.
+
+## Persona: AssetsStaff
+
+### Summary
+
+A staff member whose role has `assets:role`.
+
+### Role
+
+- Reaches the Assets entry of the sidebar — [plays](aim:juicebar.core#Persona:Staff)
+
+### Access
+
+- The assets page — [accesses](aim:juicebar.assets)
+
+## View: AssetsPage
+
+### Summary
+
+The empty Assets page.
+
+### Display
+
+- The breadcrumb "Assets" and nothing else — [satisfies](aim:juicebar.assets#Requirements[ASSETENTRY]), [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/assets/assets-page.component.ts#AssetsPageComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/main/main.providers.ts#provideMain` — as: component
+- provenance: inferred

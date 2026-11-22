@@ -1,0 +1,15 @@
+<app-data-table
+  [rows]="rows()"
+  [columns]="columns"
+  [totalCount]="count()"
+  [pageSize]="pageSize"
+  [pageSizeOptions]="[]"
+  [pageIndex]="page() - 1"
+  [emptyMessage]="'no_data_to_display' | translate"
+  (pageChange)="onPage($event)">
+  <ng-template [cellDef]="'number'" let-row>{{ row.number }}</ng-template>
+  <ng-template [cellDef]="'updated'" let-row>{{ row.updated | date: 'dd.MM.yy - HH:mm' }}</ng-template>
+  <ng-template [cellDef]="'state'" let-row>{{ row.workflow?.state }}</ng-template>
+  <ng-template [cellDef]="'total'" let-row>{{ row.totals?.grossValue }}</ng-template>
+  <ng-template [cellDef]="'items'" let-row>{{ row.items?.length ?? 0 }}</ng-template>
+</app-data-table>
