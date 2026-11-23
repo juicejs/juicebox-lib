@@ -1,0 +1,35 @@
+<div class="parent">
+  <div class="widgets">
+    @for (widget of widgets(); track $index; let index = $index) {
+      <!-- A card with an address opens it on a click anywhere; from the keyboard its title is the button -->
+      <article class="widget" [class.widget--link]="!!widget.navigateTo" (click)="open(widget)">
+        <header class="widget__header" [style.border-color]="widget.color || null">
+          @if (widget.navigateTo) {
+            <button type="button" class="widget__title widget__title--link"
+                    [innerHTML]="widget.header | async"
+                    (click)="$event.stopPropagation(); open(widget)"></button>
+          } @else {
+            <span class="widget__title" [innerHTML]="widget.header | async"></span>
+          }
+          <button app-button appearance="icon" type="button" class="widget__reload"
+                  [attr.aria-label]="reloadLabel" [appTooltip]="reloadLabel"
+                  (click)="$event.stopPropagation(); reload(index)">
+            <app-icon [icon]="'refresh'" />
+          </button>
+        </header>
+        <div class="widget__body">
+          @for (row of widget.body; track $index) {
+            <p class="widget__row">
+              @if (row.label | async; as label) {
+                <span class="widget__label" [innerHTML]="label"></span>
+              }
+              <span [innerHTML]="row.value | async"></span>
+            </p>
+          }
+        </div>
+        <footer class="widget__footer" [innerHTML]="widget.footer | async"></footer>
+      </article>
+    }
+  </div>
+  <ng-container #extra />
+</div>

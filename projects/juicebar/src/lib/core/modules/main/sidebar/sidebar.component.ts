@@ -119,7 +119,8 @@ const FA_TO_MATERIAL_ICONS: Record<string, string> = {
   'fa-map': 'map',
   'fa-th-list': 'view_list',
   'fa-cash-register': 'point_of_sale',
-  'fa-university': 'account_balance'
+  'fa-university': 'account_balance',
+  'fa-tachometer-alt': 'dashboard'
 };
 
 /** A sidebar item's icon: a Font Awesome name (fa-…) becomes its Material icon, anything else stays as it is */

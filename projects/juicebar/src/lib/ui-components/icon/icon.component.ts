@@ -30,6 +30,10 @@ export class IconComponent {
 
 /** FontAwesome → Material Icons ligature map for legacy `fa-*` icon names. */
 const FA_TO_MATERIAL: Record<string, string> = {
+  // The sidebar icons of the commerce, assets and dashboard modules, as the sidebar maps them
+  'fa-cash-register': 'point_of_sale',
+  'fa-university': 'account_balance',
+  'fa-tachometer-alt': 'dashboard',
   'fa-plus-circle': 'add_circle',
   'fa-plus': 'add',
   'fa-calendar': 'calendar_today',

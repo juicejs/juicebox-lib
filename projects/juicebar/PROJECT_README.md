@@ -67,6 +67,9 @@ A module left out has no routes, no sidebar entry and no code in the bundle.
 | `provideCommunications()` | E-mail and push: quick send, contents, automations, history (`communications`) | `/main/communications` | `communication:role` |
 | `provideConfigurations()` | The backend's configurations in memory and in the database: compared, added, changed and deleted (`configuration`) | `/main/configuration` | `configuration:role` |
 | `provideEntities()` | Customers: the list by type with column, organisation and attribute filters, customer groups, the create page, and a customer's details, addresses, attributes, wallets, files, e-mail history, push notifications, and an organisation's payment and API keys (`entities`) | `/main/entities` | `entities:role` |
+| `provideCommerce()` | The shop's orders: the list with workflow, state, payment and header filters, creating an order for a customer, and an order's details and state, attributes, items (vouchers, calendar tickets, seats, personalisation), customer and state log; adds Purchases to an opened customer (`commerce`) | `/main/commerce` | `commerces:role` |
+| `provideAssets()` | The old Assets entry: a page with nothing but the breadcrumb, as it has been since 2022 (`assets`) | `/main/assets` | `assets:role` |
+| `provideDashboard()` | The widgets the project's modules add with `DashboardService.addWidget`; the `juicebox:dashboard:widget` configuration adds a registered component (`JuiceboxService.register`) and a refresh interval (`dashboard`) | `/main/dashboard` | `dashboards:role` |
 
 Each takes `{ options, componentOverrides, providers }`, all optional: `options` below, `componentOverrides` under
 Overrides, and `providers` for services the override components need. The editor shows each option's description too.

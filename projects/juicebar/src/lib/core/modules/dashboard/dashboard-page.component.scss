@@ -1,0 +1,89 @@
+.widgets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.widget {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+
+  &--link {
+    cursor: pointer;
+
+    &:hover,
+    &:focus-within {
+      border-color: var(--color-secondary);
+    }
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 4px 4px 16px;
+    border-bottom: 3px solid var(--color-border-dark);
+    color: var(--color-text-secondary);
+    font-size: 1.05rem;
+  }
+
+  &__title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    // The title of a card with an address, a button for the keyboard that looks like the title
+    &--link {
+      padding: 0;
+      border: none;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid var(--color-secondary);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  &__reload {
+    flex-shrink: 0;
+    opacity: 0.5;
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+
+  &__body {
+    min-height: 3rem;
+    padding: 16px;
+    color: var(--color-text-primary);
+    font-size: 2.2rem;
+  }
+
+  &__row {
+    margin: 0;
+  }
+
+  &__label {
+    margin-right: 8px;
+  }
+
+  &__footer {
+    padding: 4px 16px 10px;
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+  }
+}

@@ -36,6 +36,9 @@ export * from './lib/core/modules/configurations/configurations.providers';
 export * from './lib/core/modules/entities/entities.providers';
 export * from './lib/core/modules/commerce/commerce.providers';
 export * from './lib/core/modules/assets/assets.providers';
+export * from './lib/core/modules/dashboard/dashboard.providers';
+// A project's own modules add their widgets to the dashboard, as in the old juicebox
+export * from './lib/core/modules/dashboard/dashboard.service';
 // A project's own modules call the customers service, as in the old juicebox, and add listing buttons with
 // EntitiesService.addCustomActionButton
 export * from './lib/core/modules/entities/entities.service';

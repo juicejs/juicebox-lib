@@ -1,0 +1,188 @@
+---
+aim: juicebar.dashboard
+kind: intent
+parent: juicebar
+approved_by: Mario
+approved_at: 2026-11-23
+---
+
+# Dashboard
+
+## Summary
+
+The dashboard page: the widgets the project's own modules add to it, each a card with a header, rows of values and a footer, which can be read again and can lead to another page; and, where the backend configures it, one component the project registered, and the widgets read again at an interval.
+
+## Requirements
+
+- **DASHROLE** — Staff whose role has `dashboards:role` see "Dashboard" in the sidebar, at the address `/main/dashboard`. The breadcrumb names "Dashboard" — from [juicebar#Requirements[ROLES]]
+- **DASHWIDGETS** — The page shows, as cards and in the order they were added, the widgets the project's modules added: each a header, any number of rows of a label and a value, and a footer. A header, label, value or footer may be worked out when the widget is shown, by the module that added it, and may take a while. They may hold HTML: its markup is shown, while what could run code (scripts, event attributes, `javascript:` links) and inline styles are taken out; a text the module itself marked as trusted HTML is shown as given. A widget's colour underlines its header. Without widgets the page is empty.
+- **DASHRELOAD** — Each card has a reload icon that works out that widget's header, rows and footer again.
+- **DASHNAV** — A card whose widget names an address opens that address when it is clicked; the pointer shows that it can be.
+- **DASHCONFIG** — Where the backend has a `juicebox:dashboard:widget` configuration, the first one sets two things: `component`, the name of a component the project registered, which then stands on the page after the cards; and `refresh`, a number of milliseconds, at which all widgets are worked out again while the page is open. Without such a configuration, or when it can't be read, the page has neither — from [juicebar#Requirements[CONFIG]]
+- **DASHADD** — A project's module adds a widget through the library's dashboard service, with an id, a header, rows, a footer and, where it wants them, a colour and an address; the service also gives the widgets and a widget by its id.
+
+## Tests
+
+- A staff member without `dashboards:role` does not see "Dashboard" in the sidebar.
+- With two widgets added, the page shows two cards, in the order added.
+- A widget value `<h2>5</h2><script>…</script>` shows 5 as a heading and runs no script.
+- A widget whose value is worked out by its module shows the value once it is known; the reload icon shows the value worked out again.
+- A click on a card whose widget names `/main/users` opens the users listing.
+- A `juicebox:dashboard:widget` configuration with `refresh` 5000 shows a value that changes every five seconds; without the configuration the values change only by the reload icon.
+
+## Persona: DashboardStaff
+
+### Summary
+
+A staff member whose role has `dashboards:role`.
+
+### Role
+
+- Looks at what the project's modules show on the dashboard — [plays](aim:juicebar.core#Persona:Staff)
+
+### Access
+
+- The dashboard — [accesses](aim:juicebar.dashboard)
+
+## Record: Widget
+
+### Summary
+
+A widget a project's module added to the dashboard.
+
+### Schema
+
+```schema
+id: string required unique
+header: string
+body: list(part(juicebar.dashboard#WidgetRow))
+footer: string
+color: string
+navigateTo: string
+template: string
+```
+
+### Constraints
+
+- `header`, `footer` and each row's label and value are a text or a number, or worked out by the module when the widget is shown.
+- `template` is kept for the modules that set it; the old dashboard could not show it, and the widget shows as any other.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/dashboard/dashboard.service.ts#WidgetData` — as: model
+- provenance: inferred
+
+## Record: WidgetRow
+
+### Summary
+
+One row of a widget: a label and a value.
+
+### Schema
+
+```schema
+label: string
+value: string required
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/dashboard/dashboard.service.ts#WidgetData` — as: model
+- provenance: inferred
+
+## Record: DashboardConfiguration
+
+### Summary
+
+The backend's `juicebox:dashboard:widget` configuration.
+
+### Schema
+
+```schema
+key: string required unique
+component: string
+refresh: integer
+```
+
+### Bindings
+
+- binds: `configuration:juicebox:dashboard:widget` — as: model
+- provenance: inferred
+
+## View: Dashboard
+
+### Summary
+
+The dashboard page.
+
+### Display
+
+- The widgets as cards, in the order added, each with its header underlined in its colour, its rows and its footer, texts as HTML without what could run code — [reads](aim:juicebar.dashboard#Record:Widget), [reads](aim:juicebar.dashboard#Record:WidgetRow), [satisfies](aim:juicebar.dashboard#Requirements[DASHWIDGETS])
+- A reload icon on each card — [satisfies](aim:juicebar.dashboard#Requirements[DASHRELOAD])
+- A card with an address opens it on a click — [satisfies](aim:juicebar.dashboard#Requirements[DASHNAV])
+- The configured component after the cards, and the widgets read again at the configured interval — [reads](aim:juicebar.dashboard#Record:DashboardConfiguration), [satisfies](aim:juicebar.dashboard#Requirements[DASHCONFIG]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- The sidebar entry for `dashboards:role` and the breadcrumb "Dashboard" — [satisfies](aim:juicebar.dashboard#Requirements[DASHROLE]), [satisfies](aim:juicebar#Requirements[ROLES]), [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Reload a widget — [exposes](aim:juicebar.dashboard#Operation:ReloadWidget)
+
+### Layout
+
+- The cards in columns: several side by side on a wide screen, one under the other on a narrow one.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/dashboard/dashboard-page.component.ts#DashboardPageComponent` — as: component
+- binds: `configuration:juicebox:dashboard:widget` — as: handler
+- provenance: inferred
+
+## Operation: ReloadWidget
+
+### Summary
+
+A staff member has one widget worked out again.
+
+### Input
+
+```schema
+widgetId: string required ref(juicebar.dashboard#Widget.id)
+```
+
+### Authz
+
+- `juicebar.dashboard#Persona:DashboardStaff`
+
+### Ensures
+
+- The widget's header, rows and footer are worked out again by the module that added it, and the card shows them — [reads](aim:juicebar.dashboard#Record:Widget), [satisfies](aim:juicebar.dashboard#Requirements[DASHRELOAD])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/dashboard/dashboard-page.component.ts#DashboardPageComponent.reload` — as: component
+- provenance: inferred
+
+## Operation: AddWidget
+
+### Summary
+
+A project's module adds a widget to the dashboard.
+
+### Input
+
+```schema
+widget: part(juicebar.dashboard#Widget) required
+```
+
+### Authz
+
+- `juicebar.core#Persona:Staff`
+
+### Ensures
+
+- The widget is added after those already there, and the dashboard shows it the next time it reads the widgets — [mutates](aim:juicebar.dashboard#Record:Widget), [satisfies](aim:juicebar.dashboard#Requirements[DASHADD])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/dashboard/dashboard.service.ts#DashboardService.addWidget` — as: component
+- provenance: inferred

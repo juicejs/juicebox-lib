@@ -245,6 +245,11 @@ export interface FeatureTab {
 /** Every tab the project's modules add to other modules' pages (see `FeatureTab`) */
 export const FEATURE_TABS = new InjectionToken<FeatureTab[]>('FEATURE_TABS', {factory: () => []});
 
+/** The Dashboard module has no options of its own yet */
+export type DashboardCustomization = ModuleCustomization;
+
+export const DASHBOARD_CUSTOMIZATION = new InjectionToken<DashboardCustomization>('DASHBOARD_CUSTOMIZATION');
+
 export interface JuicebarFeature {
   routes: Routes;
   providers: EnvironmentProviders;

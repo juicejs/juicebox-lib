@@ -1,7 +1,17 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideCategories, provideCommunications, provideConfigurations, provideEntities, provideExports, provideJuicebar, provideLocations, provideUsers } from '@juicejs/juicebar';
-import { provideAssets } from '@juicejs/juicebar';
-import { provideCommerce } from '@juicejs/juicebar';
+import {
+  provideAssets,
+  provideCategories,
+  provideCommerce,
+  provideCommunications,
+  provideConfigurations,
+  provideDashboard,
+  provideEntities,
+  provideExports,
+  provideJuicebar,
+  provideLocations,
+  provideUsers,
+} from '@juicejs/juicebar';
 import { environment } from '../environments/environment';
 
 /**
@@ -39,6 +49,7 @@ export const appConfig: ApplicationConfig = {
       provideEntities({options: {hiddenTabs: ['wallets'], extraTabs: ['media', 'api-access']}}),
       provideCommerce(),
       provideAssets(),
+      provideDashboard(),
     ),
   ],
 };

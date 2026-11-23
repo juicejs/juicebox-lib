@@ -1,6 +1,18 @@
 import { EnvironmentProviders, inject, makeEnvironmentProviders, provideEnvironmentInitializer } from '@angular/core';
-import { BASE_APP_CONFIG, BaseAppConfig, USERS_CUSTOMIZATION, EXPORTS_CUSTOMIZATION, LOCATIONS_CUSTOMIZATION, CATEGORIES_CUSTOMIZATION, COMMUNICATIONS_CUSTOMIZATION, CONFIGURATIONS_CUSTOMIZATION } from '../../../config/base-app.config';
-import { ASSETS_CUSTOMIZATION, COMMERCE_CUSTOMIZATION, ENTITIES_CUSTOMIZATION } from '../../../config/base-app.config';
+import {
+  ASSETS_CUSTOMIZATION,
+  BASE_APP_CONFIG,
+  BaseAppConfig,
+  CATEGORIES_CUSTOMIZATION,
+  COMMERCE_CUSTOMIZATION,
+  COMMUNICATIONS_CUSTOMIZATION,
+  CONFIGURATIONS_CUSTOMIZATION,
+  DASHBOARD_CUSTOMIZATION,
+  ENTITIES_CUSTOMIZATION,
+  EXPORTS_CUSTOMIZATION,
+  LOCATIONS_CUSTOMIZATION,
+  USERS_CUSTOMIZATION,
+} from '../../../config/base-app.config';
 import { SidebarService } from '../../shared/services/sidebar.service';
 import { MainTranslationPipe } from './i18n/main.translation';
 
@@ -55,6 +67,11 @@ export function provideMain(): EnvironmentProviders {
       if (inject(ASSETS_CUSTOMIZATION, { optional: true }) != null) {
         // The old juicebox's entry, kept although its page has been empty since 2022
         sidebarService.registerSidebarItem('assets', 'assets', 'assets:role', 'fa-university', 'assets');
+      }
+
+      if (inject(DASHBOARD_CUSTOMIZATION, { optional: true }) != null) {
+        // As the old juicebox registered it; the main dictionary names it
+        sidebarService.registerSidebarItem('dashboard', 'dashboard', 'dashboards:role', 'fa-tachometer-alt', 'dashboard');
       }
 
       if (config?.mainRoutes) {
