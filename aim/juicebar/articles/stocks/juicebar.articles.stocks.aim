@@ -1,0 +1,134 @@
+---
+aim: juicebar.articles.stocks
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article stocks
+
+## Summary
+
+The Stocks tab of an opened article: the article's stocks with their quantities and purchase limits, and, where the article keeps a waiting or an interest list, its booked and listed quantities. A click on a stock opens "Edit stock", which changes the stock's quantity, limits, total and attributes, within what the stock's ledger asset has left.
+
+## Requirements
+
+- **STOCKLIST** — The tab lists the article's stocks, all on one page, in the order the article keeps them, with the columns "Strategy", the stock strategy's key; "Quantity"; "Withdrawn"; "Purchase limit"; the label `minimum_purchase_limit`; and "Total". A click on a column header sorts the rows on the page. An article without stocks lists none.
+- **STOCKQUEUE** — Where the article's attributes hold a waiting list quantity (`waitingListQuantity`) or an interest list quantity (`interestListQuantity`), the columns "Quantity booked", "Interest list" and "Waiting list" follow. Only the first stock fills them: its withdrawn quantity, and the article's interest list and waiting list quantities.
+- **STOCKOPEN** — A click on a stock opens "Edit stock" for it. A click outside the dialog and the Escape key do not close it; the × and "Cancel" close it without saving.
+- **STOCKCHANNEL** — The stocks of an article whose attributes name a channel (`channel`, Carl Stahl's channel shop) can't be edited: a click on one opens nothing — from [juicebar#Requirements[CONFIG]]
+- **STOCKFORM** — "Edit stock" shows "Quantity*:", required; "Purchase limit"; the label `minimum_purchase_limit`; "Withdrawn:", which can't be changed; and "Total:", all numbers filled with the stock's values, their placeholders "Quantity", "Purchase limit", the label `minimum_purchase_limit`, "Withdrawn" and "Total". Under them each attribute of the stock is a text field holding its value, named by the attribute's key through the dictionary. A touched, empty Quantity shows the label `you_must_include_a_quantity` followed by "."; "Save" is off while the form is invalid.
+- **STOCKASSET** — Where the stock's attributes name a ledger asset (`asset`), the asset is read when the dialog opens. For a ticket or voucher asset the quantity left is its NFA quantity, the `activeTicketsNumber` of its strategy where it has one, less the NFAs issued (`nfaCount`); for any other asset it is the asset's own quantity. A Quantity above it shows "Your quantity is too big. Available quantity: " followed by that number, and keeps "Save" off.
+- **STOCKSAVE** — "Save" sends the stock's index with its quantity, purchase limit, minimum purchase limit, total and attribute values; the withdrawn quantity is not sent and stays as it is. The backend replaces those values on the stock at that index, each number rounded to two decimals. Saved, the label `stock_updated` shows as a success with "Success", the dialog closes and the stocks are read again; refused, the backend's error, through the dictionary, shows with "Error" and the dialog stays open.
+- **STOCKCRUMB** — The breadcrumb reads "Articles" and the article's name in the admin's language followed by " - Stocks", and leads to `/main/article`.
+
+## Tests
+
+- An article with two stocks and no prices lists both stocks; an article without stocks lists none.
+- With `waitingListQuantity` 5 on the article, the first stock shows 5 under "Waiting list" and the second stock shows nothing there.
+- A click on a stock of an article whose `channel` attribute is set opens no dialog.
+- In "Edit stock", "Withdrawn" can't be changed and emptying "Quantity" turns "Save" off.
+- For a stock whose ticket asset has 100 active tickets and 40 issued, a quantity of 70 shows "Available quantity: 60" and keeps "Save" off.
+- Saving a quantity of 12.345 stores 12.35, closes the dialog and lists the stock again with the new quantity.
+
+## Record: StockChange
+
+### Summary
+
+What "Edit stock" sends for one stock.
+
+### Schema
+
+```schema
+index: integer required
+quantity: number required
+purchaseLimit: number
+minimumPurchaseLimit: number
+total: number
+attributes: map(string)
+```
+
+### Constraints
+
+- `index` is the stock's place among the article's stocks; `attributes` holds every attribute the stock had, with the values given.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#StockChange` — as: model
+- provenance: inferred
+
+## View: ArticleStocks
+
+### Summary
+
+The Stocks tab of an opened article.
+
+### Display
+
+- The article's stocks with their strategy, quantity, withdrawn quantity, purchase limits and total — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles#Record:ArticleStock), [satisfies](aim:juicebar.articles.stocks#Requirements[STOCKLIST])
+- The booked, interest list and waiting list quantities on the first stock, where the article keeps those lists — [satisfies](aim:juicebar.articles.stocks#Requirements[STOCKQUEUE])
+- No dialog for a stock of an article with a channel — [satisfies](aim:juicebar.articles.stocks#Requirements[STOCKCHANNEL]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- The breadcrumb with the article's name and " - Stocks" — [satisfies](aim:juicebar.articles.stocks#Requirements[STOCKCRUMB]), [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Open a stock — [navigates](aim:juicebar.articles.stocks#View:EditStockDialog)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/stocks/article-stocks.component.ts#ArticleStocksComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred
+
+## View: EditStockDialog
+
+### Summary
+
+The dialog that changes one stock.
+
+### Display
+
+- The dialog, closed only by the × and "Cancel" — [satisfies](aim:juicebar.articles.stocks#Requirements[STOCKOPEN])
+- Quantity, Purchase limit, the minimum purchase limit, Withdrawn and Total, and a text field per attribute of the stock — [reads](aim:juicebar.articles#Record:ArticleStock), [satisfies](aim:juicebar.articles.stocks#Requirements[STOCKFORM])
+- The quantity the stock's ledger asset has left, as Quantity's upper limit — [reads](aim:juicebar.articles.assets#Record:LedgerAsset), [invokes](aim:juicebar.articles.assets#Capability:LedgerAssets), [satisfies](aim:juicebar.articles.stocks#Requirements[STOCKASSET])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.articles.stocks#Operation:UpdateStock)
+- Cancel — [navigates](aim:juicebar.articles.stocks#View:ArticleStocks)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/stocks/edit-stock-dialog.component.ts#EditStockDialogComponent` — as: component
+- binds: `service:juicechain:assets#get` — as: handler
+- provenance: inferred
+
+## Operation: UpdateStock
+
+### Summary
+
+A staff member changes one stock of an article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+stock: part(juicebar.articles.stocks#StockChange) required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The stock at the index takes the values sent, rounded to two decimals, and keeps its withdrawn quantity — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles#Record:ArticleStock), [satisfies](aim:juicebar.articles.stocks#Requirements[STOCKSAVE])
+- The label `stock_updated` shows, the dialog closes and the stocks are read again; a refusal shows the backend's error and the dialog stays open — [satisfies](aim:juicebar.articles.stocks#Requirements[STOCKSAVE])
+- The backend refuses it without the `update` permission — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/stocks/edit-stock-dialog.component.ts#EditStockDialogComponent.save` — as: component
+- binds: `service:juicecommerce:articles#updateStock` — as: handler
+- provenance: inferred

@@ -1,0 +1,29 @@
+@if (article()) {
+  <app-data-table
+    idKey="index"
+    [rows]="rows()"
+    [columns]="columns"
+    [totalCount]="rows().length"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[]"
+    (rowClick)="onSelect($event)">
+    <ng-template [cellDef]="'actions'" let-row>
+      <div class="dt-row-actions" (click)="$event.stopPropagation()">
+        <button app-button appearance="icon" type="button" class="danger"
+                [disabled]="!channelUpdate()"
+                [attr.aria-label]="('delete' | translate) + ': ' + row.term"
+                [appTooltip]="'delete' | translate"
+                (click)="deletePrice(row)">
+          <app-icon [icon]="'delete'" />
+        </button>
+        <button app-button appearance="icon" type="button"
+                [disabled]="editDisabled()"
+                [attr.aria-label]="('edit' | translate) + ': ' + row.term"
+                [appTooltip]="'edit' | translate"
+                (click)="openEditDialog(row)">
+          <app-icon [icon]="'edit'" />
+        </button>
+      </div>
+    </ng-template>
+  </app-data-table>
+}

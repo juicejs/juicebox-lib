@@ -1,0 +1,15 @@
+<app-data-table
+  [rows]="pageRows()"
+  [columns]="columns"
+  [totalCount]="files().length"
+  [pageSize]="pageSize()"
+  [pageIndex]="pageIndex()"
+  [pageSizeOptions]="pageSizes"
+  [sort]="sort()"
+  [emptyMessage]="'no_data_to_display' | translate"
+  (pageChange)="onPage($event)"
+  (sortChange)="sort.set($event)">
+  <ng-template [cellDef]="'s3Url'" let-row>
+    <a class="file-link" [href]="row.s3Url" target="_blank" rel="noopener">{{ row.s3Url }}</a>
+  </ng-template>
+</app-data-table>

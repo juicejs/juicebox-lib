@@ -1,0 +1,105 @@
+---
+aim: juicebar.articles.hardticket
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article hard ticket
+
+## Summary
+
+The Hardticket tab of an opened article, for projects without `CSconfig`: whether the article is sent as a printed ticket, and the shipping fee for it, as a gross and a net amount at the VAT rate of the article's first price. "Save" stores both in the article's attributes.
+
+## Requirements
+
+- **HTSWITCH** — The tab shows "Hardticket:" with a switch, on where the article's attributes set `hardticket`.
+- **HTFEE** — While the switch is on, "Shipping fee:" shows "Gross*:" and "Net*:", numbers with the placeholders "Gross" and "Net". Net holds the article's `shipping` attribute and Gross the gross amount worked out from it. Typing a gross fee works out the net fee, and typing a net fee the gross one, at the rate of the `pricing:vat` configuration whose key is the VAT of the article's first price; an empty or zero amount works out nothing. For an article without prices, or whose first price's VAT is not configured, the tab shows as usual and nothing is worked out, Gross staying empty — from [juicebar.articles#Requirements[ARTVAT]]
+- **HTREQUIRED** — Gross and Net are required whenever the switch is on, also for an article opened with the switch on; turning it off drops that. A touched, empty Gross shows "You must include price." and "Invalid price, please use only numbers, no special characters". "Save" is off while the form is invalid.
+- **HTSAVE** — "Save" stores in the article's attributes `hardticket`, the switch, and `shipping`, the net fee, whether the switch is on or off. Saved, "Success" shows; refused, only "Error", titled "Error while saving article attributes", shows. The article is not read again.
+
+## Tests
+
+- An article with `hardticket` on, `shipping` 10 and a first price at a VAT rate of 19 shows Net 10 and Gross 11.9.
+- Typing a gross fee of 11.9 at a rate of 19 sets Net to 10.
+- Turning the switch on with Gross and Net empty turns "Save" off; an article opened with the switch on and no `shipping` has "Save" off.
+- An article without prices shows the switch and, with it on, Gross and Net, with no gross worked out.
+- A refused save shows only the error, no "Success".
+- Turning the switch off on an article with `shipping` 5 and saving stores `hardticket` false and `shipping` 5, and shows "Success".
+- Without `CSconfig` the article has a Hardticket tab.
+
+## Record: HardTicket
+
+### Summary
+
+The article's hard ticket settings, as the article keeps them in its attributes.
+
+### Schema
+
+```schema
+hardticket: boolean
+shipping: number
+```
+
+### Constraints
+
+- `shipping` is the net shipping fee.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#Article` — as: model
+- provenance: inferred
+
+## View: ArticleHardticket
+
+### Summary
+
+The Hardticket tab of an opened article.
+
+### Display
+
+- "Hardticket:" with its switch — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles.hardticket#Record:HardTicket), [satisfies](aim:juicebar.articles.hardticket#Requirements[HTSWITCH]), [satisfies](aim:juicebar.articles#Requirements[ARTTABS])
+- "Shipping fee:" with Gross and Net, each worked out from the other at the first price's VAT rate, nothing worked out without that rate — [reads](aim:juicebar.articles#Record:VatRate), [reads](aim:juicebar.articles#Record:ArticlePrice), [satisfies](aim:juicebar.articles.hardticket#Requirements[HTFEE]), [satisfies](aim:juicebar.articles#Requirements[ARTVAT])
+- Gross and Net required whenever the switch is on, with their messages, and "Save" off while the form is invalid — [satisfies](aim:juicebar.articles.hardticket#Requirements[HTREQUIRED]), [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.articles.hardticket#Operation:SaveHardTicket)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/hardticket/article-hardticket.component.ts#ArticleHardticketComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- binds: `service:juicebox:configuration:service#getBySchema` — as: handler
+- provenance: inferred
+
+## Operation: SaveHardTicket
+
+### Summary
+
+A staff member saves whether an article is sent as a printed ticket and its shipping fee.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+hardticket: boolean
+shipping: number
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The article's attributes take `hardticket` and `shipping`; its other attributes stay — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.hardticket#Record:HardTicket), [satisfies](aim:juicebar.articles.hardticket#Requirements[HTSAVE])
+- "Success" shows; a refusal shows only "Error" — [satisfies](aim:juicebar.articles.hardticket#Requirements[HTSAVE])
+- The backend refuses it without the `update` permission — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/hardticket/article-hardticket.component.ts#ArticleHardticketComponent.save` — as: component
+- binds: `service:juicecommerce:articles#updateAttributes` — as: handler
+- provenance: inferred

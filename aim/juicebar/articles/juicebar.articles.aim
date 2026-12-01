@@ -1,0 +1,396 @@
+---
+aim: juicebar.articles
+kind: intent
+parent: juicebar
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Articles
+
+## Summary
+
+The articles a project's shop sells: products, tickets, vouchers, coupons, packages, scheduled articles and the other types the project configures. Each article has a name, a type, prices, stocks, attribute values, descriptions, files and, by its type, a schedule, the articles of a package or a hard ticket. Staff with the articles role list the articles, filter them, create one, open one on its tabs and change it, archive and delete it. The library's articles service is also what the project's other modules (offers, billboards, marketing …) read and change articles through.
+
+The parts only some projects use are switched by the project's backend configuration: Carl Stahl's channel shop (channels, SEO, documents, delivery time, characteristics and redirects) by the `juicecommerce:articles` configuration's `CSconfig` and `filterChannel` options, AMG's events by the presence of the `amgshop` configuration, and the listing's columns and filters by the other options of `juicecommerce:articles`.
+
+## Requirements
+
+- **ARTROLE** — Staff whose role has `articles:role` see "Articles" in the sidebar, at the address `/main/article`. Reading articles needs the role on the backend; creating one its `create` permission, changing one `update`, deleting one `delete`. The screens check `articles:role#delete`, `articles:role#update` and `articles:role#availability` where the child intents say so — from [juicebar#Requirements[ROLES]]
+- **ARTADDR** — The module keeps the old admin's addresses: the listing at the module's address `/main/article` (the old listing's address `/main/article/listing` leads there), the create page at `/main/article/article-wizard`, and an article at `/main/article/details/:id`, which opens its Details tab.
+- **ARTTABS** — An article's tabs, in this order and at these addresses under the article: Details (`details-article`), Prices (`prices-article`), Attributes (`attributes-article`), Description (`description-article`), SEO (`seo-article`, with `CSconfig`, off without `seo:role#read`), Documents (`documents-article`, with `CSconfig`), Media (`media-article`), Stocks (`stocks-article`), Availability (`availability-article`, shown to staff with `articles:role#availability`), Schedule (`schedule-article`, for an article of type `schedule`), Package (`package-article`, for an article of type `package`), Hardticket (`hardtickets-article`, without `CSconfig`), Delivery time (`deliverytime-article`, with `CSconfig`), Characteristics (`characteristics-article`, with `CSconfig`) and Redirects (`redirects-article`, with `CSconfig`). The address `add-asset` opens the asset page, to which no tab leads. A tab not shown still opens by its address — from [juicebar#Requirements[CONFIG]]
+- **ARTUNSAVED** — Leaving Details, Description, SEO or Redirects with changes not saved asks first, unless the project switched that question off.
+- **ARTCONFIG** — The `juicecommerce:articles` configuration's options switch: `types`, the article types offered; `CSconfig`, Carl Stahl's channel shop; `filterChannel`, the channel filter and channel access; `disableArticleCreation`, no "Create"; `filterArchived`, the archived filter; `removeAvailability` and `removeQuantity`, the listing's availability and quantity columns; `checkStripe`, the Stripe check before an article goes public; `showPublicStatus`, the listing's warning on articles kept private for a missing translation. The presence of the `amgshop` configuration switches AMG's events. Without the configuration none of these parts is shown — from [juicebar#Requirements[CONFIG]]
+- **ARTVAT** — VAT rates are the configurations of the schema `pricing:vat`, each with a key, a name and a percentage; price terms are those of `pricing:term`. A gross price is the net price times one plus the rate, rounded to two decimals; a net price worked out from a gross one is rounded to five decimals.
+- **ARTCHANNEL** — With `filterChannel`, the channels are the configurations of the schema `carlstahl:channel`, each with a key, a country code and a currency; a staff member works only in the channels their user's channel access allows, for reading or for writing — from [juicebar#Requirements[CONFIG]]
+- **ARTSERVICE** — A project's modules read, search and change articles through the library's articles service, with the same calls and arguments as the old admin's `ArticleService`.
+
+## Tests
+
+- A staff member without `articles:role` does not see "Articles" in the sidebar and cannot read articles from the backend.
+- Opening `/main/article/listing` shows the listing, and `/main/article/details/<id>` an article on its Details tab.
+- Without `CSconfig` an article has a Hardticket tab and no SEO, Documents, Delivery time, Characteristics or Redirects tab; with it, the reverse.
+- An article of type `package` has a Package tab; one of type `product` has none.
+- A net price of 10 with a VAT rate of 19 gives a gross price of 11.9.
+
+## Dependencies
+
+### Requires
+
+- ArticleRoutes as Http
+- Offers as Offers
+- StockStrategies as Stocks
+- CarlStahlShop as Channels
+
+## Persona: ArticleEditor
+
+### Summary
+
+A staff member whose role has `articles:role`.
+
+### Role
+
+- Keeps the shop's articles — [plays](aim:juicebar.core#Persona:Staff)
+
+### Access
+
+- The articles module — [accesses](aim:juicebar.articles)
+
+## Record: Article
+
+### Summary
+
+One article of the shop, as the backend keeps it in its `articles` collection.
+
+### Schema
+
+```schema
+id: string required unique
+type: string required
+name: string required
+slug: string
+shortDescription: string
+description: string
+sku: string
+ean: string
+vat: string
+categories: list(ref(juicebar.categories#Category.id))
+prices: list(part(juicebar.articles#ArticlePrice))
+stocks: list(part(juicebar.articles#ArticleStock))
+attributes: map(string)
+images: list(string)
+documents: list(string)
+media: list(string)
+archived: boolean
+public: boolean
+active: boolean
+availability: string
+schedule: string
+keywords: list(string)
+organisation_id: string ref(juicebar.core#Organisation.id)
+publisher_id: string
+created: datetime
+updated: datetime
+```
+
+### Constraints
+
+- `name`, `slug`, `shortDescription` and `description` hold one text per language code, such as `en_GB` or `de_DE`.
+- `attributes` holds the values of the article's attribute fields and the fields the child intents name (dates, a channel, a hard ticket's details, SEO, delivery, characteristics …), each of any JSON shape.
+- `availability` holds the article's general availability (a date range and a time range); `schedule` holds whether its dates are fixed and its dates, each with a weekday, times, a quantity and a time frame. Their shape is the child intents'.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#Article` — as: model
+- binds: `juice-modules:packages/shop/src/services/article/models/Article.ts#Article` — as: model
+- provenance: inferred
+
+## Record: ArticlePrice
+
+### Summary
+
+One price of an article.
+
+### Schema
+
+```schema
+term: string
+net: number required
+vat: string required
+currency: string
+gross: number
+enabled: boolean
+attributes: map(string)
+quantities: list(part(juicebar.articles#PriceQuantity))
+```
+
+### Constraints
+
+- `vat` is the key of a `pricing:vat` rate, `term` the key of a `pricing:term` term.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#ArticlePrice` — as: model
+- provenance: inferred
+
+## Record: PriceQuantity
+
+### Summary
+
+A price for a range of quantities.
+
+### Schema
+
+```schema
+from: integer required
+to: integer required
+net: number required
+gross: number
+enabled: boolean
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#PriceQuantity` — as: model
+- provenance: inferred
+
+## Record: ArticleStock
+
+### Summary
+
+One stock of an article, kept by a stock strategy of the backend.
+
+### Schema
+
+```schema
+strategy: string required
+quantity: number
+total: integer
+withdrawn: integer
+purchaseLimit: integer
+minimumPurchaseLimit: integer
+unit: string
+active: boolean
+state: integer
+attributes: map(string)
+index: integer
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#ArticleStock` — as: model
+- provenance: inferred
+
+## Record: ArticlesConfiguration
+
+### Summary
+
+The `juicecommerce:articles` configuration's options.
+
+### Schema
+
+```schema
+key: string required unique
+types: list(part(juicebar.articles#ArticleType))
+CSconfig: boolean
+filterChannel: boolean
+disableArticleCreation: boolean
+filterArchived: boolean
+removeAvailability: boolean
+removeQuantity: boolean
+checkStripe: boolean
+showPublicStatus: boolean
+```
+
+### Bindings
+
+- binds: `configuration:juicecommerce:articles` — as: model
+- provenance: inferred
+
+## Record: ArticleType
+
+### Summary
+
+One article type the project offers.
+
+### Schema
+
+```schema
+name: string required
+title: string
+filter: string
+disabled: boolean
+```
+
+### Bindings
+
+- binds: `configuration:juicecommerce:articles` — as: model
+- provenance: inferred
+
+## Record: VatRate
+
+### Summary
+
+One VAT rate, a configuration of the schema `pricing:vat`.
+
+### Schema
+
+```schema
+key: string required unique
+name: string
+value: number required
+```
+
+### Bindings
+
+- binds: `configuration:pricing:vat` — as: model
+- provenance: inferred
+
+## View: ArticlesModule
+
+### Summary
+
+The module as a whole: its sidebar entry, its addresses and the tabs of an opened article.
+
+### Display
+
+- The sidebar entry "Articles" for staff with `articles:role` — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+- The listing, the create page and an article at the old admin's addresses — [satisfies](aim:juicebar.articles#Requirements[ARTADDR])
+- An opened article's tabs, each shown as the configuration, the article's type and the staff member's permissions decide — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles#Record:ArticlesConfiguration), [satisfies](aim:juicebar.articles#Requirements[ARTTABS]), [satisfies](aim:juicebar.articles#Requirements[ARTCONFIG]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- The question before leaving Details, Description, SEO or Redirects with changes not saved — [satisfies](aim:juicebar.articles#Requirements[ARTUNSAVED])
+- Prices worked out from the configured VAT rates — [reads](aim:juicebar.articles#Record:VatRate), [satisfies](aim:juicebar.articles#Requirements[ARTVAT])
+- The channels a staff member may work in, where the project uses them — [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [satisfies](aim:juicebar.articles#Requirements[ARTCHANNEL])
+- Every label on the module's screens comes from the module's label dictionary, in the admin's language, with every language's texts the old admin had — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Layout
+
+- An opened article shows its tabs in a row and the open tab under them, beside the listing as a compact list.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.route.ts#buildArticlesRoute` — as: route
+- binds: `projects/juicebar/src/lib/core/modules/articles/i18n/articles_dictionary.ts#articlesDictionary` — as: component
+- provenance: inferred
+
+## View: ArticlesService
+
+### Summary
+
+The library's articles service, for the project's own modules.
+
+### Display
+
+- The old admin's article calls, with their arguments, for other modules — [reads](aim:juicebar.articles#Record:Article), [invokes](aim:juicebar.articles#Capability:ArticleRoutes), [satisfies](aim:juicebar.articles#Requirements[ARTSERVICE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.service.ts#ArticlesService` — as: component
+- binds: `service:juicecommerce:articles#fetch` — as: handler
+- provenance: inferred
+
+## Capability: ArticleRoutes
+
+### Summary
+
+The backend's HTTP routes for articles, besides its `juicecommerce:articles` service: searching and filtering articles, their availability, images, attribute removal, quantity prices and the schedule.
+
+### Operations
+
+- `Search(page, pageSize, query, options) -> articles`
+- `SearchFilter(token, categories, page, pageSize) -> articles`
+- `Filter(page, pageSize, category, filter, order) -> articles`
+- `Count(category, filter) -> count`
+- `Availability(articleId, volume) -> availability`
+- `UploadImage(articleId, image) -> result`
+- `DeleteImage(articleId, imageId) -> result`
+- `RemoveAttributes(articleId, data) -> result`
+- `UpdatePriceQuantities(articleId, data) -> result`
+- `UpdateSchedule(articleId, schedule) -> result`
+
+### Bindings
+
+- binds: `POST /juicebox/articles/search/:page/:pageSize` — as: Search
+- binds: `POST /channel/articles/searchfilter` — as: SearchFilter
+- binds: `POST /channel/articles/filter/:page/:pageSize/:category` — as: Filter
+- binds: `POST /channel/articles/count/filter/:category` — as: Count
+- binds: `POST /channel/article/:id/availability` — as: Availability
+- binds: `UPLOAD /juicebox/articles/image/:id` — as: UploadImage
+- binds: `DELETE /juicebox/articles/images/:id/:imageId` — as: DeleteImage
+- binds: `PUT /juicebox/articles/delete/attributes/:id` — as: RemoveAttributes
+- binds: `PUT /juicebox/articles/prices/quantities/:id` — as: UpdatePriceQuantities
+- binds: `PUT /juicebox/articles/:id/schedule` — as: UpdateSchedule
+- provenance: inferred
+
+## Capability: Offers
+
+### Summary
+
+The shop's offers (events), read to show which offers an article is in.
+
+### Operations
+
+- `FetchOffers(page, limit, query) -> offers`
+
+### Bindings
+
+- binds: `service:juicecommerce:offers#fetchOffers` — as: FetchOffers
+- provenance: inferred
+
+## Capability: StockStrategies
+
+### Summary
+
+The backend's stock strategies, each with the parameters it asks for, by article type.
+
+### Operations
+
+- `GetAvailableStockStrategies(articleType) -> strategies`
+
+### Bindings
+
+- binds: `service:juicecommerce:stocks#getAvailableStockStrategies` — as: GetAvailableStockStrategies
+- provenance: inferred
+
+## Capability: CarlStahlShop
+
+### Summary
+
+Carl Stahl's channel shop: its channels (`carlstahl:channel` configurations and the user's channel access), its web platform's address (`cs-web-platform`), an article's SEO, the description templates and the product hierarchies of a channel. Only Carl Stahl's backend has the services; they are called only with `CSconfig` or `filterChannel`.
+
+### Operations
+
+- `Channels() -> channels`
+- `WebPlatform() -> configuration`
+- `UpdateSeo(articleId, data, language) -> result`
+- `FetchTemplates(language) -> templates`
+- `FetchProductHierarchies(channel) -> hierarchies`
+
+### Bindings
+
+- binds: `configuration:carlstahl:channel` — as: Channels
+- binds: `configuration:cs-web-platform` — as: WebPlatform
+- binds: `service:carlstahl:shop:article#updateSeo` — as: UpdateSeo
+- binds: `service:carlstahl:shop:templates#fetchTemplates` — as: FetchTemplates
+- binds: `service:carlstahl:filter-rebuild:service#fetchProductHierarchies` — as: FetchProductHierarchies
+- provenance: inferred
+
+## Children
+
+- [assets](./assets/juicebar.articles.assets.aim) — the asset page of an opened article, at the address `add-asset`, to which no tab leads
+- [attributes](./attributes/juicebar.articles.attributes.aim) — the Attributes tab of an opened article
+- [availability](./availability/juicebar.articles.availability.aim) — the Availability tab of an opened article, for staff with `articles:role#availability`
+- [characteristics](./characteristics/juicebar.articles.characteristics.aim) — Carl Stahl's Characteristics tab of an opened article
+- [create](./create/juicebar.articles.create.aim) — the page where staff create an article
+- [deliverytime](./deliverytime/juicebar.articles.deliverytime.aim) — Carl Stahl's Delivery time tab of an opened article
+- [description](./description/juicebar.articles.description.aim) — the Description tab of an opened article
+- [details](./details/juicebar.articles.details.aim) — an opened article and its Details tab
+- [documents](./documents/juicebar.articles.documents.aim) — Carl Stahl's Documents tab of an opened article
+- [hardticket](./hardticket/juicebar.articles.hardticket.aim) — the Hardticket tab of an opened article, for projects without `CSconfig`
+- [list](./list/juicebar.articles.list.aim) — the articles of the staff member's organisation, page by page, newest first, with their type, prices, quantities and today's availability
+- [media](./media/juicebar.articles.media.aim) — the Media tab of an opened article
+- [package](./package/juicebar.articles.package.aim) — the Package tab of an opened article of type `package`
+- [prices](./prices/juicebar.articles.prices.aim) — the Prices tab of an opened article
+- [redirects](./redirects/juicebar.articles.redirects.aim) — Carl Stahl's Redirects tab of an opened article
+- [schedule](./schedule/juicebar.articles.schedule.aim) — the Schedule tab of an opened article of type `schedule`
+- [seo](./seo/juicebar.articles.seo.aim) — Carl Stahl's SEO tab of an opened article
+- [stocks](./stocks/juicebar.articles.stocks.aim) — the Stocks tab of an opened article

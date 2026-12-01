@@ -1,0 +1,162 @@
+<form class="article-form" [formGroup]="form" (keydown.enter)="onEnter($event)">
+  <app-form-field appearance="outline">
+    <app-label>{{ 'article_type' | translate }}:</app-label>
+    <app-select formControlName="type" [clearable]="true" [searchable]="true" [externalSearch]="true"
+                [placeholder]="'article_type' | translate" [searchPlaceholder]="'article_type' | translate"
+                (searchChange)="typeSearch.set($event)"
+                (selectionChange)="selectType($event.value)">
+      @for (type of typeOptions(); track type.name) {
+        <app-option [value]="type.name">
+          <span>{{ type.title }} </span>
+          <small class="option-note">({{ type.description }})</small>
+        </app-option>
+      }
+    </app-select>
+  </app-form-field>
+
+  <div class="form-columns">
+    <div class="form-column">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'name' | translate }}*:</app-label>
+        <input appInput type="text" formControlName="name" [placeholder]="'name' | translate" aria-required="true">
+        @if (form.controls.name.touched && form.controls.name.errors?.['required']) {
+          <app-error>{{ 'include_name' | translate }}</app-error>
+        }
+      </app-form-field>
+
+      <div class="price-row">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'gross' | translate }}*:</app-label>
+          <input appInput type="number" formControlName="gross" [placeholder]="'gross' | translate" aria-required="true"
+                 (input)="onGross($any($event.target).value)">
+          @if (form.controls.gross.touched && form.controls.gross.errors?.['required']) {
+            <app-error>{{ 'include_price' | translate }}.</app-error>
+          }
+        </app-form-field>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'vat' | translate }}*:</app-label>
+          <app-select formControlName="vat" [clearable]="true" [searchable]="true" [externalSearch]="true"
+                      [placeholder]="'vat' | translate" [searchPlaceholder]="'vat' | translate"
+                      (searchChange)="vatSearch.set($event)"
+                      (selectionChange)="onVat($event.value)">
+            @for (rate of vatOptions(); track rate.key) {
+              <app-option [value]="rate.key">{{ rate.name }} - {{ rate.value }}</app-option>
+            }
+          </app-select>
+        </app-form-field>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'net' | translate }}*:</app-label>
+          <input appInput type="number" formControlName="net" [placeholder]="'net' | translate" aria-required="true"
+                 (input)="onNet($any($event.target).value)">
+        </app-form-field>
+      </div>
+
+      @if (!isTicket()) {
+        <ng-container *ngTemplateOutlet="currencyField" />
+      }
+    </div>
+
+    <div class="form-column">
+      @if (strategies().length > 1) {
+        <app-form-field appearance="outline">
+          <app-label>{{ 'stock_type' | translate }}:</app-label>
+          <app-select formControlName="stockType" [clearable]="true" [placeholder]="'type' | translate"
+                      (selectionChange)="selectStrategy($event.value)">
+            @for (strategy of strategies(); track strategy.key) {
+              <app-option [value]="strategy.key">{{ strategy.name }}</app-option>
+            }
+          </app-select>
+        </app-form-field>
+      }
+
+      @for (parameter of parameters(); track parameter.name) {
+        @if (parameter.type === 'number' || parameter.type === 'text') {
+          <app-form-field appearance="outline">
+            <app-label>{{ parameter.name | translate }}{{ parameter.required ? '*' : '' }}:</app-label>
+            <input appInput [type]="parameter.type" [formControl]="parameter.control"
+                   [placeholder]="parameter.name | translate" [attr.aria-required]="parameter.required">
+          </app-form-field>
+        } @else if (parameter.type === 'reference:asset' && !isTicket()) {
+          <ng-container *ngTemplateOutlet="assetField; context: {$implicit: parameter}" />
+          @if (selectedAsset(); as asset) {
+            <p class="form-hint">{{ 'available_quantity' | translate }} {{ asset.quantity }}</p>
+          }
+        }
+      }
+
+      <app-form-field appearance="outline">
+        <app-label>{{ 'quantity_explained' | translate }}*:</app-label>
+        <input appInput type="number" formControlName="quantity" [placeholder]="'quantity' | translate" aria-required="true">
+        @if (calendarTicket()) {
+          <p class="form-hint">{{ 'quantity_explained_for_calendar' | translate }}</p>
+        }
+        @if (form.controls.quantity.touched && form.controls.quantity.errors?.['required']) {
+          <app-error>{{ 'include_quantity' | translate }}</app-error>
+        } @else if (form.controls.quantity.errors?.['max']) {
+          <app-error>{{ 'quantity_too_big' | translate }}</app-error>
+        }
+      </app-form-field>
+    </div>
+  </div>
+
+  @if (isTicket()) {
+    <div class="ticket-row">
+      <ng-container *ngTemplateOutlet="currencyField" />
+      @for (parameter of assetParameters(); track parameter.name) {
+        <div>
+          <ng-container *ngTemplateOutlet="assetField; context: {$implicit: parameter}" />
+          @if (uniqueTicket()) {
+            <p class="form-hint">{{ 'available_quantity' | translate }} {{ selectedAsset()?.quantity }}</p>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <div class="form-columns">
+    <div class="date-row">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'from' | translate }}:</app-label>
+        <app-datepicker formControlName="startDate" placeholder="yyyy-mm-dd" />
+      </app-form-field>
+      <app-form-field appearance="outline">
+        <app-label>{{ 'from_time' | translate }}:</app-label>
+        <app-timepicker formControlName="fromTime" />
+      </app-form-field>
+    </div>
+
+    <div class="date-row">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'end_date' | translate }}:</app-label>
+        <app-datepicker formControlName="endDate" placeholder="yyyy-mm-dd" [minDate]="form.controls.startDate.value" />
+      </app-form-field>
+      <app-form-field appearance="outline">
+        <app-label>{{ 'to_time' | translate }}:</app-label>
+        <app-timepicker formControlName="toTime" />
+      </app-form-field>
+    </div>
+  </div>
+
+  <ng-template #currencyField>
+    <app-form-field appearance="outline" class="currency-field">
+      <app-label>{{ 'currency' | translate }}:</app-label>
+      <app-select formControlName="currency" [clearable]="true" [searchable]="true" [externalSearch]="true"
+                  [placeholder]="'currency' | translate" [searchPlaceholder]="'currency' | translate"
+                  (searchChange)="currencySearch.set($event)">
+        @for (currency of currencyOptions(); track currency.iso) {
+          <app-option [value]="currency.iso">{{ currency.name }} - ({{ currency.iso }})</app-option>
+        }
+      </app-select>
+    </app-form-field>
+  </ng-template>
+
+  <ng-template #assetField let-parameter>
+    <app-form-field appearance="outline">
+      <app-label>{{ parameter.name | translate }}{{ parameter.required ? '*' : '' }}:</app-label>
+      <app-asset-selector [type]="kind()" [types]="kinds()" [asset]="selectedAsset()"
+                          (selected)="assetSelected($event, parameter)" />
+    </app-form-field>
+  </ng-template>
+</form>

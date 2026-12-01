@@ -1,0 +1,46 @@
+@use '../../article-card';
+
+:host {
+  display: block;
+}
+
+.hardticket {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hardticket-fee {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.hardticket-fee-title {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.hardticket-fee-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+.hardticket-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 600px) {
+  .hardticket-fee-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.article-card {
+  max-width: 640px;
+}

@@ -1,0 +1,150 @@
+---
+aim: juicebar.articles.attributes
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article attributes
+
+## Summary
+
+The Attributes tab of an opened article: the attribute fields the project configures for articles, as switches and inputs holding the article's values, and saving them. Which fields show depends on how the article's asset is sold. The articles service also keeps the old call that removes attributes from an article, for the project's other modules.
+
+## Requirements
+
+- **ATTRLOAD** — The tab reads the article again, the asset of its first stock (`attributes.asset`) from the ledger for the key of its strategy, and the configurations of the schema `juicecommerce:article:attribute`. An article without stocks, or whose first stock has no asset, is shown as one whose asset has no strategy.
+- **ATTRSHOWN** — The field `article:appointment` is left out, also from what is saved, unless the article's asset is sold by `tickets:calendar`. A field whose `model` is `group:tickets:calendar` is shown only for an article whose asset is sold by `group:tickets:calendar`; every other field is shown, in the order of the configurations.
+- **ATTRFIELDS** — Each field is labelled by its `name` through the articles dictionary, followed by ":": the dictionary's text where it has the name as a key, else "@" and the name; a name kept per language shows the admin's language. A field of datatype `checkbox` is a switch; any other is an input of that HTML type, such as `text`, `number` or `date`, and a text input without a datatype. A field holds the article's attribute under its `property`, for a field with `internationalization` the text in the admin's language, and is empty where the article has none. For an article of type `training` every field is off.
+- **ATTRSWITCH** — Switching `appointment` on also switches `personalisation` on. Switching `personalisation` off while `appointment` is on switches `appointment` off.
+- **ATTRSAVE** — "Save" is off where the staff member has channel access set that does not allow `update` in the article's channel, for an article without a channel wherever channel access is set; the tab checks no permission of `articles:role` and nothing stops an empty field from being saved. Save sends the value of every field kept, those not shown included as loaded, or empty where the article had none; a field with `internationalization` is sent with all its languages, its text in the admin's language replaced. For an article of type `training`, whose fields are off, only the fields with `internationalization` are sent, each with its texts as stored. Once saved, "Attributes updated" shows, titled "Success", and the tab stays as it is; when the backend refuses it, its error shows through the dictionary, titled "Error" — from [juicebar.articles#Requirements[ARTCHANNEL]]
+- **ATTRCRUMB** — The breadcrumb shows "Articles", linking to `/main/article`, and the article's name in the admin's language.
+- **ATTRREMOVE** — The articles service keeps the old admin's `removeAttributes(articleId, data)`, which sends the data as given to `PUT /juicebox/articles/delete/attributes/:id`, for the project's other modules; the tab removes no attribute and no articles screen calls it — from [juicebar.articles#Requirements[ARTSERVICE]]
+
+## Tests
+
+- An article whose asset is sold by `tickets:seating` shows no `article:appointment` field and no field whose `model` is `group:tickets:calendar`.
+- An article whose asset is sold by `tickets:calendar` shows the `article:appointment` field.
+- A field named "SAP ID", which the dictionary lacks, is labelled "@SAP ID:".
+- Switching `appointment` on also switches `personalisation` on.
+- An article of type `training` shows every field off, and saving it keeps every text of its fields with `internationalization`.
+- An article without stocks shows its fields, without `article:appointment`.
+- Saving an article whose asset is sold by `tickets:calendar` sends the stored value of a `group:tickets:calendar` field that is not shown, and shows "Attributes updated".
+- A field with `internationalization` holding `{"de_DE": "Rot", "en_GB": "Red"}`, edited by an admin working in `en_GB` to "Blue", is saved as `{"de_DE": "Rot", "en_GB": "Blue"}`.
+
+## Record: ArticleAttributeField
+
+### Summary
+
+One attribute field the project keeps for its articles: a configuration of the schema `juicecommerce:article:attribute`.
+
+### Schema
+
+```schema
+key: string required unique
+name: string required
+property: string required
+datatype: string
+internationalization: boolean
+model: string
+```
+
+### Constraints
+
+- `property` is the key the value is kept under in the article's `attributes`.
+- `datatype` `checkbox` is a switch; any other is the type of the input, and a text input without one.
+- A field with `internationalization` keeps one text per language code.
+- `model` `group:tickets:calendar` limits the field to articles whose asset is sold by `group:tickets:calendar`.
+
+### Bindings
+
+- binds: `configuration:juicecommerce:article:attribute` — as: model
+- provenance: inferred
+
+## View: AttributesTab
+
+### Summary
+
+The Attributes tab of an opened article.
+
+### Display
+
+- The article, the strategy of its first stock's asset and the configured fields, also for an article without stocks — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.commerce#Record:LedgerAsset), [reads](aim:juicebar.articles.attributes#Record:ArticleAttributeField), [satisfies](aim:juicebar.articles.attributes#Requirements[ATTRLOAD])
+- The fields shown by how the article's asset is sold — [satisfies](aim:juicebar.articles.attributes#Requirements[ATTRSHOWN])
+- Each field's label, switch or input with the article's value, all off for a `training` article — [satisfies](aim:juicebar.articles.attributes#Requirements[ATTRFIELDS])
+- `appointment` and `personalisation` switched together — [satisfies](aim:juicebar.articles.attributes#Requirements[ATTRSWITCH])
+- "Save", off without channel access to `update` in the article's channel — [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [satisfies](aim:juicebar.articles.attributes#Requirements[ATTRSAVE]), [satisfies](aim:juicebar.articles#Requirements[ARTCHANNEL])
+- The breadcrumb "Articles" and the article's name — [satisfies](aim:juicebar.articles.attributes#Requirements[ATTRCRUMB])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.articles.attributes#Operation:UpdateAttributes)
+
+### Layout
+
+- The fields one under another, each label above its switch or input; "Save" under them, on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/attributes/article-attributes.component.ts#ArticleAttributesComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- binds: `service:juicechain:assets#get` — as: handler
+- binds: `service:juicebox:configuration:service#getBySchema` — as: handler
+- provenance: inferred
+
+## Operation: UpdateAttributes
+
+### Summary
+
+A staff member saves an article's attribute fields.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+attributes: map(string) required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- Each attribute sent replaces the article's attribute of the same name and the others stay; a text that is an id, also inside a list, is stored as an id. Without attributes nothing changes and the answer is "Missing data" — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.attributes#Requirements[ATTRSAVE])
+- "Attributes updated" shows and the tab stays as it is; a refusal shows the backend's error — [satisfies](aim:juicebar.articles.attributes#Requirements[ATTRSAVE])
+- The backend refuses it without the `update` permission of `articles:role` — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/attributes/article-attributes.component.ts#ArticleAttributesComponent.save` — as: component
+- binds: `service:juicecommerce:articles#updateAttributes` — as: handler
+- provenance: inferred
+
+## Operation: RemoveAttributes
+
+### Summary
+
+A module of the project removes attributes from an article through the backend's HTTP route, with the articles service.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+data: map(string) required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The data is sent as given to `PUT /juicebox/articles/delete/attributes/:id` for the article, and the backend's answer is returned — [invokes](aim:juicebar.articles#Capability:ArticleRoutes), [satisfies](aim:juicebar.articles.attributes#Requirements[ATTRREMOVE]), [satisfies](aim:juicebar.articles#Requirements[ARTSERVICE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.service.ts#ArticlesService.removeAttributes` — as: component
+- binds: `PUT /juicebox/articles/delete/attributes/:id` — as: handler
+- provenance: inferred

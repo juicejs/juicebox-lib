@@ -1,0 +1,107 @@
+<app-dialog-title>{{ 'select_ticket' | translate }}</app-dialog-title>
+
+<app-dialog-content>
+  <div class="asset-search-bar">
+    <input appInput class="asset-search-input" type="text"
+           [attr.aria-label]="'search_assets' | translate"
+           [placeholder]="'search_assets' | translate"
+           [value]="token()"
+           (input)="onSearch($any($event.target).value)">
+
+    <div class="asset-kinds" role="group">
+      @for (option of kinds; track option.name) {
+        <button app-button type="button"
+                [appearance]="option.name === kind() ? 'raised' : 'stroked'"
+                [color]="option.name === kind() ? 'primary' : 'basic'"
+                [disabled]="option.disabled"
+                [attr.aria-pressed]="option.name === kind()"
+                (click)="chooseKind(option)">
+          {{ option.name | translate }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <app-data-table
+    [rows]="rows()"
+    [columns]="columns"
+    idKey="id"
+    [totalCount]="count()"
+    [pageSize]="pageSize"
+    [pageSizeOptions]="pageSizeOptions"
+    [pageIndex]="page() - 1"
+    [showPaginator]="pagesShown()"
+    [activeId]="selected()?.id ?? null"
+    (pageChange)="onPage($event)"
+    (rowClick)="select($event)">
+
+    <ng-template [cellDef]="'title'" let-row>
+      <button type="button" class="asset-pick" [class.is-selected]="row.selected"
+              [attr.aria-pressed]="row.selected" (click)="select(row)">
+        @if (row.selected) {
+          <app-icon [icon]="'check_circle'" />
+        }
+        <span>{{ row.title }}</span>
+      </button>
+    </ng-template>
+
+    <ng-template [cellDef]="'tags'" let-row>
+      @for (tag of row.tags; track $index) {
+        <span class="badge badge-primary">{{ tag }}</span>
+      }
+    </ng-template>
+
+    <ng-template [cellDef]="'content'" let-row>
+      <span class="asset-content">
+        @for (item of row.content; track item.key) {
+          <span class="asset-content-item">
+            <span class="asset-content-label">
+              @if (item.labelCode) {
+                <span class="asset-content-code">[{{ item.labelCode }}]</span>
+              }
+              {{ item.label }}
+            </span>
+            @if (item.flag === null) {
+              <span>{{ item.text }}</span>
+            } @else if (item.flag) {
+              <app-icon class="mark mark--yes" [icon]="'check_circle'" />
+            } @else {
+              <app-icon class="mark mark--no" [icon]="'block'" />
+            }
+          </span>
+        }
+      </span>
+    </ng-template>
+
+    <ng-template [cellDef]="'availability'" let-row>
+      <div class="asset-bar" role="progressbar" aria-valuemin="0"
+           [attr.aria-label]="'availability' | translate"
+           [attr.aria-valuenow]="row.quantity" [attr.aria-valuemax]="row.amount">
+        <div class="asset-bar-fill" [style.width.%]="row.availability"></div>
+      </div>
+    </ng-template>
+
+    <ng-template [cellDef]="'pool'" let-row>
+      <div class="asset-bar" role="progressbar" aria-valuemin="0"
+           [attr.aria-label]="'pool' | translate"
+           [attr.aria-valuenow]="row.pool" [attr.aria-valuemax]="row.quantity">
+        <div class="asset-bar-fill" [style.width.%]="row.poolShare"></div>
+      </div>
+    </ng-template>
+
+    <ng-template [cellDef]="'actions'"></ng-template>
+  </app-data-table>
+
+  @if (loading()) {
+    <div class="asset-loading">
+      <app-progress-spinner [diameter]="32" />
+    </div>
+  }
+</app-dialog-content>
+
+<app-dialog-actions align="end">
+  <button app-button type="button" (click)="cancel()">{{ 'cancel' | translate }}</button>
+  <button app-button appearance="raised" color="primary" type="button" [disabled]="!selected()" (click)="choose()">
+    {{ 'select' | translate }}
+  </button>
+</app-dialog-actions>

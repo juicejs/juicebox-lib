@@ -1,0 +1,10 @@
+<app-data-table
+  [rows]="rows()"
+  [columns]="columns"
+  [totalCount]="rows().length"
+  [pageSize]="pageSize()"
+  [pageSizeOptions]="[]"
+  [showPaginator]="false"
+  [sort]="sort()"
+  [emptyMessage]="'no_data_to_display' | translate"
+  (sortChange)="sort.set($event)" />

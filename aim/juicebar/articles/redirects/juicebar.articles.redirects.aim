@@ -1,0 +1,262 @@
+---
+aim: juicebar.articles.redirects
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article redirects
+
+## Summary
+
+Carl Stahl's Redirects tab of an opened article: up to four tiles, each an image with a title and a destination URL in the languages the article's channel allows, kept in the article's `redirects` attribute. Staff see the tiles in one language at a time, add a tile, change one and remove one; a tile's image is uploaded to the backend's media first. The tab is shown only with the `juicecommerce:articles` option `CSconfig`.
+
+## Requirements
+
+- **REDIRTAB** — The tab "Redirects" is shown with `CSconfig`. It reads the article; the breadcrumb reads "Articles" and the article's name in the admin's language — from [juicebar#Requirements[CONFIG]]
+- **REDIRLANG** — "Selected language", at the top right with the hint "Change service editing language" on hover, offers the languages the article's channel allows: the `allowedLocale` list of the article's `channel` attribute in the `channel:mapping` configuration's `allowedChannelLocales`, each shown by its name in the module's dictionary. It can't be cleared or searched. At first it holds the editing language chosen last in this browser (`selectedLang`), else the admin's language, and the channel's first language where that one is not allowed; the language it holds is kept in the browser as `selectedLang`. Choosing another language keeps it as `selectedLang` and reloads the whole page. Where the article's channel allows no language, the selector offers only the language chosen last in this browser, else the admin's language, and the tab works in it.
+- **REDIRLIST** — The tab shows the article's tiles in their order, each with its image, "Tile" and its number, and, where the tile has them in the selected language, "Title:" with its title and "URL-Destination:" with its URL. A tile without a title or a URL in the language is red and shows "Missing title" or "Missing URL Destination" at its right. Without tiles the tab shows "No data to display".
+- **REDIRADD** — "Add new", under the tiles at the right, is off at four tiles or more, with the tooltip "You have reached the maximum number of redirects" at four. It opens the dialog "Add redirect" followed by the selected language's name in brackets, such as "Add redirect - [ German ]", which shows "Add Tile" and the number the new tile will have, "Image"* with "Add image" to choose an image file and a × that removes the image chosen, the chosen file's name under the image, "Title"* with the placeholder "Title" and "URL-Destination"* with the placeholder "URL". "Add" is on only with an image, a title and a URL, and off while saving. "Close", a click outside and the Escape key close the dialog without adding and without a notice.
+- **REDIRADDSEND** — "Add" shows "Saving..." while it uploads the image to the media collection `articles.redirects` under the article's id, as the media `image` with the file's type and with the file's name as its title in the selected language and as its file name. Then it adds to the article's `redirects` a tile with the URL and the title in the selected language, the stored image and the file's name, and sends all the article's attributes. Once stored, the dialog closes, "Successfully added Tile" with the number of tiles shown plus one shows, and the article is read again. When the attributes are refused, the dialog closes, the warning "Something went wrong when adding Tile" with that number shows with the backend's error, else "Something went wrong.", and the article is read again. When the image is refused or the call fails, the dialog closes, the same warning shows with "Something went wrong." for a refused image and the failure's message for a failed call, and the article is read again.
+- **REDIREDIT** — A click on a tile opens the dialog "Edit redirect" followed by the selected language's name in brackets, such as "Edit redirect - [ German ]", with "Edit Tile" and the tile's number, the tile's image, with a red frame where there is none, and the tile's title and URL in the selected language, each with a red frame while empty. The × on the image removes it and "Add image" chooses another, whose file name shows under it. "Update" is on only with an image, a title and a URL, and off while saving. "Close", a click outside and the Escape key close the dialog without saving.
+- **REDIRUPDATE** — "Update" shows "Saving...". With the image as it was, the stored tile's title and URL in the selected language become the dialog's, its other languages kept, and all the article's attributes are sent. With a new image: the image is uploaded as "Add" does, and the tile is replaced by the dialog's title and URL in all languages, the stored image and the file's name; an upload refused shows "Something went wrong with image upload" with the backend's error, and the dialog stays open. Once stored, the dialog closes, "Successfully edited Tile" with the tile's number shows, the tile shows the dialog's values, and the article is read again. When the attributes are refused, "Something went wrong" shows with the backend's error and the dialog stays open. When the call fails, the dialog closes.
+- **REDIRREMOVE** — The trash icon of a tile asks "Are you sure you want to Remove Tile" with its number and " ?", with "Cancel" and "Ok". Ok removes the tile from the article's `redirects` and sends all the article's attributes; "Successfully removed Tile" with its number shows, with the tile's title in the selected language, or "Failed to delete Tile" with its number and title. Then the article is read again. Cancel, the × and a click outside remove nothing. The tile's image stays in the media.
+- **REDIRACCESS** — Staff without `update` access to the article's channel find "Add new" and the dialogs' "Add" and "Update" off, whatever their other conditions say; a tile still opens and its trash icon still removes it. A staff member whose user has no channel access at all has access to every channel; one whose channel access is empty has none — from [juicebar.articles#Requirements[ARTCHANNEL]]
+- **REDIRUNSAVED** — Leaving the tab asks "Are you sure you want to Continue without saving changes ?" with "Cancel" and "Ok" where a tile is marked as changed; Ok leaves, Cancel, the × and a click outside stay. A tile is marked when its Edit dialog is closed without saving while the dialog's title, URL or image in the selected language differ from the stored tile; closing it with nothing changed clears the mark, and saving the tile or reading the tiles again drops it. Nothing is asked where the juicebox options set `unsaved_changes_guard` to false — from [juicebar.articles#Requirements[ARTUNSAVED]]
+
+## Tests
+
+- Without `CSconfig` an article has no Redirects tab.
+- An article with four tiles has "Add new" off with the tooltip "You have reached the maximum number of redirects"; with three it is on.
+- A tile with a title and no URL in `de_DE` is red and shows "Missing URL Destination" while `de_DE` is selected.
+- Choosing another language in "Selected language" stores it as `selectedLang` and reloads the page.
+- "Add" stays off until an image, a title and a URL are given.
+- Adding a tile with the title "Seile" and the URL "/seile" in `de_DE` uploads the image to `articles.redirects`, stores the tile `{"url": {"de_DE": "/seile"}, "title": {"de_DE": "Seile"}, …}` and shows "Successfully added Tile 1" on an article without tiles.
+- Changing only the title of a tile in `de_DE` and pressing "Update" stores the new title in `de_DE` and keeps its `en_GB` title.
+- Changing a tile's title, closing the Edit dialog with "Close" and choosing another tab asks "Are you sure you want to Continue without saving changes ?"; closing it unchanged does not.
+- An image the backend refuses while adding shows "Something went wrong when adding Tile 1" with "Something went wrong." and reads the tiles again.
+- On a channel that allows no language, with `selectedLang` set to `de_DE`, the tab shows its tiles in `de_DE`.
+- Answering "Ok" to the remove question of tile 2 stores the tiles without it and shows "Successfully removed Tile 2".
+- A staff member whose channel access gives only `read` on the article's channel finds "Add new" off, and "Update" stays off after the title is emptied and typed again.
+
+## Dependencies
+
+### Requires
+
+- Media as Media
+
+## Record: Redirect
+
+### Summary
+
+One tile of an article's Redirects tab, kept in the article's `redirects` attribute.
+
+### Schema
+
+```schema
+title: map(string)
+url: map(string)
+image: map(string)
+imageName: string
+```
+
+### Constraints
+
+- `title` and `url` hold one text per language code. `image` is the media the backend stored for the tile; its `fullPath` is the image's address. The article holds at most four tiles through the tab.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#ArticleRedirect` — as: model
+- provenance: inferred
+
+## View: RedirectsTab
+
+### Summary
+
+The Redirects tab: the language, the tiles and Add new.
+
+### Display
+
+- The tab with `CSconfig` and the article read — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRTAB]), [satisfies](aim:juicebar.articles#Requirements[ARTTABS]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- "Selected language" with the channel's languages, the language chosen last held, a change reloading the page — [reads](aim:juicebar.articles.seo#Record:ChannelMapping), [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRLANG])
+- Each tile's image, number, title and URL in the selected language, red with its missing parts named, or "No data to display" — [reads](aim:juicebar.articles.redirects#Record:Redirect), [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRLIST])
+- "Add new", off at four tiles and off without `update` access to the article's channel — [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRADD]), [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRACCESS]), [satisfies](aim:juicebar.articles#Requirements[ARTCHANNEL])
+- The question before leaving with a tile marked as changed, the dialog's values compared with the stored tile — [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRUNSAVED]), [satisfies](aim:juicebar.articles#Requirements[ARTUNSAVED])
+- Every label from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Add new — [navigates](aim:juicebar.articles.redirects#View:AddRedirectDialog)
+- Open a tile — [navigates](aim:juicebar.articles.redirects#View:EditRedirectDialog)
+- Remove — [exposes](aim:juicebar.articles.redirects#Operation:RemoveRedirect)
+
+### Layout
+
+- "Selected language" stands at the top right. The tiles stand one under the other, each a framed row with the image at its left, the number, title and URL in the middle, and the trash icon and the missing parts at its right. "Add new" under the tiles at the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/redirects/article-redirects.component.ts#ArticleRedirectsComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred
+
+## View: AddRedirectDialog
+
+### Summary
+
+The dialog that adds a tile in the selected language.
+
+### Display
+
+- "Add redirect" with the language's name, "Add Tile" and the new tile's number, the image chooser, Title and URL-Destination, "Add" on only with all three — [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRADD])
+- "Add" off without `update` access to the article's channel — [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRACCESS])
+
+### Actions
+
+- Add — [exposes](aim:juicebar.articles.redirects#Operation:AddRedirect)
+- Close — [navigates](aim:juicebar.articles.redirects#View:RedirectsTab)
+
+### Layout
+
+- The image, 200 pixels square, at the left with "Add image" on it and the × at its corner; Title and URL-Destination at the right. Close and Add at the foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/redirects/add-redirect-dialog.component.ts#AddRedirectDialogComponent` — as: component
+- provenance: inferred
+
+## View: EditRedirectDialog
+
+### Summary
+
+The dialog that changes a tile in the selected language.
+
+### Display
+
+- "Edit redirect" with the language's name, "Edit Tile" and the tile's number, its image, title and URL in the language, red frames on what is empty, "Update" on only with all three — [reads](aim:juicebar.articles.redirects#Record:Redirect), [satisfies](aim:juicebar.articles.redirects#Requirements[REDIREDIT])
+- "Update" off without `update` access to the article's channel — [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRACCESS])
+
+### Actions
+
+- Update — [exposes](aim:juicebar.articles.redirects#Operation:UpdateRedirect)
+- Close — [navigates](aim:juicebar.articles.redirects#View:RedirectsTab)
+
+### Layout
+
+- As the Add dialog, with Close and Update at the foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/redirects/edit-redirect-dialog.component.ts#EditRedirectDialogComponent` — as: component
+- provenance: inferred
+
+## Operation: AddRedirect
+
+### Summary
+
+A staff member adds a tile to an article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+language: string required
+title: string required
+url: string required
+image: string required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The image is stored in the media collection `articles.redirects` under the article's id — [invokes](aim:juicebar.articles.redirects#Capability:Media), [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRADDSEND])
+- The tile is added to the article's `redirects` with all the article's attributes sent, "Successfully added Tile" shows and the article is read again; the refusals and failures are told as REDIRADDSEND says — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.redirects#Record:Redirect), [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRADDSEND])
+- The backend refuses the attributes without `articles:role#update` — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/redirects/add-redirect-dialog.component.ts#AddRedirectDialogComponent.add` — as: component
+- binds: `service:media#store` — as: handler
+- binds: `service:juicecommerce:articles#updateAttributes` — as: handler
+- provenance: inferred
+
+## Operation: UpdateRedirect
+
+### Summary
+
+A staff member changes a tile of an article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+index: integer required
+language: string required
+title: map(string)
+url: map(string)
+image: string
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- A new image is stored in the media collection `articles.redirects` under the article's id, and the tile is replaced with the dialog's values — [invokes](aim:juicebar.articles.redirects#Capability:Media), [mutates](aim:juicebar.articles.redirects#Record:Redirect), [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRUPDATE])
+- With the image as it was, the tile's title and URL in the language become the dialog's; all the article's attributes are sent, "Successfully edited Tile" shows and the article is read again — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRUPDATE])
+- The backend refuses the attributes without `articles:role#update` — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/redirects/edit-redirect-dialog.component.ts#EditRedirectDialogComponent.update` — as: component
+- binds: `service:media#store` — as: handler
+- binds: `service:juicecommerce:articles#updateAttributes` — as: handler
+- provenance: inferred
+
+## Operation: RemoveRedirect
+
+### Summary
+
+A staff member removes a tile from an article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+index: integer required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The tile is removed from the article's `redirects` and all the article's attributes are sent; "Successfully removed Tile" or "Failed to delete Tile" shows with its number and title, and the article is read again — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.redirects#Record:Redirect), [satisfies](aim:juicebar.articles.redirects#Requirements[REDIRREMOVE])
+- The backend refuses it without `articles:role#update` — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/redirects/article-redirects.component.ts#ArticleRedirectsComponent.remove` — as: component
+- binds: `service:juicecommerce:articles#updateAttributes` — as: handler
+- provenance: inferred
+
+## Capability: Media
+
+### Summary
+
+The backend's media service, which stores an uploaded file in a collection under a reference and answers the stored media with its address.
+
+### Operations
+
+- `Store(collection, reference, media, file) -> media`
+
+### Bindings
+
+- binds: `service:media#store` — as: Store
+- provenance: inferred

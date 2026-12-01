@@ -1,0 +1,62 @@
+<div class="redirects-language">
+  <app-form-field appearance="outline" class="language-field" [appTooltip]="'change_service_editing_language' | translate">
+    <app-label>{{ 'selected_language' | translate }}</app-label>
+    <app-select [value]="language()" (selectionChange)="changeLanguage($event.value)">
+      @for (option of languages(); track option) {
+        <app-option [value]="option">{{ option | translate }}</app-option>
+      }
+    </app-select>
+  </app-form-field>
+</div>
+
+@if (!tiles().length) {
+  <p class="redirects-empty">{{ 'no_data_to_display' | translate }}</p>
+}
+
+<ul class="tiles">
+  @for (tile of tiles(); track tile.index) {
+    <li class="tile" [class.tile--missing]="tile.missing">
+      <!-- The image is stored media of any origin, so NgOptimizedImage does not apply -->
+      @if (tile.image) {
+        <img class="tile-image" [src]="tile.image" alt="" width="80" height="80" />
+      } @else {
+        <div class="tile-image"></div>
+      }
+
+      <div class="tile-text">
+        <!-- The whole tile opens its dialog: this button's area covers it -->
+        <button type="button" class="tile-open" (click)="edit(tile.index)">{{ 'tile' | translate }} {{ tile.number }}</button>
+        @if (tile.title) {
+          <div><span class="tile-label">{{ 'title' | translate }}:</span> {{ tile.title }}</div>
+        }
+        @if (tile.url) {
+          <div><span class="tile-label">{{ 'link_destination_url' | translate }}:</span> {{ tile.url }}</div>
+        }
+      </div>
+
+      <div class="tile-side">
+        <button app-button appearance="icon" type="button" class="tile-remove"
+                [attr.aria-label]="('remove_tile' | translate) + ' ' + tile.number"
+                (click)="remove(tile.index)">
+          <app-icon [icon]="'delete'" />
+        </button>
+        @if (!tile.title) {
+          <span class="badge badge-danger">{{ 'missing_title' | translate }}</span>
+        }
+        @if (!tile.url) {
+          <span class="badge badge-danger">{{ 'missing_destination_link' | translate }}</span>
+        }
+      </div>
+    </li>
+  }
+</ul>
+
+@if (article()) {
+  <div class="redirects-actions">
+    <span [appTooltip]="addTooltip()">
+      <button app-button appearance="stroked" color="primary" type="button" [disabled]="addDisabled()" (click)="add()">
+        {{ 'add_new' | translate }}
+      </button>
+    </span>
+  </div>
+}

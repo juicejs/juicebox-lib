@@ -231,6 +231,18 @@ app-select {
   min-width: 0;
 }
 
+.app-select-chip-remove {
+  margin-left: 4px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
 .app-select-chip {
   display: inline-flex;
   align-items: center;

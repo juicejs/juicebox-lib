@@ -1,0 +1,65 @@
+<app-dialog-title>{{ 'add_price' | translate }}</app-dialog-title>
+
+@if (loaded()) {
+  <form [formGroup]="form">
+    <app-dialog-content>
+      <app-form-field appearance="outline">
+        <app-label>{{ 'price_term' | translate }} *</app-label>
+        <app-select formControlName="term" [searchable]="true" [clearable]="true" [placeholder]="'price_term_placeholder' | translate">
+          @for (term of terms(); track term.key) {
+            <app-option [value]="term.key">{{ term.name }}</app-option>
+          }
+        </app-select>
+        @if (form.controls.term.touched && form.controls.term.errors?.['required']) {
+          <app-error>{{ 'please_select_a_term' | translate }}.</app-error>
+        }
+      </app-form-field>
+
+      <app-form-field appearance="outline">
+        <app-label>{{ 'gross' | translate }} *</app-label>
+        <input appInput type="number" formControlName="gross" [placeholder]="'gross' | translate" />
+      </app-form-field>
+
+      <app-form-field appearance="outline">
+        <app-label>{{ 'vat' | translate }} *</app-label>
+        <app-select formControlName="vat" [searchable]="true" [clearable]="true" [placeholder]="'vat' | translate">
+          @for (vat of vats(); track vat.key) {
+            <app-option [value]="vat.key">{{ vat.name }} - {{ vat.value }}</app-option>
+          }
+        </app-select>
+        @if (form.controls.vat.touched && form.controls.vat.errors?.['required']) {
+          <app-error>{{ 'include_vat' | translate }}.</app-error>
+        }
+      </app-form-field>
+
+      <app-form-field appearance="outline">
+        <app-label>{{ 'net' | translate }} *</app-label>
+        <input appInput type="number" formControlName="net" [placeholder]="'price_net_placeholder' | translate" aria-required="true" />
+        @if (form.controls.net.touched && form.controls.net.errors?.['required']) {
+          <app-error>{{ 'must_enter_net_value' | translate }}</app-error>
+        }
+      </app-form-field>
+
+      <app-form-field appearance="outline">
+        <app-label>{{ 'currency' | translate }} *</app-label>
+        <app-select formControlName="currency" [searchable]="true" [clearable]="true" [placeholder]="'currency' | translate">
+          @for (currency of currencies; track currency.iso) {
+            <!-- The list shows the codes; the chosen one shows with its name, as the old dialog did -->
+            <app-option [value]="currency.iso" [selectedLabel]="currency.name + ' - (' + currency.iso + ')'">{{ currency.iso }}</app-option>
+          }
+        </app-select>
+        @if (form.controls.currency.touched && form.controls.currency.errors?.['required']) {
+          <app-error>{{ 'include_currency' | translate }}.</app-error>
+        }
+      </app-form-field>
+    </app-dialog-content>
+
+    <app-dialog-actions align="end">
+      <button app-button type="button" (click)="cancel()">{{ 'cancel' | translate }}</button>
+      <button app-button appearance="raised" color="primary" type="button"
+              [disabled]="form.invalid" [promiseBtn]="addPromise()" (click)="add()">
+        {{ 'add' | translate }}
+      </button>
+    </app-dialog-actions>
+  </form>
+}

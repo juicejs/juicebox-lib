@@ -1,0 +1,29 @@
+@use '../../article-card';
+
+.attributes-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+// The label above its switch, as the old tab showed it
+.attribute-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+// As app-label shows a field's name
+.attribute-switch-label {
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+}

@@ -75,3 +75,31 @@ describe('SidebarService: the numbers next to the modules (sidebarCount)', () =>
     expect(setup({getSidebarCount: () => ({}), refresh: 'load'}).countsFollowNavigation).toBe(false);
   });
 });
+
+describe('SidebarService: an item\'s label', () => {
+  function translateLabel(key: string, label: string, known: Record<string, string>): string {
+    TestBed.configureTestingModule({
+      providers: [
+        {provide: BASE_APP_CONFIG, useValue: {apiUrl: '', appName: 'test', modules: []}},
+        {provide: Juice, useValue: {}},
+        {provide: JuiceboxService, useValue: {getLanguage: () => 'en_GB'}},
+      ],
+    });
+    const service = TestBed.inject(SidebarService) as unknown as {
+      translateLabel(i18n: {transform(value: string): string}, key: string, label: string): string,
+    };
+    return service.translateLabel({transform: value => known[value] ?? '@' + value}, key, label);
+  }
+
+  it('is the id\'s text in the main dictionary', () => {
+    expect(translateLabel('entities', 'entities', {entities: 'Customers'})).toBe('Customers');
+  });
+
+  it('is the label\'s text where the dictionary has none for the id, as the old sidebar also translated it', () => {
+    expect(translateLabel('article', 'articles', {articles: 'Articles'})).toBe('Articles');
+  });
+
+  it('is the label as registered where the dictionary has neither', () => {
+    expect(translateLabel('orders', 'Orders', {})).toBe('Orders');
+  });
+});

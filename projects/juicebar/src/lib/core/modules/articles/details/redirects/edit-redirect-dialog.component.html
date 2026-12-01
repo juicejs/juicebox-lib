@@ -1,0 +1,39 @@
+<app-dialog-title [closable]="false">
+  {{ 'edit_redirect' | translate }} - [ {{ language | translate }} ]
+</app-dialog-title>
+
+<app-dialog-content>
+  <h3 class="tile-heading">{{ 'edit_tile' | translate }} {{ tileNumber }}</h3>
+
+  <div class="redirect-form">
+    <div class="redirect-image-field">
+      <span class="field-label">{{ 'image' | translate }} *</span>
+      <app-redirect-image
+        [src]="imageSrc()"
+        [fileName]="file()?.name ?? ''"
+        [markMissing]="true"
+        (picked)="pick($event)"
+        (removed)="removeImage()" />
+    </div>
+
+    <div class="redirect-fields">
+      <app-form-field appearance="outline" [class.missing]="!title()">
+        <app-label>{{ 'title' | translate }} *</app-label>
+        <input appInput type="text" [value]="title()" [placeholder]="'redirect_title_placeholder' | translate" aria-required="true"
+               [attr.aria-invalid]="!title()" (input)="setTitle($event)" />
+      </app-form-field>
+      <app-form-field appearance="outline" [class.missing]="!url()">
+        <app-label>{{ 'link_destination_url' | translate }} *</app-label>
+        <input appInput type="text" [value]="url()" [placeholder]="'url' | translate" aria-required="true"
+               [attr.aria-invalid]="!url()" (input)="setUrl($event)" />
+      </app-form-field>
+    </div>
+  </div>
+</app-dialog-content>
+
+<app-dialog-actions align="end">
+  <button app-button type="button" (click)="close()">{{ 'close' | translate }}</button>
+  <button app-button appearance="raised" color="primary" type="button" [disabled]="updateDisabled()" (click)="update()">
+    {{ 'update' | translate }}
+  </button>
+</app-dialog-actions>

@@ -1,0 +1,42 @@
+:host {
+  display: block;
+}
+
+.date-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.date-fields-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 16px;
+}
+
+.date-fields-day {
+  flex: 1 1 200px;
+}
+
+// Below the date field's label (15px) and its gap (6px), so the time lines up with the date
+.date-fields-time {
+  padding-top: 21px;
+}
+
+.date-fields-till {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+// As app-label shows a field's name
+.date-fields-label {
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.date-fields-quantity {
+  max-width: 200px;
+}

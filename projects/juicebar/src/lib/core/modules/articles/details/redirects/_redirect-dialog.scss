@@ -1,0 +1,33 @@
+// The Add and Edit redirect dialogs: the image at the left, Title and URL-Destination at the right
+.tile-heading {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.redirect-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.redirect-image-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.redirect-fields {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 240px;
+  max-width: 35rem;
+}

@@ -1,0 +1,40 @@
+@if (article()) {
+  <app-card class="article-card">
+    <form class="availability article-card-form" [formGroup]="form">
+      <app-checkbox class="availability-general" [checked]="general()" (change)="general.set($event)">
+        {{ 'general' | translate }}
+      </app-checkbox>
+
+      @if (general()) {
+        <div class="availability-ends">
+          <div class="availability-end">
+            <app-form-field appearance="outline">
+              <app-label>{{ 'from' | translate }}</app-label>
+              <app-datepicker formControlName="fromDate" placeholder="yyyy-mm-dd" />
+            </app-form-field>
+            <div class="availability-time" role="group" [attr.aria-label]="'from' | translate">
+              <app-timepicker formControlName="fromTime" />
+            </div>
+          </div>
+
+          <div class="availability-end">
+            <app-form-field appearance="outline">
+              <app-label>{{ 'till' | translate }}</app-label>
+              <app-datepicker formControlName="tillDate" placeholder="yyyy-mm-dd" />
+            </app-form-field>
+            <div class="availability-time" role="group" [attr.aria-label]="'till' | translate">
+              <app-timepicker formControlName="tillTime" />
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="availability-actions">
+        <button app-button appearance="raised" color="primary" type="button"
+                [disabled]="saveDisabled()" [promiseBtn]="savePromise()" (click)="save()">
+          {{ 'save' | translate }}
+        </button>
+      </div>
+    </form>
+  </app-card>
+}

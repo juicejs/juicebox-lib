@@ -1,0 +1,37 @@
+<app-data-table
+  [rows]="pageRows()"
+  [columns]="columns"
+  [totalCount]="rows().length"
+  [pageSize]="pageSize()"
+  [pageIndex]="pageIndex()"
+  [pageSizeOptions]="pageSizes"
+  [sort]="sort()"
+  [emptyMessage]="'no_data_to_display' | translate"
+  (pageChange)="onPage($event)"
+  (sortChange)="sort.set($event)">
+  <ng-template [headerDef]="'ref'">
+    <input class="dt-header-filter" type="text"
+           [placeholder]="'characteristic' | translate"
+           [attr.aria-label]="'characteristic' | translate"
+           (input)="search('ref', $event)"
+           (click)="$event.stopPropagation()"
+           (keydown)="$event.stopPropagation()" />
+  </ng-template>
+  <ng-template [headerDef]="'name'">
+    <input class="dt-header-filter" type="text"
+           [placeholder]="'name_filter' | translate"
+           [attr.aria-label]="'name' | translate"
+           (input)="search('name', $event)"
+           (click)="$event.stopPropagation()"
+           (keydown)="$event.stopPropagation()" />
+  </ng-template>
+  <ng-template [headerDef]="'value'">
+    <input class="dt-header-filter" type="text"
+           [placeholder]="'value' | translate"
+           [attr.aria-label]="'value' | translate"
+           (input)="search('value', $event)"
+           (click)="$event.stopPropagation()"
+           (keydown)="$event.stopPropagation()" />
+  </ng-template>
+  <ng-template [cellDef]="'value'" let-row>{{ row.value }} {{ row.unit }}</ng-template>
+</app-data-table>

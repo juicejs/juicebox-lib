@@ -1,0 +1,95 @@
+---
+aim: juicebar.articles.characteristics
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article characteristics
+
+## Summary
+
+Carl Stahl's Characteristics tab of an opened article: a read-only list of the characteristics Carl Stahl's import stores in the article's `properties`, each with its reference, name, value and unit, filtered by any of the three and sorted. Nothing on the tab changes them. The tab is shown only with the `juicecommerce:articles` option `CSconfig`.
+
+## Requirements
+
+- **CHARTAB** — The tab "Characteristics" is shown with `CSconfig`. It reads the article; the breadcrumb reads "Articles Characteristics - " and the article's name in the admin's language, and leads to `/main/article` — from [juicebar#Requirements[CONFIG]]
+- **CHARLIST** — The tab lists every element of every property of the article, in that order: its `ref`, its name and its value followed by its unit. A name or value kept per language shows the admin's language, else the first language that has a text, after that language's code in brackets, such as "[DE]"; a value that is a list shows its texts joined by commas. With no rows the list shows "No data to display". An article without characteristics, with no properties or properties without elements, shows an empty list, and its filters keep it empty.
+- **CHARFILTER** — The columns' headers are filters, with the placeholders "Characteristic" (the `ref`), "Name" and "Value". At each key typed, the rows are those whose `ref`, name and value contain the texts typed, trimmed and in any case, a list value matching where one of its texts does; the list goes back to its first page.
+- **CHARSORT** — The rows are sorted by name, descending, at first. The sort arrow of a column's header sorts all rows by it, ascending and then descending, comparing the texts as they are. The list shows 10 rows to a page; the page sizes 10, 20, 30 and 50 can be chosen, and choosing one goes back to the first page. The pages are numbered, at most 9 numbers shown, with ellipses.
+
+## Tests
+
+- Without `CSconfig` an article has no Characteristics tab.
+- An article with two properties of three elements each shows six rows, sorted by name descending.
+- A value `{"de_DE": "rot"}` shows "[DE]rot" to an admin working in `en_GB`.
+- Typing "Mm" in the Value filter keeps the rows whose value contains "mm" in any case and shows the first page.
+- A value `["a", "b"]` with the unit "kg" shows "a,b kg".
+- An article without properties shows "No data to display", and so does one whose properties hold no element; typing in a filter keeps the list empty.
+- The breadcrumb's link leads to `/main/article`.
+
+## Record: ArticleProperty
+
+### Summary
+
+One property of an article, kept in its `properties`, a group of characteristics.
+
+### Schema
+
+```schema
+elements: list(part(juicebar.articles.characteristics#Characteristic))
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#ArticleProperty` — as: model
+- provenance: inferred
+
+## Record: Characteristic
+
+### Summary
+
+One characteristic of an article's property.
+
+### Schema
+
+```schema
+ref: string
+name: map(string)
+value: map(string)
+unit: string
+```
+
+### Constraints
+
+- `name` is a text or one text per language. `value` is a text, one text per language, or a list of texts per language.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#ArticleCharacteristic` — as: model
+- provenance: inferred
+
+## View: CharacteristicsTab
+
+### Summary
+
+The Characteristics tab: the article's characteristics, filtered, sorted and page by page.
+
+### Display
+
+- The tab with `CSconfig` and the article read — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.characteristics#Requirements[CHARTAB]), [satisfies](aim:juicebar.articles#Requirements[ARTTABS]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- Each characteristic's reference, name and value with its unit, in the admin's language, or "No data to display" — [reads](aim:juicebar.articles.characteristics#Record:ArticleProperty), [reads](aim:juicebar.articles.characteristics#Record:Characteristic), [satisfies](aim:juicebar.articles.characteristics#Requirements[CHARLIST])
+- The filters "Characteristic", "Name" and "Value" in the columns' headers — [satisfies](aim:juicebar.articles.characteristics#Requirements[CHARFILTER])
+- The rows sorted by name descending at first and by the column chosen, 10 to a page, the page numbers and the page sizes — [satisfies](aim:juicebar.articles.characteristics#Requirements[CHARSORT])
+- Every label from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Layout
+
+- A table of three columns, the reference wider than the others; each header is its filter field. The page numbers under the table, the page sizes at the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/characteristics/article-characteristics.component.ts#ArticleCharacteristicsComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred

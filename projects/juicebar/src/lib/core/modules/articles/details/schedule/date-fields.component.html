@@ -1,0 +1,20 @@
+<div class="date-fields" [formGroup]="form()">
+  <div class="date-fields-row">
+    <app-form-field appearance="outline" class="date-fields-day">
+      <app-label>{{ 'from' | translate }}</app-label>
+      <app-datepicker formControlName="day" placeholder="yyyy-mm-dd" />
+    </app-form-field>
+    <div class="date-fields-time" role="group" [attr.aria-label]="'from' | translate">
+      <app-timepicker formControlName="from" />
+    </div>
+    <div class="date-fields-till" role="group" [attr.aria-label]="'till' | translate">
+      <span class="date-fields-label" aria-hidden="true">{{ 'till' | translate }}</span>
+      <app-timepicker formControlName="till" />
+    </div>
+  </div>
+
+  <app-form-field appearance="outline" class="date-fields-quantity">
+    <app-label>{{ 'quantity' | translate }}</app-label>
+    <input appInput type="number" formControlName="quantity" />
+  </app-form-field>
+</div>

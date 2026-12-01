@@ -19,6 +19,19 @@ class HostComponent {
   results = signal([{id: 'a', name: 'Hall A'}, {id: 'b', name: 'Hall B'}]);
 }
 
+@Component({
+  imports: [ReactiveFormsModule, SelectComponent, OptionComponent],
+  template: `
+    <app-select [formControl]="picked" [multiple]="true">
+      <app-option value="ch:de" selectedLabel="DE">ch:de</app-option>
+      <app-option value="ch:at" selectedLabel="AT">ch:at</app-option>
+    </app-select>
+  `,
+})
+class ChosenLabelHostComponent {
+  picked = new FormControl<string[]>(['ch:de', 'ch:at']);
+}
+
 describe('SelectComponent', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
@@ -43,6 +56,33 @@ describe('SelectComponent', () => {
     await fixture.whenStable();
 
     expect(fixture.componentInstance.picked.value).toEqual(['a']);
-    expect(element.querySelector('.app-select-chips')?.textContent?.trim()).toBe('Hall A');
+    expect(element.querySelector('.app-select-chip-label')?.textContent?.trim()).toBe('Hall A');
+  });
+
+  it('shows a chosen option by its selectedLabel, and lists it by its own text', async () => {
+    TestBed.configureTestingModule({imports: [ChosenLabelHostComponent], providers: provideJuicebarTesting()});
+    const fixture = TestBed.createComponent(ChosenLabelHostComponent);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const chips = Array.from(element.querySelectorAll('.app-select-chip-label')).map(chip => chip.textContent?.trim());
+    expect(chips).toEqual(['DE', 'AT']);
+
+    element.querySelector<HTMLButtonElement>('.app-select-trigger')!.click();
+    await fixture.whenStable();
+    const listed = Array.from(document.querySelectorAll<HTMLElement>('.app-select-panel .app-option-label')).map(o => o.textContent?.trim());
+    expect(listed).toEqual(['ch:de', 'ch:at']);
+  });
+
+  it('takes one chosen value out with its chip\'s ×, as ng-select did', async () => {
+    TestBed.configureTestingModule({imports: [ChosenLabelHostComponent], providers: provideJuicebarTesting()});
+    const fixture = TestBed.createComponent(ChosenLabelHostComponent);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelectorAll<HTMLElement>('.app-select-chip-remove')[0].click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.picked.value).toEqual(['ch:at']);
+    expect(document.querySelector('.app-select-panel')).toBeNull();
   });
 });

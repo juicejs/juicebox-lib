@@ -1,0 +1,14 @@
+<div class="parent">
+  <app-card class="article-card">
+    <div class="article-card-form">
+      <app-article-form (valid)="valid.set($event)" (created)="created()" />
+
+      <div class="form-actions">
+        <button app-button appearance="raised" color="primary" type="button"
+                [disabled]="!valid()" [promiseBtn]="creating()" (click)="create()">
+          {{ 'create' | translate }}
+        </button>
+      </div>
+    </div>
+  </app-card>
+</div>

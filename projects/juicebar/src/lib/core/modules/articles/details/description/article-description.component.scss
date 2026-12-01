@@ -1,0 +1,26 @@
+.language-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 1em;
+}
+
+.language-field {
+  width: 14rem;
+}
+
+.templates {
+  width: 66.67%;
+  margin-top: 1rem;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 1em 0;
+}
+
+@media (max-width: 768px) {
+  .templates {
+    width: 100%;
+  }
+}

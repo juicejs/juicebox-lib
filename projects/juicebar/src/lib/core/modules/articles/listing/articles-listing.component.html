@@ -1,0 +1,219 @@
+@if (pane) {
+  <!-- The compact list next to an open article -->
+  <app-data-table compact
+    [rows]="rows()"
+    [columns]="compactColumns"
+    [activeId]="pane.activeId()"
+    [totalCount]="count()"
+    [pageSize]="pageSize()"
+    [pageIndex]="page() - 1"
+    [emptyMessage]="'no_data_to_display' | translate"
+    (pageChange)="onPage($event)"
+    (rowClick)="open($event)">
+    <ng-template compactRowDef let-row>
+      <span class="dt-list-title">{{ row.nameLabel }}</span>
+      <span class="dt-list-subtitle">{{ row.type }}</span>
+    </ng-template>
+  </app-data-table>
+} @else {
+  <div class="parent listing-page">
+    <div class="listing-toolbar">
+      @if (filterArchived()) {
+        <app-slide-toggle [checked]="showArchived()" (toggled)="setShowArchived($event)">
+          {{ 'show_archived' | translate }}
+        </app-slide-toggle>
+      }
+      @if (carlStahl()) {
+        <app-slide-toggle [checked]="showInactive()" (toggled)="setShowInactive($event)">
+          {{ 'show_inactive' | translate }}
+        </app-slide-toggle>
+        <app-slide-toggle [checked]="showPrivate()" (toggled)="setShowPrivate($event)">
+          {{ 'show_private' | translate }}
+        </app-slide-toggle>
+      }
+
+      <app-form-field appearance="outline" class="listing-filter">
+        <app-label>{{ 'type' | translate }}</app-label>
+        <app-select [value]="selectedType().name || null" [clearable]="true" [searchable]="true" [externalSearch]="true"
+                    [placeholder]="'type' | translate" [searchPlaceholder]="'type' | translate"
+                    (searchChange)="typeSearch.set($event)"
+                    (selectionChange)="selectType($event.value)">
+          @for (type of typeOptions(); track type.name) {
+            <app-option [value]="type.name">
+              <span>{{ type.title }} </span>
+              @if (type.description) {
+                <small class="option-note">({{ type.description }})</small>
+              }
+            </app-option>
+          }
+        </app-select>
+      </app-form-field>
+
+      @if (filterChannel()) {
+        <app-form-field appearance="outline" class="listing-filter">
+          <app-label>{{ 'channel' | translate }}</app-label>
+          <app-select [value]="selectedChannelKeys()" [multiple]="true" [bulkActions]="false"
+                      [placeholder]="'channel' | translate"
+                      (selectionChange)="selectChannels($event.value)">
+            @for (channel of channels(); track channel.key) {
+              <app-option [value]="channel.key" [selectedLabel]="channel.code">{{ channel.key }}</app-option>
+            }
+          </app-select>
+        </app-form-field>
+      }
+    </div>
+
+    <app-data-table
+      [rows]="rows()"
+      [columns]="columns()"
+      [totalCount]="count()"
+      [pageSize]="pageSize()"
+      [pageIndex]="page() - 1"
+      [pageSizeOptions]="pageSizeOptions"
+      [sort]="sort()"
+      [emptyMessage]="'no_data_to_display' | translate"
+      (pageChange)="onPage($event)"
+      (sortChange)="onSort($event)"
+      (rowClick)="open($event)">
+
+      <ng-template [headerDef]="'name'">
+        <div class="header-wrap">
+          <input class="filter-input" type="text"
+                 [attr.aria-label]="'name' | translate"
+                 [placeholder]="'name' | translate"
+                 [value]="typedName()"
+                 debounceKeyUp
+                 [debounceTime]="500"
+                 (onEvent)="search('name', $any($event).target.value)"
+                 (click)="$event.stopPropagation()"
+                 (keydown)="$event.stopPropagation()">
+        </div>
+      </ng-template>
+
+      @if (carlStahl()) {
+        <ng-template [headerDef]="'sapId'">
+          <div class="header-wrap">
+            <input class="filter-input" type="text"
+                   [attr.aria-label]="'sap_id' | translate"
+                   [placeholder]="'sap_id' | translate"
+                   [value]="typedSapId()"
+                   (keyup)="search('attributes.sapId', $any($event.target).value)"
+                   (click)="$event.stopPropagation()"
+                   (keydown)="$event.stopPropagation()">
+          </div>
+        </ng-template>
+      }
+
+      @if (amgShop()) {
+        <ng-template [headerDef]="'events'">
+          <div class="header-wrap">
+            <input class="filter-input" type="text"
+                   [attr.aria-label]="'events' | translate"
+                   [placeholder]="'events' | translate"
+                   [value]="eventsTerm()"
+                   (input)="searchEvents($any($event.target).value)"
+                   (click)="$event.stopPropagation()"
+                   (keydown)="$event.stopPropagation()">
+          </div>
+        </ng-template>
+      }
+
+      @if (!phone()) {
+        <ng-template [headerDef]="'availability'">
+          <span [appTooltip]="'availability_tooltip' | translate">{{ 'availability' | translate }}</span>
+        </ng-template>
+        @if (quantityHint()) {
+          <ng-template [headerDef]="'quantity'">
+            <span [appTooltip]="'quantity_tooltip' | translate">{{ 'quantity' | translate }}</span>
+          </ng-template>
+        }
+      }
+
+      <ng-template [cellDef]="'name'" let-row>
+        <a class="dt-row-link" [routerLink]="[detailsUrl, row._id, 'details-article']" (click)="$event.stopPropagation()">
+          @if (row.nameCode) {
+            <span class="name-code">[{{ row.nameCode }}]</span>
+          }
+          {{ row.nameText }}
+        </a>
+      </ng-template>
+
+      <ng-template [cellDef]="'sapId'" let-row>{{ row.sapId }}</ng-template>
+
+      <ng-template [cellDef]="'availability'" let-row>{{ availableById()[row._id] }}</ng-template>
+
+      <ng-template [cellDef]="'quantity'" let-row>{{ row.quantity }}</ng-template>
+
+      <ng-template [cellDef]="'channel'" let-row>{{ row.channelCode }}</ng-template>
+
+      <ng-template [cellDef]="'status'" let-row>
+        @if (row.active) {
+          <app-icon class="mark mark--yes" [icon]="'check_circle'" />
+          <span class="visually-hidden">{{ 'active' | translate }}</span>
+        } @else {
+          <app-icon class="mark mark--no" [icon]="'block'" />
+          <span class="visually-hidden">{{ 'inactive' | translate }}</span>
+        }
+      </ng-template>
+
+      <ng-template [cellDef]="'public'" let-row>
+        @if (row.public === true) {
+          <app-icon class="mark mark--yes" [icon]="'check_circle'" />
+          <span class="visually-hidden">{{ 'public' | translate }}</span>
+        } @else if (row.public === false) {
+          <app-icon class="mark mark--no" [icon]="'block'" />
+          <span class="visually-hidden">{{ 'private' | translate }}</span>
+        }
+      </ng-template>
+
+      <ng-template [cellDef]="'type'" let-row>{{ row.type }}</ng-template>
+
+      <ng-template [cellDef]="'price'" let-row>{{ row.price }}</ng-template>
+
+      <ng-template [cellDef]="'events'" let-row>
+        <span class="events">
+          @for (event of row.events; track event.id) {
+            <a class="dt-row-link" [routerLink]="[offersUrl, event.id, 'offer-details']"
+               (click)="$event.stopPropagation()">{{ event.name }}</a>
+          }
+        </span>
+      </ng-template>
+
+      <ng-template [cellDef]="'actions'" let-row>
+        <div class="dt-row-actions">
+          @if (row.copyShown) {
+            <button app-button appearance="icon" type="button"
+                    [disabled]="!canCopy"
+                    [attr.aria-label]="('copy' | translate) + ': ' + row.nameText"
+                    [appTooltip]="'copy' | translate"
+                    (click)="$event.stopPropagation(); copy(row)">
+              <app-icon [icon]="'content_copy'" />
+            </button>
+          }
+          @if (row.warnTranslation) {
+            <span class="warning warning--error" role="img" tabindex="0"
+                  [attr.aria-label]="'missing_translation' | translate"
+                  [appTooltip]="'missing_translation' | translate">
+              <app-icon [icon]="'warning'" />
+            </span>
+          }
+          @if (row.warnNoCategory) {
+            <span class="warning warning--warn" role="img" tabindex="0"
+                  [attr.aria-label]="'no_categories' | translate"
+                  [appTooltip]="'no_categories' | translate">
+              <app-icon [icon]="'warning'" />
+            </span>
+          }
+          @if (canDelete) {
+            <button app-button appearance="icon" type="button" class="danger"
+                    [attr.aria-label]="('delete' | translate) + ': ' + row.nameText"
+                    [appTooltip]="'delete' | translate"
+                    (click)="$event.stopPropagation(); delete(row)">
+              <app-icon [icon]="'delete'" />
+            </button>
+          }
+        </div>
+      </ng-template>
+    </app-data-table>
+  </div>
+}

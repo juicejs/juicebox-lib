@@ -1,0 +1,35 @@
+<div class="schedule-toolbar">
+  <button app-button appearance="raised" color="primary" type="button" (click)="addDate()">
+    <app-icon [icon]="'add'" />
+    {{ 'add_date' | translate }}
+  </button>
+</div>
+
+<app-data-table
+  [rows]="rows()"
+  [columns]="columns"
+  [totalCount]="rows().length"
+  [pageSize]="rows().length || 1"
+  [pageSizeOptions]="pageSizeOptions"
+  [sort]="sort()"
+  (sortChange)="sort.set($event)"
+  (rowClick)="editDate($event)"
+>
+  <ng-template [cellDef]="'from'" let-row>{{ row.from | date: 'dd.MM.yy HH:mm' }}</ng-template>
+  <ng-template [cellDef]="'till'" let-row>{{ row.till | date: 'dd.MM.yy HH:mm' }}</ng-template>
+  <ng-template [cellDef]="'actions'" let-row>
+    <div class="dt-row-actions">
+      <button
+        app-button
+        appearance="icon"
+        type="button"
+        class="danger"
+        [attr.aria-label]="'delete' | translate"
+        [appTooltip]="'delete' | translate"
+        (click)="$event.stopPropagation(); delete(row)"
+      >
+        <app-icon [icon]="'delete'" />
+      </button>
+    </div>
+  </ng-template>
+</app-data-table>

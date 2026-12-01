@@ -1,0 +1,288 @@
+---
+aim: juicebar.articles.prices
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article prices
+
+## Summary
+
+The Prices tab of an opened article: the article's prices with their term, net, VAT, gross and currency, the dialog that adds a price, the dialog that changes one and the removal of a price. Gross and net are worked out from each other with the configured VAT rates. An article with a channel (Carl Stahl's) has its prices added and changed only when it is a training.
+
+## Requirements
+
+- **PRICELIST** — The tab lists the article's prices, all on one page, in the order the article keeps them: "Term", the name of the `pricing:term` term with the price's key, the key itself where no term has it, nothing for a price without a term; "Net", the net with two decimals followed by the currency's symbol, the number alone where the currency list has no symbol for it; "VAT", the rate's name, " - " and its value, empty where no `pricing:vat` rate has the price's key, nothing for a price without one; "Gross", the net times one plus the rate, with two decimals and the symbol, the net itself where no rate has the price's key, nothing for a price without a VAT; "Currency", the currency's code as stored; "Type", always empty; and "Actions". Net and Gross show nothing for a price without a currency or with a net of 0. A price without a currency is listed with its term's currency — from [juicebar.articles#Requirements[ARTVAT]]
+- **PRICEWHO** — An article with a channel (`attributes.channel`) has its prices added and changed only when it is of type `training`. "Add price" shows for an article without a channel and for one of type `training`, and a click on a row opens "Edit price" for the same articles. The edit button on a row is off for every article not of type `training`; the delete button is on for every article. Both buttons are off where the staff member has channel access set that does not allow `update` in the article's channel, for an article without a channel wherever channel access is set. The tab checks no permission of `articles:role` — from [juicebar.articles#Requirements[ARTCHANNEL]]
+- **PRICEADD** — "Add price" opens the dialog "Add price"; a click outside and the Escape key do not close it, and "Cancel" and the × close it without adding. It asks "Term", a choice of all `pricing:term` terms by name, those the article already has a price for included, with the placeholder "Term" (written as it stands); "Gross", a number with the placeholder "Gross"; "VAT", a choice of the `pricing:vat` rates, each shown as its name, " - " and its value, with the placeholder "VAT"; "Net", a number with the placeholder "Net" (written as it stands); and "Currency", a choice of the currencies listed by code, the chosen one shown as its name and code in brackets ("Euro - (EUR)"), with the placeholder "Currency", none chosen at first. Each is marked "*"; all but Gross are required. One left empty after it was touched shows "@please_select_a_term." under Term, "Please select a VAT." under VAT, "You must include net value" under Net and "Currency must be selected." under Currency. "Add" is off until Term, VAT, Net and Currency are given.
+- **PRICEADDCALC** — In "Add price", typing a net sets Gross to the net times one plus the chosen rate, to two decimals; typing a gross sets Net to the gross divided by one plus the rate, to five decimals; choosing a rate sets Gross from Net where a net is given, else Net from Gross. With no rate chosen, or a rate of 0, nothing is worked out — from [juicebar.articles#Requirements[ARTVAT]]
+- **PRICEADDSEND** — "Add" sends the term, the rate's key, the net rounded to two decimals and the currency's code as a new price, which the backend adds after the article's prices, also for a term that already has one. Once added, "@price_added" shows, titled "Success", the dialog closes and the prices are read again. When the backend refuses it, its error shows through the dictionary, titled "Error", and the dialog closes without the prices being read again.
+- **PRICEEDIT** — "Edit price" opens for a row's price; a click outside and the Escape key do not close it, and "Cancel" and the × close it without saving. A spinner shows until the rates and terms are read. The dialog shows "Term", the price's term, not editable; "Gross", a number with the placeholder "gross" (written as it stands), at first the net times one plus the price's rate, to two decimals; "VAT", the price's rate, each rate shown as its name, " - " and its value; "Net", a number with the placeholder "Net"; and "Currency", the price's currency in capitals, each currency shown as its name and code in brackets. Changing Net or VAT sets Gross to the net times one plus the rate, to two decimals; changing Gross sets Net to the gross divided by one plus the rate, to five decimals; with a rate of 0, or none, the two are equal. VAT, Net and Currency are required, showing "Please select a VAT.", "Please enter a net value" and "Currency must be selected."; "Save" is off until they are given. For a price without a currency, whose term has none either, Currency starts empty — from [juicebar.articles#Requirements[ARTVAT]]
+- **PRICEEDITSEND** — "Save" sends the price's term, the rate's key, the net rounded to five decimals and the currency's code as the list writes it, with the price's place among the article's prices; the backend writes them over that price and keeps its other fields, its quantities among them. Once saved, "Price has been updated!" shows, with "Success", the dialog closes and the prices are read again. When the backend refuses it, its error shows through the dictionary, with "Error", and the dialog closes without the prices being read again.
+- **PRICEDELETE** — The delete button on a row asks "Are you sure you want to delete" followed by the term's name and "?", with Cancel and Ok; Cancel, the × and a click outside close it without deleting and leave the row as it was. Ok sends the price as the article stores it, without the gross worked out by the tab or a currency taken from its term; the backend removes the article's prices that match every field sent. Once removed, "Price has been deleted!" shows and the tab is read again. Where no price matched, or the backend refuses it, its error shows through the dictionary as a warning ("@price_has_not_been_deleted").
+- **PRICECURRENCY** — The currencies offered, and their symbols, are the old admin's fixed list of 119 currencies, in its order, each with its code, its English name, its symbol, its native symbol, its decimal digits, its rounding and its plural name, such as "EUR", "Euro" and "€", or "USD", "US Dollar" and "$". A price's currency is found in the list by its code, in any case.
+- **PRICEQTY** — The tab shows no quantity prices and changes none. The articles service keeps the old admin's `updatePriceandQuantity(articleId, data)`, which sends the data as given to `PUT /juicebox/articles/prices/quantities/:id`, for the project's other modules; no articles screen calls it — from [juicebar.articles#Requirements[ARTSERVICE]]
+- **PRICECRUMB** — The breadcrumb shows "Articles", linking to `/main/article`, and the article's name in the admin's language followed by " - Prices".
+
+## Tests
+
+- A price with a net of 10, a rate of 19 and the currency `eur` shows "10.00 €" under Net and "11.90 €" under Gross.
+- A price with a net of 0 shows nothing under Net and Gross.
+- An article with `attributes.channel` and of type `product` shows no "Add price", a click on a row opens nothing, and its edit buttons are off.
+- An article without a channel and of type `product` has its edit buttons off, and a click on a row opens "Edit price".
+- In "Add price", with a rate of 19 chosen, typing a gross of 119 sets Net to 100.
+- Adding a price with a net of 10.456 stores a net of 10.46 as a new price after the article's others.
+- Editing a price whose currency is `eur` starts with Currency "EUR"; saving keeps the price's quantities.
+- Deleting asks "Are you sure you want to delete" with the term's name; Ok removes the price and shows "Price has been deleted!", also for a price stored without a currency.
+- Cancelling the delete question and then editing that row's price changes it in place.
+- Editing a price without a currency, whose term has none, opens with Currency empty and "Save" off.
+
+## Record: PriceTerm
+
+### Summary
+
+One price term, a configuration of the schema `pricing:term`.
+
+### Schema
+
+```schema
+key: string required unique
+name: string
+currency: string
+```
+
+### Bindings
+
+- binds: `configuration:pricing:term` — as: model
+- provenance: inferred
+
+## Record: Currency
+
+### Summary
+
+One currency of the old admin's fixed list.
+
+### Schema
+
+```schema
+iso: string required unique
+name: string required
+symbol: string
+symbol_native: string
+decimal_digits: integer
+rounding: number
+name_plural: string
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/prices/currencies.ts#currencies` — as: model
+- provenance: inferred
+
+## View: PricesTab
+
+### Summary
+
+The Prices tab of an opened article.
+
+### Display
+
+- Each price's term, net, VAT, gross, currency, an empty Type and the actions, all on one page — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles#Record:ArticlePrice), [reads](aim:juicebar.articles.prices#Record:PriceTerm), [reads](aim:juicebar.articles#Record:VatRate), [reads](aim:juicebar.articles.prices#Record:Currency), [satisfies](aim:juicebar.articles.prices#Requirements[PRICELIST]), [satisfies](aim:juicebar.articles#Requirements[ARTVAT])
+- "Add price", the click on a row, the edit and the delete buttons, shown and on as the article's channel, its type and the staff member's channel access decide — [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [satisfies](aim:juicebar.articles.prices#Requirements[PRICEWHO]), [satisfies](aim:juicebar.articles#Requirements[ARTCHANNEL])
+- The question before a price is deleted — [satisfies](aim:juicebar.articles.prices#Requirements[PRICEDELETE])
+- Symbols from the list of currencies — [reads](aim:juicebar.articles.prices#Record:Currency), [satisfies](aim:juicebar.articles.prices#Requirements[PRICECURRENCY])
+- No quantity prices — [satisfies](aim:juicebar.articles.prices#Requirements[PRICEQTY])
+- The breadcrumb "Articles" and the article's name followed by " - Prices" — [satisfies](aim:juicebar.articles.prices#Requirements[PRICECRUMB])
+
+### Actions
+
+- Add price — [navigates](aim:juicebar.articles.prices#View:AddPriceDialog)
+- Edit — [navigates](aim:juicebar.articles.prices#View:EditPriceDialog)
+- Delete — [exposes](aim:juicebar.articles.prices#Operation:DeletePrice)
+
+### Layout
+
+- "Add price" is the tab's action. Delete and edit are icon buttons on each row.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/prices/article-prices.component.ts#ArticlePricesComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- binds: `service:juicebox:configuration:service#getBySchema` — as: handler
+- provenance: inferred
+
+## View: AddPriceDialog
+
+### Summary
+
+The dialog that adds a price to the article.
+
+### Display
+
+- "Add price" with Term, Gross, VAT, Net and Currency, the required ones' messages, and "Add" off until they are given — [reads](aim:juicebar.articles.prices#Record:PriceTerm), [reads](aim:juicebar.articles#Record:VatRate), [reads](aim:juicebar.articles.prices#Record:Currency), [satisfies](aim:juicebar.articles.prices#Requirements[PRICEADD]), [satisfies](aim:juicebar.articles.prices#Requirements[PRICECURRENCY])
+- Gross and Net worked out from each other with the chosen rate — [satisfies](aim:juicebar.articles.prices#Requirements[PRICEADDCALC]), [satisfies](aim:juicebar.articles#Requirements[ARTVAT])
+
+### Actions
+
+- Add — [exposes](aim:juicebar.articles.prices#Operation:AddPrice)
+- Cancel — [navigates](aim:juicebar.articles.prices#View:PricesTab)
+
+### Layout
+
+- The fields one under another; Cancel and Add at the foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/prices/add-price-dialog.component.ts#AddPriceDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/prices/currencies.ts#currencies` — as: component
+- binds: `service:juicebox:configuration:service#getBySchema` — as: handler
+- provenance: inferred
+
+## View: EditPriceDialog
+
+### Summary
+
+The dialog that changes one of the article's prices.
+
+### Display
+
+- "Edit price" with the term, Gross, VAT, Net and Currency of the price, a spinner until the rates and terms are read, and "Save" off until VAT, Net and Currency are given — [reads](aim:juicebar.articles#Record:ArticlePrice), [reads](aim:juicebar.articles.prices#Record:PriceTerm), [reads](aim:juicebar.articles#Record:VatRate), [reads](aim:juicebar.articles.prices#Record:Currency), [satisfies](aim:juicebar.articles.prices#Requirements[PRICEEDIT])
+- Gross and Net worked out from each other with the chosen rate, equal with a rate of 0 or none — [satisfies](aim:juicebar.articles.prices#Requirements[PRICEEDIT]), [satisfies](aim:juicebar.articles#Requirements[ARTVAT])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.articles.prices#Operation:UpdatePrice)
+- Cancel — [navigates](aim:juicebar.articles.prices#View:PricesTab)
+
+### Layout
+
+- The fields one under another; Cancel and Save at the foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/prices/edit-price-dialog.component.ts#EditPriceDialogComponent` — as: component
+- binds: `service:juicebox:configuration:service#getBySchema` — as: handler
+- provenance: inferred
+
+## Operation: AddPrice
+
+### Summary
+
+A staff member adds a price to an article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+term: string required
+vat: string required
+net: number required
+currency: string required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The price is added after the article's prices with its net to five decimals; without a term, a VAT or a currency nothing is added and the answer is "Missing data" — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles#Record:ArticlePrice), [satisfies](aim:juicebar.articles.prices#Requirements[PRICEADDSEND])
+- "@price_added" shows, the dialog closes and the prices are read again; a refusal shows the backend's error and closes the dialog — [satisfies](aim:juicebar.articles.prices#Requirements[PRICEADDSEND])
+- The backend refuses it without the `update` permission of `articles:role` — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/prices/add-price-dialog.component.ts#AddPriceDialogComponent.add` — as: component
+- binds: `service:juicecommerce:articles#updatePrice` — as: handler
+- provenance: inferred
+
+## Operation: UpdatePrice
+
+### Summary
+
+A staff member changes one of an article's prices.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+index: integer required
+term: string required
+vat: string required
+net: number required
+currency: string required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The term, VAT, net (to five decimals) and currency sent are written over the price at `index`, whose other fields stay — [mutates](aim:juicebar.articles#Record:ArticlePrice), [satisfies](aim:juicebar.articles.prices#Requirements[PRICEEDITSEND])
+- "Price has been updated!" shows, the dialog closes and the prices are read again; a refusal shows the backend's error and closes the dialog — [satisfies](aim:juicebar.articles.prices#Requirements[PRICEEDITSEND])
+- The backend refuses it without the `update` permission of `articles:role` — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/prices/edit-price-dialog.component.ts#EditPriceDialogComponent.save` — as: component
+- binds: `service:juicecommerce:articles#updatePrice` — as: handler
+- provenance: inferred
+
+## Operation: DeletePrice
+
+### Summary
+
+A staff member removes a price from an article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+price: part(juicebar.articles#ArticlePrice)
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The article's prices that match every field of the price sent are removed and the answer is `price_has_been_deleted`; where none matched, nothing changes and the answer is the error `price_has_not_been_deleted` — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.prices#Requirements[PRICEDELETE])
+- "Price has been deleted!" shows and the tab is read again; an error shows as a warning — [satisfies](aim:juicebar.articles.prices#Requirements[PRICEDELETE])
+- The backend refuses it without the `update` permission of `articles:role` — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/prices/article-prices.component.ts#ArticlePricesComponent.deletePrice` — as: component
+- binds: `service:juicecommerce:articles#deletePrice` — as: handler
+- provenance: inferred
+
+## Operation: UpdatePriceQuantities
+
+### Summary
+
+A module of the project sends an article's price and quantity data to the backend's HTTP route, through the articles service.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+data: map(string) required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The data is sent as given to `PUT /juicebox/articles/prices/quantities/:id` for the article, and the backend's answer is returned — [invokes](aim:juicebar.articles#Capability:ArticleRoutes), [satisfies](aim:juicebar.articles.prices#Requirements[PRICEQTY]), [satisfies](aim:juicebar.articles#Requirements[ARTSERVICE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.service.ts#ArticlesService.updatePriceandQuantity` — as: component
+- binds: `PUT /juicebox/articles/prices/quantities/:id` — as: handler
+- provenance: inferred

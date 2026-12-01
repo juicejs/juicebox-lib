@@ -1,0 +1,162 @@
+---
+aim: juicebar.articles.assets
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article asset
+
+## Summary
+
+The asset page of an opened article, at the address `add-asset`, to which no tab leads: the ledger asset the article sells, chosen among the assets of the staff member's wallet, and for an NFT asset the times its tickets are valid before and after. The ledger's asset reads are also what the Stocks and Schedule tabs check quantities against.
+
+## Requirements
+
+- **ASSETPAGE** — The page opens at the address `add-asset` under an article, to which no tab leads. It chooses the article's ledger asset (`attributes.asset`) and, for an NFT asset, the times its tickets are valid before and after — from [juicebar.articles#Requirements[ARTTABS]]
+- **ASSETSELECT** — "Assets*:" is a select, its placeholder "Assets", that offers by name the ledger assets held by the staff member's first wallet, 5 at a time. Opening it offers the first 5 that are not archived. Typing reads 5 that are not archived, with the text typed as the name filter. It holds the article's asset: where the article has one, that asset is read when the page opens and the assets with its name are offered; otherwise the first 5 not archived are.
+- **ASSETTIMES** — "Ticket valid before:" and "Ticket valid after:" are times in hours and minutes, shown where the article's asset has the type `nft`, filled from the asset's `validityBefore` and `validityAfter`. Choosing an asset reads it; the times then show where it is a master asset (`master`) and hide where it is not.
+- **ASSETSAVE** — "Save" reads the chosen asset. One whose name ends with "#" gets the type `nft`; any other keeps the type of the page's previous save, none at first. The article's asset becomes the chosen asset's id with that type and the two times on 1 January 1970, midnight where a time is not set, and the article's type is sent as `asset`, in the admin's language. No notice shows and the article is not read again.
+- **ASSETREAD** — The page reads the article and takes its asset and its name from the article in the answer. The breadcrumb reads "Articles" and the article's name in the admin's language, and leads to `/main/article`; "Save" is sent for the article's own id.
+
+## Tests
+
+- Opening `/main/article/details/<id>/add-asset` shows the page; no tab of the article leads there.
+- Opening "Assets" offers at most 5 assets of the staff member's first wallet that are not archived; typing "Ticket" reads 5 not archived with "Ticket" as the name filter.
+- Choosing a master asset shows "Ticket valid before" and "Ticket valid after"; choosing one that is not a master asset hides them.
+- Saving with an asset named "Ticket#" sends the type `nft` and the two times on 1 January 1970.
+- Saving stores the chosen asset in the article's own `attributes.asset`, and opening the page again shows it chosen.
+
+## Dependencies
+
+### Requires
+
+- LedgerAssets as Assets
+
+## Record: LedgerAsset
+
+### Summary
+
+An asset of the project's ledger (JuiceChain), as the ledger answers it.
+
+### Schema
+
+```schema
+id: string required unique
+name: string required
+type: string
+master: boolean
+amount: number
+quantity: number
+nfaQuantity: number
+nfaCount: number
+archived: boolean
+strategy: map(string)
+```
+
+### Constraints
+
+- `type` is the kind of asset, such as `ticket` or `voucher`; `amount` is how many the asset was issued with and `quantity` how many a wallet holds; `nfaQuantity` and `nfaCount` are how many tickets the asset may issue and has issued; `strategy` holds its strategy's parameters, among them `activeTicketsNumber`.
+
+### Bindings
+
+- binds: `service:juicechain:assets#get` — as: model
+- provenance: inferred
+
+## Record: ArticleAssetLink
+
+### Summary
+
+The ledger asset an article sells, as the article keeps it in `attributes.asset`.
+
+### Schema
+
+```schema
+id: string required ref(juicebar.articles.assets#LedgerAsset.id)
+type: string
+validityBefore: datetime
+validityAfter: datetime
+```
+
+### Constraints
+
+- Only the times of `validityBefore` and `validityAfter` count; their day is 1 January 1970.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#Article` — as: model
+- provenance: inferred
+
+## View: ArticleAssetPage
+
+### Summary
+
+The asset page of an opened article.
+
+### Display
+
+- The page at `add-asset`, with no tab leading to it — [satisfies](aim:juicebar.articles.assets#Requirements[ASSETPAGE]), [satisfies](aim:juicebar.articles#Requirements[ARTTABS])
+- "Assets", with the ledger assets of the staff member's first wallet by name — [reads](aim:juicebar.articles.assets#Record:LedgerAsset), [invokes](aim:juicebar.articles.assets#Capability:LedgerAssets), [satisfies](aim:juicebar.articles.assets#Requirements[ASSETSELECT])
+- "Ticket valid before" and "Ticket valid after" for an article's NFT asset, and after a choice for a master asset — [reads](aim:juicebar.articles.assets#Record:ArticleAssetLink), [reads](aim:juicebar.articles.assets#Record:LedgerAsset), [satisfies](aim:juicebar.articles.assets#Requirements[ASSETTIMES]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The article's asset chosen, and the breadcrumb with the article's name, the article being taken from the answer's payload — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.assets#Requirements[ASSETREAD])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.articles.assets#Operation:SaveArticleAsset)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/asset/article-asset.component.ts#ArticleAssetComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- binds: `service:juicechain:assets#fetch` — as: handler
+- binds: `service:juicechain:assets#get` — as: handler
+- provenance: inferred
+
+## Operation: SaveArticleAsset
+
+### Summary
+
+A staff member sets the ledger asset an article sells.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+asset: part(juicebar.articles.assets#ArticleAssetLink) required
+type: string
+language: string required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The chosen asset is read, and an asset whose name ends with "#" is marked `nft` — [invokes](aim:juicebar.articles.assets#Capability:LedgerAssets), [reads](aim:juicebar.articles.assets#Record:LedgerAsset), [satisfies](aim:juicebar.articles.assets#Requirements[ASSETSAVE])
+- The article's own `attributes.asset` takes the asset's id, type and validity times, without a notice — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.assets#Record:ArticleAssetLink), [satisfies](aim:juicebar.articles.assets#Requirements[ASSETSAVE])
+- The backend refuses it without the `update` permission — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/asset/article-asset.component.ts#ArticleAssetComponent.save` — as: component
+- binds: `service:juicecommerce:articles#update` — as: handler
+- provenance: inferred
+
+## Capability: LedgerAssets
+
+### Summary
+
+The project's ledger (JuiceChain): reading an asset, and the assets a wallet holds, page by page, for staff with `assets:role` and its `get` and `fetch` permissions.
+
+### Operations
+
+- `GetAsset(assetId) -> asset`
+- `FetchAssets(page, limit, address, query) -> assets`
+
+### Bindings
+
+- binds: `service:juicechain:assets#get` — as: GetAsset
+- binds: `service:juicechain:assets#fetch` — as: FetchAssets
+- provenance: inferred

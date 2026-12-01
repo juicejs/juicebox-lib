@@ -1,0 +1,12 @@
+<app-tabs [selectedIndex]="selectedTabIndex()" (selectedIndexChange)="onTabChange($event)">
+  @for (tab of tabs(); track tab.route) {
+    <app-tab [label]="tab.label" [disabled]="!!tab.disabled" />
+  }
+</app-tabs>
+
+<div class="parent article-tab">
+  <!-- One outlet per article: the tabs are created anew when another article is opened -->
+  @for (id of [articleId()]; track id) {
+    <router-outlet />
+  }
+</div>

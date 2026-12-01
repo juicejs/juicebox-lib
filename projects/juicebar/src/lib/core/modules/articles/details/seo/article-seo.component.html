@@ -1,0 +1,78 @@
+@if (loaded()) {
+  <div class="seo-language">
+    <app-form-field appearance="outline" class="language-field" [appTooltip]="'change_service_editing_language' | translate">
+      <app-label>{{ 'selected_language' | translate }}</app-label>
+      <app-select [value]="language()" (selectionChange)="changeLanguage($event.value)">
+        @for (option of languages(); track option) {
+          <app-option [value]="option">{{ option | translate }}</app-option>
+        }
+      </app-select>
+    </app-form-field>
+  </div>
+
+  <app-card class="article-card">
+    <form class="seo-form article-card-form" [formGroup]="form" autocomplete="off" novalidate (ngSubmit)="save()">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'title' | translate }} *</app-label>
+        <input appInput type="text" formControlName="title" aria-required="true" />
+        @if (form.controls.title.touched && form.controls.title.errors?.['required']) {
+          <app-error>{{ 'required' | translate }}</app-error>
+        }
+      </app-form-field>
+
+      <div class="seo-row">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'description' | translate }} *</app-label>
+          <textarea appInput formControlName="description" rows="6" aria-required="true"></textarea>
+          @if (form.controls.description.touched && form.controls.description.errors?.['required']) {
+            <app-error>{{ 'required' | translate }}</app-error>
+          }
+        </app-form-field>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'canonical_tag' | translate }}</app-label>
+          <textarea appInput formControlName="canonical" rows="6"></textarea>
+        </app-form-field>
+      </div>
+
+      <div class="seo-row">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'meta_robots' | translate }} *</app-label>
+          <textarea appInput formControlName="metaRobots" rows="6" aria-required="true"></textarea>
+          @if (form.controls.metaRobots.touched && form.controls.metaRobots.errors?.['required']) {
+            <app-error>{{ 'required' | translate }}</app-error>
+          }
+        </app-form-field>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'schema' | translate }}</app-label>
+          <textarea appInput formControlName="schema" rows="6"></textarea>
+        </app-form-field>
+      </div>
+
+      <fieldset class="seo-sitemap">
+        <legend>{{ 'sitemap_xml' | translate }}</legend>
+        <label class="sitemap-option">
+          <input type="checkbox" formControlName="sitemap" />
+          <span>
+            {{ 'exclude' | translate }}
+            <i class="sitemap-url">{{ missingTranslation() ? ('missing_translation' | translate) : sitemapUrl() }}</i>
+          </span>
+        </label>
+      </fieldset>
+
+      <div class="seo-actions">
+        <span [appTooltip]="saveTooltip">
+          <button app-button appearance="raised" color="primary" type="submit"
+                  [disabled]="saveDisabled()" [promiseBtn]="savePromise()">
+            {{ 'save' | translate }}
+          </button>
+        </span>
+      </div>
+    </form>
+  </app-card>
+} @else {
+  <div class="seo-loading" aria-busy="true">
+    <app-progress-spinner [diameter]="48" />
+  </div>
+}

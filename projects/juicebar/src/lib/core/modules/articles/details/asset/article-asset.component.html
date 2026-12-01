@@ -1,0 +1,43 @@
+@if (article()) {
+  <app-card class="article-card">
+    <form class="article-asset article-card-form" [formGroup]="times">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'assets' | translate }} *</app-label>
+        <app-select
+          [value]="chosen()"
+          [placeholder]="'assets' | translate"
+          [searchable]="true"
+          [clearable]="true"
+          [externalSearch]="true"
+          [searchPlaceholder]="'assets' | translate"
+          (opened)="opened()"
+          (searchChange)="typed($event)"
+          (selectionChange)="choose($event.value)"
+        >
+          @for (asset of assets(); track asset._id) {
+            <app-option [value]="asset._id">{{ asset.name }}</app-option>
+          }
+        </app-select>
+      </app-form-field>
+
+      @if (showTimes()) {
+        <div class="article-asset-times">
+          <div class="article-asset-time" role="group" [attr.aria-label]="'ticket_valid_before' | translate">
+            <span class="article-asset-label" aria-hidden="true">{{ 'ticket_valid_before' | translate }}</span>
+            <app-timepicker formControlName="before" />
+          </div>
+          <div class="article-asset-time" role="group" [attr.aria-label]="'ticket_valid_after' | translate">
+            <span class="article-asset-label" aria-hidden="true">{{ 'ticket_valid_after' | translate }}</span>
+            <app-timepicker formControlName="after" />
+          </div>
+        </div>
+      }
+
+      <div class="article-asset-actions">
+        <button app-button appearance="raised" color="primary" type="button" [promiseBtn]="savePromise()" (click)="save()">
+          {{ 'save' | translate }}
+        </button>
+      </div>
+    </form>
+  </app-card>
+}

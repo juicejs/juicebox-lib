@@ -250,6 +250,11 @@ export type DashboardCustomization = ModuleCustomization;
 
 export const DASHBOARD_CUSTOMIZATION = new InjectionToken<DashboardCustomization>('DASHBOARD_CUSTOMIZATION');
 
+/** The Articles module has no options of its own yet */
+export type ArticlesCustomization = ModuleCustomization;
+
+export const ARTICLES_CUSTOMIZATION = new InjectionToken<ArticlesCustomization>('ARTICLES_CUSTOMIZATION');
+
 export interface JuicebarFeature {
   routes: Routes;
   providers: EnvironmentProviders;

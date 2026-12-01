@@ -1,0 +1,59 @@
+<app-dialog-title>{{ 'edit_stock' | translate }}</app-dialog-title>
+
+<form [formGroup]="form">
+  <app-dialog-content>
+    <app-form-field appearance="outline">
+      <app-label>{{ 'quantity' | translate }} *</app-label>
+      <input appInput type="number" formControlName="quantity" [placeholder]="'stock_quantity_placeholder' | translate" aria-required="true" />
+      @if (form.controls.quantity.touched && form.controls.quantity.errors?.['required']) {
+        <app-error>{{ 'you_must_include_a_quantity' | translate }}.</app-error>
+      }
+      @if (form.controls.quantity.errors?.['max']) {
+        <app-error>{{ 'quantity_too_big' | translate }}. {{ 'stock_available_quantity' | translate }} {{ available() }}</app-error>
+      }
+    </app-form-field>
+
+    <div class="field-row">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'purchase_limit' | translate }}</app-label>
+        <input appInput type="number" formControlName="purchaseLimit" [placeholder]="'stock_purchase_limit_placeholder' | translate" />
+      </app-form-field>
+
+      <app-form-field appearance="outline">
+        <app-label>{{ 'minimum_purchase_limit' | translate }}</app-label>
+        <input appInput type="number" formControlName="minimumPurchaseLimit" [placeholder]="'minimum_purchase_limit' | translate" />
+      </app-form-field>
+    </div>
+
+    <div class="field-row">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'withdrawn' | translate }}</app-label>
+        <input appInput type="number" formControlName="withdrawn" [placeholder]="'stock_withdrawn_placeholder' | translate" />
+      </app-form-field>
+
+      <app-form-field appearance="outline">
+        <app-label>{{ 'total' | translate }}</app-label>
+        <input appInput type="number" formControlName="total" [placeholder]="'stock_total_placeholder' | translate" />
+      </app-form-field>
+    </div>
+
+    @if (attributeKeys.length) {
+      <div formGroupName="attributes">
+        @for (key of attributeKeys; track key) {
+          <app-form-field appearance="outline">
+            <app-label>{{ key | translate }}</app-label>
+            <input appInput type="text" [formControlName]="key" />
+          </app-form-field>
+        }
+      </div>
+    }
+  </app-dialog-content>
+
+  <app-dialog-actions align="end">
+    <button app-button type="button" (click)="cancel()">{{ 'cancel' | translate }}</button>
+    <button app-button appearance="raised" color="primary" type="button"
+            [disabled]="form.invalid" [promiseBtn]="savePromise()" (click)="save()">
+      {{ 'save' | translate }}
+    </button>
+  </app-dialog-actions>
+</form>

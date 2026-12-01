@@ -1,0 +1,16 @@
+<div class="redirect-image" [class.missing]="missing()">
+  <!-- The image is the stored media or the chosen file's data, so NgOptimizedImage does not apply -->
+  @if (src(); as source) {
+    <img class="image" [src]="source" alt="" width="200" height="200" />
+    <button type="button" class="image-remove" [attr.aria-label]="'remove' | translate" (click)="removed.emit()">
+      <app-icon [icon]="'close'" />
+    </button>
+  } @else {
+    <div class="image"></div>
+    <label class="image-add">
+      {{ 'add_image' | translate }}
+      <input class="visually-hidden" type="file" accept="image/*" (change)="select($event)" />
+    </label>
+  }
+</div>
+<div class="file-name" [title]="fileName()">{{ fileName() }}</div>

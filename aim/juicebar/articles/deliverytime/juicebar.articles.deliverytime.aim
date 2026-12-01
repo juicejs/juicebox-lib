@@ -1,0 +1,72 @@
+---
+aim: juicebar.articles.deliverytime
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article delivery time
+
+## Summary
+
+Carl Stahl's Delivery time tab of an opened article: the delivery strategy and the delivery days of each of the article's stocks, as Carl Stahl's import stores them. The tab only shows them; nothing on it changes them. The tab is shown only with the `juicecommerce:articles` option `CSconfig`.
+
+## Requirements
+
+- **DELIVTAB** — The tab "Delivery time" is shown with `CSconfig`. It reads the article; the breadcrumb reads "Articles" and the article's name in the admin's language followed by " - Delivery time" — from [juicebar#Requirements[CONFIG]]
+- **DELIVLIST** — The tab lists one row per stock of the article, in the order the article holds them, all on one page: "Strategy", the stock's `deliveryStrategy`, and "Days", its `delivery`. An article without stocks shows no rows. With no rows the list shows "No data to display". A click on a column's header sorts the rows by it, ascending and then descending.
+- **DELIVREAD** — Nothing on the tab changes a delivery time: a click on a row opens nothing, and the tab has no button.
+
+## Tests
+
+- Without `CSconfig` an article has no Delivery time tab.
+- An article with two stocks, one with the strategy "standard" and 3 days, shows the row "standard", "3" among two rows.
+- An article with stocks and no prices lists its stocks.
+- An article without stocks shows "No data to display".
+- A click on a row opens nothing.
+
+## Record: StockDelivery
+
+### Summary
+
+The delivery fields of one stock of an article, as Carl Stahl's import stores them on the stock.
+
+### Schema
+
+```schema
+deliveryStrategy: string
+delivery: integer
+```
+
+### Constraints
+
+- They are fields of an entry of the article's `stocks`, next to those of `juicebar.articles#Record:ArticleStock`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#StockDelivery` — as: model
+- provenance: inferred
+
+## View: DeliveryTimeTab
+
+### Summary
+
+The Delivery time tab: the delivery strategy and days of each stock.
+
+### Display
+
+- The tab with `CSconfig` and the article read — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.deliverytime#Requirements[DELIVTAB]), [satisfies](aim:juicebar.articles#Requirements[ARTTABS]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- Strategy and Days of each stock, "No data to display" without rows, sorted by the column clicked — [reads](aim:juicebar.articles#Record:ArticleStock), [reads](aim:juicebar.articles.deliverytime#Record:StockDelivery), [satisfies](aim:juicebar.articles.deliverytime#Requirements[DELIVLIST])
+- No button and no action on a row — [satisfies](aim:juicebar.articles.deliverytime#Requirements[DELIVREAD])
+- Every label from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Layout
+
+- A table of two columns over the tab's width.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/delivery-time/article-delivery-time.component.ts#ArticleDeliveryTimeComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred

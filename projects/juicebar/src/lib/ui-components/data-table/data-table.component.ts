@@ -68,6 +68,8 @@ export class DataTableComponent {
   compact = input(false, { transform: booleanAttribute });
   /** Compact list: the id of the row to mark as the current one */
   activeId = input<unknown>(null);
+  /** Shows the paginator under the table; off for a table the old admin showed without one (no count, no pages) */
+  showPaginator = input(true, { transform: booleanAttribute });
   /** Phone list: the label of the control that sorts the rows */
   sortLabel = input(this.labels.sort, { transform: this.orProvided('sort') });
 

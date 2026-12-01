@@ -1,0 +1,106 @@
+:host {
+  display: block;
+}
+
+.asset-search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.asset-search-input {
+  flex: 1 1 260px;
+}
+
+.asset-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.asset-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &.is-selected {
+    color: var(--color-secondary);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 2px;
+  }
+}
+
+.badge + .badge {
+  margin-left: 4px;
+}
+
+.asset-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.asset-content-item {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font-size: 0.8em;
+}
+
+.asset-content-label {
+  color: var(--color-text-secondary);
+  font-size: 0.75em;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+// The label's language code, as the old auto-language showed it
+.asset-content-code {
+  margin-right: 2px;
+}
+
+.mark {
+  font-size: 14px;
+
+  &--yes {
+    color: var(--color-success);
+  }
+
+  &--no {
+    color: var(--color-error);
+  }
+}
+
+.asset-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.asset-bar-fill {
+  height: 100%;
+  background: var(--color-secondary);
+}
+
+.asset-loading {
+  display: flex;
+  justify-content: center;
+  padding: 24px 0;
+}

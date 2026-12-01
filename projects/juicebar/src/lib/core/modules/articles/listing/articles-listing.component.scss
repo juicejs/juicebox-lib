@@ -1,0 +1,67 @@
+@use '../../../../breakpoints' as *;
+
+:host {
+  display: block;
+}
+
+.listing-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-bottom: 8px;
+}
+
+.listing-filter {
+  width: 320px;
+
+  @include phone {
+    width: 100%;
+  }
+}
+
+.option-note {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.name-code {
+  margin-right: 4px;
+  color: var(--color-text-secondary);
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+}
+
+.mark {
+  vertical-align: middle;
+
+  &--yes {
+    color: var(--color-success);
+  }
+
+  &--no {
+    color: var(--color-error);
+  }
+}
+
+.warning {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+
+  &--error {
+    color: var(--color-error);
+  }
+
+  &--warn {
+    color: var(--color-warning);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,15 @@
+@if (templates().length) {
+  <div class="template-select">
+    <app-form-field appearance="outline">
+      <app-label>{{ 'select_template' | translate }}</app-label>
+      <app-select [value]="selected()" [searchable]="true" (selectionChange)="choose($event.value)">
+        @for (template of templates(); track $index) {
+          <app-option [value]="$index">{{ template.name }}</app-option>
+        }
+      </app-select>
+    </app-form-field>
+    <textarea class="template-text" readonly
+              [attr.aria-label]="selectedTemplate()?.name"
+              [value]="selectedTemplate()?.template ?? ''"></textarea>
+  </div>
+}

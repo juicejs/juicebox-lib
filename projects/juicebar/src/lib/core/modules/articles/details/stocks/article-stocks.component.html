@@ -1,0 +1,11 @@
+<app-data-table
+  [rows]="rows()"
+  [columns]="columns()"
+  [totalCount]="rows().length"
+  [pageSize]="pageSize()"
+  [pageSizeOptions]="pageSizeOptions"
+  [sort]="sort()"
+  idKey="index"
+  (sortChange)="onSort($event)"
+  (rowClick)="open($event)"
+/>

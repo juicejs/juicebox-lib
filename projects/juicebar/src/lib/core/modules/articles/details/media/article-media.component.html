@@ -1,0 +1,9 @@
+<app-media
+  [collection]="'articles'"
+  [reference]="articleId"
+  [model]="record()"
+  [enableCopyUrl]="true"
+  (saved)="added($event)"
+  (removed)="removed($event)"
+  (updated)="updated($event)"
+/>

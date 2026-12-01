@@ -1,0 +1,74 @@
+@use '../../article-card';
+
+:host {
+  display: block;
+}
+
+// "Selected language" at the top right
+.seo-language {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.language-field {
+  width: 14rem;
+}
+
+.seo-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+// Two text areas side by side; one under the other on a narrow screen
+.seo-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0 24px;
+}
+
+.seo-sitemap {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+}
+
+.sitemap-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+
+  input {
+    margin: 0;
+    accent-color: var(--color-secondary);
+  }
+}
+
+.sitemap-url {
+  overflow-wrap: anywhere;
+}
+
+.seo-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.seo-loading {
+  display: flex;
+  justify-content: center;
+  padding: 48px;
+}
+
+.article-card {
+  max-width: 960px;
+}

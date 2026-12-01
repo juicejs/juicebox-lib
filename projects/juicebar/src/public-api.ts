@@ -37,8 +37,16 @@ export * from './lib/core/modules/entities/entities.providers';
 export * from './lib/core/modules/commerce/commerce.providers';
 export * from './lib/core/modules/assets/assets.providers';
 export * from './lib/core/modules/dashboard/dashboard.providers';
+export * from './lib/core/modules/articles/articles.providers';
 // A project's own modules add their widgets to the dashboard, as in the old juicebox
 export * from './lib/core/modules/dashboard/dashboard.service';
+// The project's own modules (offers, billboards, marketing …) read and change articles through it, as in the old juicebox
+export * from './lib/core/modules/articles/articles.service';
+export * from './lib/core/modules/articles/articles.types';
+// The article form, as the old ArticleModule exported it: the offers module's "Create article" dialog embeds it
+export * from './lib/core/modules/articles/create/article-form.component';
+// Carl Stahl's channels, languages and channel access
+export * from './lib/core/shared/services/channel.service';
 // A project's own modules call the customers service, as in the old juicebox, and add listing buttons with
 // EntitiesService.addCustomActionButton
 export * from './lib/core/modules/entities/entities.service';

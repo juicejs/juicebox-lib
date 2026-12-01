@@ -1,0 +1,28 @@
+@if (form(); as form) {
+  <app-card class="article-card">
+    <form class="attributes-form article-card-form" [formGroup]="form">
+      @for (item of shown(); track item.field.property) {
+        @if (item.field.datatype === 'checkbox') {
+          <div class="attribute-switch">
+            <span class="attribute-switch-label" aria-hidden="true">{{ item.label }}</span>
+            <app-slide-toggle [formControlName]="item.field.property" (toggled)="onSwitch(item.field.property, $event)">
+              <span class="visually-hidden">{{ item.label }}</span>
+            </app-slide-toggle>
+          </div>
+        } @else {
+          <app-form-field appearance="outline">
+            <app-label>{{ item.label }}</app-label>
+            <input appInput [type]="item.type" [formControlName]="item.field.property" />
+          </app-form-field>
+        }
+      }
+
+      <div class="form-actions">
+        <button app-button appearance="raised" color="primary" type="button"
+                [disabled]="saveDisabled()" [promiseBtn]="savePromise()" (click)="save()">
+          {{ 'save' | translate }}
+        </button>
+      </div>
+    </form>
+  </app-card>
+}

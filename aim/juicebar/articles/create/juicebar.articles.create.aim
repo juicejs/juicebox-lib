@@ -1,0 +1,217 @@
+---
+aim: juicebar.articles.create
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Create an article
+
+## Summary
+
+The page where staff create an article: its type from the project's configuration, its name, its price as gross, VAT and net, a currency, a stock strategy for the type with that strategy's parameters, for a ticket, voucher or coupon the ledger asset it is sold from, the quantity for sale and a period. The form is one piece: the offers module shows the same form in its dialog that creates an article for an offer.
+
+## Requirements
+
+- **CRTPAGE** — The create page is at `/main/article/article-wizard`, reached by the listing's "Create". It shows the article form and "Create" at its foot, off while the form is not valid and spinning while the article is created. The page itself checks no permission — from [juicebar.articles#Requirements[ARTADDR]]
+- **CRTFORM** — The article form is one piece, shown by the create page and by the offers module's dialog that creates an article for an offer. Showing it sets the breadcrumb to "Articles" and "Create article", "Articles" leading to `/main/article`. Pressing Enter in one of its fields creates the article as "Create" does.
+- **CRTTYPE** — "Article type:" offers the configuration's types, each by its title followed, in small type and in brackets, by its description, both through the label dictionary and shown as they stand where the dictionary lacks them; typing searches the types' names. At first the first configured type is chosen: the type is set to its name and its stock strategies are read. Choosing a type sets the type to its name, reads the stock strategies for it and chooses the first of them; it also clears the chosen asset with its quantity limit, the stock parameter values typed, "Available quantity:" and the calendar hint. Clearing the type clears the same and leaves no strategy, so "Create" stays off until a type is chosen. A type for which the backend offers no strategy shows no stock type and no parameter, and "Create" stays off. Without types in the configuration no type is offered and no strategy is read, so "Create" stays off — from [juicebar.articles#Requirements[ARTCONFIG]]
+- **CRTSTOCK** — The stock strategies are those the backend offers for the type, each with a key, a name and its parameters. Where there is more than one, a field labelled by the label `stock_type`, placeholder "Type", offers them by name; choosing one shows its parameters, and clearing it leaves no strategy and no parameter, so "Create" stays off. The parameters follow, Total first, each shown once: a parameter of type `number` or `text` is a field of that type, labelled and with the placeholder of the parameter's name through the dictionary ("Total", "Purchase limit" …) and marked "*" where it is required; a parameter of type `reference:asset` is the asset field; a parameter of any other type is not shown. The number and text fields stand under the stock type for every type; the asset field stands there too, except for a ticket, where it stands in the row under the form. Total and Purchase limit are sent as whole numbers, the other parameters as typed — from [juicebar.articles#Requirements[ARTCONFIG]]
+- **CRTASSET** — The asset field is read-only, its placeholder the label of the asset kind: "Tickets" for a ticket, "Vouchers" for a voucher, "Coupons" for a coupon, and for any other type the last of "Tickets", "Package", "Vouchers" and "Coupons" whose type (`ticket`, `package`, `voucher`, `coupon`) the configuration has; a click on it or on its search icon opens the asset dialog. The asset chosen there shows by its title in the admin's language, its id becomes the parameter's value and the asset is read again: its quantity is its strategy's `activeTicketsNumber` where it has one, else the quantity listed. Quantity may then not exceed it. Under the field "Available quantity:" and that quantity show for any type but a ticket, and for a ticket only where the asset's strategy is `tickets:nfa-issue:increment-one`. For an asset whose strategy is `tickets:calendar` or `group:tickets:calendar`, Quantity explains "Please enter the total number of desired, available tickets over the entire booking period."
+- **CRTASSETDLG** — The asset dialog is headed "Select ticket", with a search field, placeholder "Search assets", and the buttons "Tickets", "Package", "Vouchers" and "Coupons", each off unless the configuration offers that type (`ticket`, `package`, `voucher`, `coupon`) and does not mark it `disabled`; it starts on the button of the asset kind. It lists the assets of the chosen kind of the ledger publisher of the staff member's organisation, found among the first 200 publishers, whose content title in the admin's language contains the text typed, the most recently made first, 10 to a page; where more than 10 match, a pagination under the list (up to ten page numbers, with ellipses and no first or last button) reads the page chosen. The list is read from the first page on opening, half a second after the last key and when another button is chosen, a spinner showing meanwhile. Where the organisation has no publisher among them, the list is empty. Its columns are "Title", the asset's title in the admin's language, else its content title in the admin's language; "Tags", as badges; "Content", each content property with its label and value; "Availability", a bar of the asset's quantity out of its amount; "Pool", a bar of its pool balance, 0 where it has none, out of its quantity; and an empty "Actions". A click selects an asset; "Choose" is off until an asset is selected, and hands it to the form and closes the dialog; "Cancel", the ×, a click outside and the Escape key close it without choosing.
+- **CRTPRICE** — "Gross", "VAT" and "Net" are required, each marked "*". VAT offers the `pricing:vat` rates, each as its name, " - " and its rate, typing searching name and rate. Typing a gross works out the net with the chosen rate, to five decimals; typing a net works out the gross, to two decimals; choosing a rate works out the gross from the net, or where there is no net the net from the gross. Before a rate is chosen, and once it is cleared, nothing is worked out — from [juicebar.articles#Requirements[ARTVAT]]
+- **CRTCURRENCY** — "Currency:" is not required. It offers the old admin's list of 119 currencies of the world, each as its English name and its ISO code in brackets ("US Dollar - (USD)"), typing searching the ISO codes; the ISO code chosen is sent. It stands under the price, and for a ticket in a row of its own under the form, beside the asset field.
+- **CRTQTY** — "Quantity available to be purchased in the shop" is a required number, marked "*", placeholder "Quantity", at most the chosen asset's quantity.
+- **CRTDATES** — "From:" and "End date:" are dates typed as yyyy-mm-dd or picked from a calendar opened by the button beside each; End date's calendar offers no day before From. "From time:" and "To time:" are hours and minutes. Each date is sent with its time in the browser's time zone, at midnight without a time; a time without a date is not sent, and none of them is required.
+- **CRTVALID** — Once left empty, Name shows "You must include a name"; Gross shows "You must include price."; Quantity shows "You must include quantity". A Quantity above the asset's shows "Your quantity is too big". "Create" is on only when the type has a stock strategy, Name, Gross, VAT, Net and Quantity are given, Quantity is within the asset's, and every required stock parameter is filled, where 0 counts as empty.
+- **CRTSEND** — Creating sends, with the admin's language: the name; a slug made from it, lower case, "ä", "ö", "ü" and "ß" written "ae", "oe", "ue" and "ss", spaces as "-", every character other than the letters a to z, digits, "_" and "-" left out, no "-" twice, first or last; the type; the price, its net, VAT key and currency; the stock, its strategy's key, the quantity and the parameters; and the attributes `startDate` and `endDate`.
+- **CRTSTORE** — The backend refuses an article without a name ("Missing data"). It creates the article for the staff member's organisation, active, its name and slug under the admin's language, the slug followed by a number where articles already have it; the dates are stored as dates and attribute values that are ids as ids. Its one price gets the term of `defaults:priceterm`, and that term's currency where none was chosen. The stock is set up by its strategy with the quantity and the parameters; where the strategy refuses, the article is deleted again and the strategy's reason returned. Creating needs the `create` permission — from [juicebar.articles#Requirements[ARTROLE]]
+- **CRTDONE** — Once the article is created, "Article created" shows with "Success" and the listing opens (`/main/article`). A refusal shows the backend's reason through the label dictionary, with "@" before a reason the dictionary lacks, under "Error"; where no answer comes, "Error" shows without a reason. Either way the form stays as it was.
+
+## Tests
+
+- With the types `product` and `ticket` configured, the page starts on the product, whose one stock strategy shows no stock type field and its parameters Total above Purchase limit.
+- A net of 100 with a VAT rate of 19 gives a gross of 119; a gross of 119 then gives a net of 100.
+- Choosing a voucher asset whose quantity is 50 shows "Available quantity: 50", and a quantity of 60 shows "Your quantity is too big" and keeps "Create" off.
+- A ticket asset sold by `tickets:calendar` shows the hint about the whole booking period under Quantity.
+- Creating "Summer Ticket" sends the slug "summer-ticket"; "Article created" shows and the listing opens.
+- A From date of 2026-12-01 with the time 10:00 is sent as `startDate` 2026-12-01 10:00 in the browser's time zone; a From date without a time is sent at midnight.
+- Without types in the configuration "Create" stays off; clearing the article type keeps it off.
+- With `ticket` the first configured type, an article created without choosing another type is sent with the type `ticket`.
+- After choosing a voucher asset whose quantity is 50, changing the type clears the asset, the parameters typed and the limit, so a quantity of 60 shows no "Your quantity is too big".
+- For a ticket, each number and text stock parameter shows once.
+- An empty, touched Gross shows only "You must include price.".
+- With 25 matching vouchers the asset dialog lists 10 and a pagination of three pages; "Choose" is off until an asset is selected.
+- For an organisation without a ledger publisher the asset dialog lists no assets.
+- A type for which the backend offers no stock strategy shows no stock parameter and keeps "Create" off.
+- A staff member without the `create` permission gets the backend's refusal under "Error" and the form stays.
+
+## Dependencies
+
+### Requires
+
+- LedgerAssets as Assets
+
+## Record: StockSetup
+
+### Summary
+
+What the form sends for the new article's stock.
+
+### Schema
+
+```schema
+strategy: string required
+quantity: number required
+params: map(string)
+```
+
+### Constraints
+
+- `strategy` is the key of a stock strategy the backend offers for the article's type; `params` holds the values of its parameters, an asset parameter holding the asset's id.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#StockSetup` — as: model
+- provenance: inferred
+
+## View: ArticleCreatePage
+
+### Summary
+
+The page that creates an article.
+
+### Display
+
+- The article form, with "Create" at the foot, off while the form is not valid and spinning while it creates — [satisfies](aim:juicebar.articles.create#Requirements[CRTPAGE]), [satisfies](aim:juicebar.articles#Requirements[ARTADDR])
+- After creating, "Article created" and the listing; a refusal's reason under "Error", or "Error" alone where no answer comes — [satisfies](aim:juicebar.articles.create#Requirements[CRTDONE])
+
+### Actions
+
+- Create — [exposes](aim:juicebar.articles.create#Operation:CreateArticle)
+
+### Layout
+
+- A page of its own, reached from the listing's "Create"; the form fills it and "Create" stands at its foot, on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/create/article-create.component.ts#ArticleCreateComponent` — as: component
+- provenance: inferred
+
+## View: ArticleForm
+
+### Summary
+
+The article form, on the create page and in the offers module's dialog that creates an article for an offer.
+
+### Display
+
+- The breadcrumb "Articles" and "Create article"; Enter in a field creates the article — [satisfies](aim:juicebar.articles.create#Requirements[CRTFORM])
+- "Article type:" with the configuration's types, the first chosen at first by its name; a change or a clearing resets the asset and the parameters — [reads](aim:juicebar.articles#Record:ArticlesConfiguration), [reads](aim:juicebar.articles#Record:ArticleType), [satisfies](aim:juicebar.articles.create#Requirements[CRTTYPE]), [satisfies](aim:juicebar.articles#Requirements[ARTCONFIG]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- The stock strategies for the type and their parameters, Total first, each shown once — [invokes](aim:juicebar.articles#Capability:StockStrategies), [satisfies](aim:juicebar.articles.create#Requirements[CRTSTOCK])
+- The asset field for an asset parameter, with the asset's quantity and the hints it calls for, until the type changes — [invokes](aim:juicebar.articles.create#Capability:LedgerAssets), [satisfies](aim:juicebar.articles.create#Requirements[CRTASSET])
+- Gross, VAT and Net, each worked out from the other with the chosen rate — [reads](aim:juicebar.articles#Record:VatRate), [satisfies](aim:juicebar.articles.create#Requirements[CRTPRICE]), [satisfies](aim:juicebar.articles#Requirements[ARTVAT])
+- "Currency:" with the old admin's currencies, under the price or, for a ticket, beside the asset field in the row under the form — [satisfies](aim:juicebar.articles.create#Requirements[CRTCURRENCY])
+- Quantity, at most the asset's quantity — [satisfies](aim:juicebar.articles.create#Requirements[CRTQTY])
+- "From:", "From time:", "End date:" and "To time:" — [satisfies](aim:juicebar.articles.create#Requirements[CRTDATES])
+- One message at a time under Name, Gross and Quantity, and whether the form is valid — [satisfies](aim:juicebar.articles.create#Requirements[CRTVALID])
+- The form's labels from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Asset — [navigates](aim:juicebar.articles.create#View:AssetSearchDialog)
+
+### Layout
+
+- "Article type:" across the top. Under it, on the left, Name, then Gross, VAT and Net in one row, then Currency; on the right, the stock type, the stock parameters and Quantity. For a ticket, Currency and the asset field stand in a row of their own under both. Under them, From and From time on the left, End date and To time on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/create/article-form.component.ts#ArticleFormComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/create/currencies.ts#currencies` — as: component
+- binds: `service:juicecommerce:stocks#getAvailableStockStrategies` — as: handler
+- binds: `configuration:juicecommerce:articles` — as: handler
+- binds: `configuration:pricing:vat` — as: handler
+- binds: `service:juicechain:assets#get` — as: handler
+- provenance: inferred
+
+## View: AssetSearchDialog
+
+### Summary
+
+The dialog that picks the ledger asset an article is sold from.
+
+### Display
+
+- "Select ticket", "Search assets" and the four kind buttons, those the configuration does not offer off — [reads](aim:juicebar.articles#Record:ArticleType), [satisfies](aim:juicebar.articles.create#Requirements[CRTASSETDLG])
+- The assets of the organisation's publisher of the chosen kind, newest first, 10 to a page with a pagination, none where it has no publisher, with their title, tags, content, availability and pool; "Choose" off until an asset is selected — [invokes](aim:juicebar.articles.create#Capability:LedgerAssets), [satisfies](aim:juicebar.articles.create#Requirements[CRTASSETDLG])
+
+### Actions
+
+- Choose — [navigates](aim:juicebar.articles.create#View:ArticleForm)
+- Cancel — [navigates](aim:juicebar.articles.create#View:ArticleForm)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/shared/components/asset-selector/asset-selector.component.ts#AssetSelectorComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/asset-selector/asset-search-dialog.component.ts#AssetSearchDialogComponent` — as: component
+- binds: `service:juicechain:publishers#fetch` — as: handler
+- binds: `service:juicechain:assets#fetch` — as: handler
+- provenance: inferred
+
+## Operation: CreateArticle
+
+### Summary
+
+A staff member creates an article.
+
+### Input
+
+```schema
+name: string required
+slug: string required
+type: string
+price: part(juicebar.articles#ArticlePrice) required
+stocks: part(juicebar.articles.create#StockSetup) required
+attributes: map(string)
+language: string required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The form's name, slug, type, price, stock and attributes are sent with the admin's language — [satisfies](aim:juicebar.articles.create#Requirements[CRTSEND])
+- The article is created for the staff member's organisation, active, with one price of the default term and its stock set up by the strategy; a stock the strategy refuses deletes the article again — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.create#Requirements[CRTSTORE])
+- "Article created" shows and the listing opens; a refusal shows the reason under "Error", no answer "Error" alone, and the form stays — [satisfies](aim:juicebar.articles.create#Requirements[CRTDONE])
+- The backend refuses it without the `create` permission — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/create/article-form.component.ts#ArticleFormComponent.submit` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/create/article-create.component.ts#ArticleCreateComponent.create` — as: component
+- binds: `service:juicecommerce:articles#createArticle` — as: handler
+- provenance: inferred
+
+## Capability: LedgerAssets
+
+### Summary
+
+The project's ledger (JuiceChain) as the asset dialog reads it: the publishers, a publisher's assets of one kind and one asset with its strategy.
+
+### Operations
+
+- `FetchPublishers(page, limit, query) -> publishers`
+- `FetchAssets(page, limit, publisherAddress, query) -> assets`
+- `GetAsset(assetId) -> asset`
+
+### Bindings
+
+- binds: `service:juicechain:publishers#fetch` — as: FetchPublishers
+- binds: `service:juicechain:assets#fetch` — as: FetchAssets
+- binds: `service:juicechain:assets#get` — as: GetAsset
+- provenance: inferred

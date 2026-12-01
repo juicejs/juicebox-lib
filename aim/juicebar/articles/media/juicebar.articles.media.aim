@@ -1,0 +1,151 @@
+---
+aim: juicebar.articles.media
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article media
+
+## Summary
+
+The Media tab of an opened article: the article's files under the media collection `articles`, shown with the shared media component. Staff upload a file, change a file's details, copy a file's path and remove a file; after each change the article is read again.
+
+## Requirements
+
+- **MEDIAFILES** — The tab shows the article's files (`media`) in the shared media component, under the collection `articles` with the article as the record. It takes PNG, JPG, JPEG and SVG files, under the media types of the `articles` collection, with no limit on their number and no reordering.
+- **MEDIACOPY** — Each file has "Copy image URL to clipboard", which copies the file's stored path (`fullPath`) as it is and shows "URL copied to clipboard".
+- **MEDIAADD** — An uploaded file is added to the article's files; then "Image was added" shows, whatever the backend answered, and the article is read again.
+- **MEDIAEDIT** — A file's changed details are saved on the article. Saved, "Media was updated" shows and the article is read again; refused, the backend's error shows as it is and the article is not read again.
+- **MEDIAREMOVE** — A file whose removal the staff member confirmed is taken off the article's files without a notice, and the article is read again.
+- **MEDIACRUMB** — The breadcrumb reads "Articles" and the article's name in the admin's language followed by " - Media", and leads to `/main/article`.
+
+## Tests
+
+- Uploading a JPG under one of the `articles` media types adds it to the article's files and shows "Image was added".
+- The file picker of the upload offers PNG, JPG, JPEG and SVG files.
+- "Copy image URL to clipboard" on a file puts its `fullPath` on the clipboard and shows "URL copied to clipboard".
+- Changing a file's title shows "Media was updated" and the new title in the list.
+- Removing a file, confirmed, takes it off the article and shows no notice.
+
+## View: ArticleMedia
+
+### Summary
+
+The Media tab of an opened article.
+
+### Display
+
+- The article's files with their title and media type, images and videos previewed and other files downloaded, under the collection `articles` — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.core#Record:Media), [satisfies](aim:juicebar.articles.media#Requirements[MEDIAFILES]), [satisfies](aim:juicebar.core#Requirements[MEDIALIST]), [satisfies](aim:juicebar.core#Requirements[MEDIATYPES])
+- "Copy image URL to clipboard" on each file, and the notice after it — [satisfies](aim:juicebar.articles.media#Requirements[MEDIACOPY])
+- The breadcrumb with the article's name and " - Media" — [satisfies](aim:juicebar.articles.media#Requirements[MEDIACRUMB]), [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Add media — [exposes](aim:juicebar.articles.media#Operation:AddArticleMedia)
+- Edit — [exposes](aim:juicebar.articles.media#Operation:UpdateArticleMedia)
+- Delete — [exposes](aim:juicebar.articles.media#Operation:RemoveArticleMedia)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/media/article-media.component.ts#ArticleMediaComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/media/media.component.ts#MediaComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred
+
+## Operation: AddArticleMedia
+
+### Summary
+
+A staff member uploads a file to an article under one of the collection's media types.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+media: part(juicebar.core#Media) required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The file is kept in the file store under the article and added to the article's files — [invokes](aim:juicebar#Capability:MediaStorage), [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.media#Requirements[MEDIAFILES]), [satisfies](aim:juicebar.core#Requirements[MEDIATYPES]), [satisfies](aim:juicebar.core#Requirements[MEDIASIZE])
+- "Image was added" shows without regard to the answer, and the article is read again — [satisfies](aim:juicebar.articles.media#Requirements[MEDIAADD])
+- The backend refuses it without the `update` permission — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/media/article-media.component.ts#ArticleMediaComponent.added` — as: component
+- binds: `service:juicecommerce:articles#addMedia` — as: handler
+- provenance: inferred
+
+## Operation: UpdateArticleMedia
+
+### Summary
+
+A staff member changes a file's details: its name, title, description, alternative text and media type.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+mediaId: string required ref(juicebar.core#Media.id)
+key: string
+mediaType: map(string)
+name: map(string)
+title: map(string)
+description: map(string)
+alt_text: map(string)
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The file's details are replaced with the ones given — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.core#Requirements[MEDIALIST])
+- "Media was updated" shows and the article is read again; a refusal shows the backend's error — [satisfies](aim:juicebar.articles.media#Requirements[MEDIAEDIT])
+- The backend refuses it without the `update` permission — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/media/article-media.component.ts#ArticleMediaComponent.updated` — as: component
+- binds: `service:juicecommerce:articles#updateMedia` — as: handler
+- provenance: inferred
+
+## Operation: RemoveArticleMedia
+
+### Summary
+
+A staff member removes a file from an article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+media: part(juicebar.core#Media) required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Expects
+
+- The staff member confirmed the removal.
+
+### Ensures
+
+- The file is no longer among the article's files, no notice shows, and the article is read again — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.core#Requirements[MEDIALIST]), [satisfies](aim:juicebar.articles.media#Requirements[MEDIAREMOVE])
+- The backend refuses it without the `update` permission — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/media/article-media.component.ts#ArticleMediaComponent.removed` — as: component
+- binds: `service:juicecommerce:articles#removeMedia` — as: handler
+- provenance: inferred

@@ -1,0 +1,79 @@
+@use '../../../../breakpoints' as *;
+
+:host {
+  display: block;
+}
+
+.article-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+}
+
+.form-column {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.price-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 16px;
+}
+
+// Currency in the first quarter, the asset fields in the right half, as the old row placed them
+.ticket-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr;
+  gap: 0 24px;
+
+  > :not(:first-child) {
+    grid-column: 3;
+  }
+}
+
+// Half the column, as the old form showed it
+.form-column > .currency-field {
+  width: 50%;
+}
+
+.date-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0 16px;
+  align-items: start;
+}
+
+.option-note {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
+.form-hint {
+  margin-top: 0;
+}
+
+@include phone {
+  .form-columns,
+  .price-row,
+  .ticket-row,
+  .date-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ticket-row > :not(:first-child) {
+    grid-column: auto;
+  }
+
+  .form-column > .currency-field {
+    width: auto;
+  }
+}

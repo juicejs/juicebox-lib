@@ -215,20 +215,25 @@
 
     <tr cdk-header-row *cdkHeaderRowDef="columnKeys(); sticky: true"></tr>
     <tr cdk-row *cdkRowDef="let row; columns: ['__detail__']; when: isDetailRow" class="detail-row"></tr>
-    <tr cdk-row *cdkRowDef="let row; columns: columnKeys(); when: isDataRow" class="clickable-row"></tr>
+    <!-- The row of `activeId` stands out, as the chosen row of the old tables did -->
+    <tr cdk-row *cdkRowDef="let row; columns: columnKeys(); when: isDataRow" class="clickable-row"
+        [class.dt-row--active]="activeId() != null && row?.[idKey()] === activeId()"
+        [attr.aria-current]="activeId() != null && row?.[idKey()] === activeId() ? 'true' : null"></tr>
     <tr *cdkNoDataRow>
       <td class="dt-empty-cell" [attr.colspan]="columnKeys().length">{{ emptyMessage() }}</td>
     </tr>
   </table>
   }
 
-  <app-paginator
-    [compact]="compact()"
-    [length]="totalCount()"
-    [pageSize]="pageSize()"
-    [pageSizeOptions]="pageSizeOptions()"
-    [pageIndex]="pageIndex()"
-    [rowsPerPageLabel]="rowsPerPageLabel()"
-    (page)="pageChange.emit($event)">
-  </app-paginator>
+  @if (showPaginator()) {
+    <app-paginator
+      [compact]="compact()"
+      [length]="totalCount()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizeOptions()"
+      [pageIndex]="pageIndex()"
+      [rowsPerPageLabel]="rowsPerPageLabel()"
+      (page)="pageChange.emit($event)">
+    </app-paginator>
+  }
 </div>

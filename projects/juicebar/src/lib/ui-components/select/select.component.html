@@ -18,8 +18,14 @@
     @if (multiple()) {
       @if (selectedCount() > 0) {
         <span class="app-select-chips">
-          @for (label of selectedLabels(); track label) {
-            <span class="app-select-chip">{{ label }}</span>
+          @for (chip of selectedChips(); track chip.label) {
+            <span class="app-select-chip">
+              <span class="app-select-chip-label">{{ chip.label }}</span>
+              @if (!isDisabled()) {
+                <!-- Not a button (it sits in the select's button); keyboard users deselect in the panel -->
+                <span class="app-select-chip-remove" aria-hidden="true" (click)="removeValue($event, chip.value)">×</span>
+              }
+            </span>
           }
         </span>
       } @else {

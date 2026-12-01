@@ -1,0 +1,13 @@
+<app-dialog-title>{{ 'add_date' | translate }}</app-dialog-title>
+
+<app-dialog-content>
+  <app-schedule-date-fields [form]="form" />
+  @if (warning(); as text) {
+    <p class="alert alert-success" role="alert"><strong>{{ text }}</strong></p>
+  }
+</app-dialog-content>
+
+<app-dialog-actions align="end">
+  <button app-button type="button" (click)="cancel()">{{ 'date_cancel' | translate }}</button>
+  <button app-button appearance="raised" color="primary" type="button" (click)="add()">{{ 'date_add' | translate }}</button>
+</app-dialog-actions>

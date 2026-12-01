@@ -1,0 +1,13 @@
+@use '../article-card';
+
+:host {
+  display: block;
+}
+
+// Create under the form, on the right, as on the customers' create page
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+}

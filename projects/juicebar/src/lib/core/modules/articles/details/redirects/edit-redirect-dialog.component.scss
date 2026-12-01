@@ -1,0 +1,6 @@
+@use 'redirect-dialog';
+
+// A red frame on an empty field
+.missing input {
+  border-color: var(--color-error);
+}

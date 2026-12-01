@@ -26,11 +26,18 @@ export class OptionComponent {
   value = input.required<any>();
   disabled = input<boolean>(false);
   selected = model<boolean>(false);
+  /** What the select shows for the option once chosen, where it differs from the option's text (ng-select's label template) */
+  selectedLabel = input<string>();
 
   readonly el = inject(ElementRef<HTMLElement>);
 
   getLabel(): string {
     return this.el.nativeElement.textContent?.trim() ?? '';
+  }
+
+  /** The option's label as the select shows it once chosen */
+  getSelectedLabel(): string {
+    return this.selectedLabel() || this.getLabel();
   }
 }
 
@@ -109,7 +116,7 @@ export class SelectComponent implements AfterContentInit, OnDestroy, ControlValu
     const opts = this.options();
     const match = opts.find(o => this.equals(o.value(), val));
     if (match) {
-      const label = match.getLabel();
+      const label = match.getSelectedLabel();
       if (label) return label;
     }
     return this.storedLabel();
@@ -136,15 +143,17 @@ export class SelectComponent implements AfterContentInit, OnDestroy, ControlValu
    */
   private readonly pickedLabels = signal<ReadonlyArray<{ value: any; label: string }>>([]);
 
-  protected readonly selectedLabels = computed(() => {
-    const sel = this.selectedArray();
+  /** The chosen values with their labels, each a chip with its × (as ng-select's multiple select) */
+  protected readonly selectedChips = computed(() => {
     const opts = this.options();
     const picked = this.pickedLabels();
-    return sel.map(v => {
-      const match = opts.find(o => this.equals(o.value(), v));
-      return match ? match.getLabel() : (picked.find(p => this.equals(p.value, v))?.label ?? '');
-    }).filter(Boolean);
+    return this.selectedArray().map(value => {
+      const match = opts.find(o => this.equals(o.value(), value));
+      const label = match ? match.getSelectedLabel() : (picked.find(p => this.equals(p.value, value))?.label ?? '');
+      return { value, label };
+    }).filter(chip => chip.label);
   });
+
 
   protected readonly totalCount = computed(() => this.options().length);
 
@@ -373,13 +382,27 @@ export class SelectComponent implements AfterContentInit, OnDestroy, ControlValu
       this.onChange(next);
       this.selectionChange.emit({ value: next });
     } else {
-      this.storedLabel.set(option.getLabel());
+      this.storedLabel.set(option.getSelectedLabel());
       this.value.set(option.value());
       this.onChange(option.value());
       this.selectionChange.emit({ value: option.value() });
       // Focus stays on the select, as it did with ng-select (the search field closes with the panel)
       this.close(true);
     }
+  }
+
+  /**
+   * Takes one chosen value out, from its chip's ×, as ng-select's multiple select did; the panel neither opens nor
+   * closes. Keyboard users deselect it in the panel.
+   */
+  removeValue(event: Event, value: unknown) {
+    event.stopPropagation();
+    if (this.isDisabled()) return;
+    const next = this.selectedArray().filter(v => !this.equals(v, value));
+    this.value.set(next);
+    this.onChange(next);
+    this.onTouched();
+    this.selectionChange.emit({ value: next });
   }
 
   /** Empties the selection; the value becomes null, as with ng-select's clear button */
@@ -427,7 +450,7 @@ export class SelectComponent implements AfterContentInit, OnDestroy, ControlValu
   }
 
   private rememberLabels(options: readonly OptionComponent[]) {
-    const added = options.map(option => ({ value: option.value(), label: option.getLabel() }));
+    const added = options.map(option => ({ value: option.value(), label: option.getSelectedLabel() }));
     this.pickedLabels.update(known => [
       ...known.filter(entry => !added.some(item => this.equals(item.value, entry.value))),
       ...added,

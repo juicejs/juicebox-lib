@@ -1,0 +1,152 @@
+@if (article(); as article) {
+  @if (carlStahl()) {
+    <div class="language-bar">
+      <app-form-field appearance="outline" class="language-field" [appTooltip]="'change_editing_language' | translate">
+        <app-label>{{ 'selected_language' | translate }}</app-label>
+        <app-select [value]="language()" (selectionChange)="changeLanguage($event.value)">
+          @for (option of allowedLanguages(); track option.code) {
+            <app-option [value]="option.code">{{ option.name }}</app-option>
+          }
+        </app-select>
+      </app-form-field>
+    </div>
+  }
+
+  <app-card class="article-card">
+    <form class="details-form article-card-form" [formGroup]="form">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'name' | translate }} *</app-label>
+        <input appInput type="text" formControlName="name" aria-required="true" />
+      </app-form-field>
+
+      <app-form-field appearance="outline">
+        <app-label>{{ 'type' | translate }} *</app-label>
+        <input appInput type="text" formControlName="type" />
+      </app-form-field>
+
+      @if (channel(); as channel) {
+        <app-form-field appearance="outline">
+          <app-label>{{ 'channel' | translate }}</app-label>
+          <input appInput type="text" readonly [value]="channel" />
+        </app-form-field>
+      }
+
+      @if (assetName()) {
+        <app-form-field appearance="outline">
+          <app-label>{{ 'asset_name' | translate }}</app-label>
+          <input appInput type="text" readonly [value]="assetName()" />
+        </app-form-field>
+      }
+
+      <app-form-field appearance="outline">
+        <app-label>{{ 'shortDescription' | translate }}</app-label>
+        <input appInput type="text" maxlength="300" formControlName="shortDescription" />
+      </app-form-field>
+
+      @if (article.type === 'product') {
+        <app-form-field appearance="outline">
+          <app-label>{{ 'delivery' | translate }}</app-label>
+          <input appInput type="number" formControlName="delivery" />
+        </app-form-field>
+      }
+
+      @if (noCategories()) {
+        <div class="field-text">
+          <span class="field-title">{{ 'categories' | translate }}</span>
+          <p>{{ 'no_categories' | translate }}</p>
+        </div>
+      } @else {
+        <app-form-field appearance="outline">
+          <app-label>{{ 'categories' | translate }}</app-label>
+          <app-select #categorySelect formControlName="categories"
+                      [multiple]="true" [searchable]="true" [externalSearch]="true" [bulkActions]="false"
+                      [placeholder]="'categories' | translate"
+                      (searchChange)="onCategorySearch($event)"
+                      (selectionChange)="onCategoriesChange($event.value)">
+            @for (category of categoryOptions(); track category.id) {
+              <app-option [value]="category.id">{{ category.name }}</app-option>
+            }
+          </app-select>
+        </app-form-field>
+      }
+
+      <div class="date-row">
+        <div class="date-pair">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'from' | translate }}</app-label>
+            <app-datepicker formControlName="startDate" placeholder="yyyy-mm-dd" />
+          </app-form-field>
+          <div class="time-field" role="group" aria-labelledby="article-from-time">
+            <span class="field-title" id="article-from-time">{{ 'from_time' | translate }}</span>
+            <app-timepicker formControlName="fromTime" />
+          </div>
+        </div>
+        <div class="date-pair">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'end_date' | translate }}</app-label>
+            <app-datepicker formControlName="endDate" placeholder="yyyy-mm-dd" [minDate]="startDate()" />
+          </app-form-field>
+          <div class="time-field" role="group" aria-labelledby="article-to-time">
+            <span class="field-title" id="article-to-time">{{ 'to_time' | translate }}</span>
+            <app-timepicker formControlName="toTime" />
+          </div>
+        </div>
+      </div>
+
+      @if (carlStahl()) {
+        <div class="switch-row">
+          <app-slide-toggle formControlName="configurable">{{ 'configurable' | translate }}</app-slide-toggle>
+          <app-form-field appearance="outline" class="mother-material">
+            <app-label>{{ 'mother_material' | translate }}</app-label>
+            <input appInput type="text" maxlength="300" formControlName="mothermaterial" />
+          </app-form-field>
+        </div>
+      }
+
+      @if (!filterChannel()) {
+        <div class="switch-row">
+          <app-slide-toggle formControlName="archived">{{ 'archived' | translate }}</app-slide-toggle>
+        </div>
+      }
+
+      @if (filterChannel() || complete() || carlStahl()) {
+        <div class="switch-row">
+          @if (filterChannel()) {
+            <app-slide-toggle formControlName="active">{{ 'active' | translate }}</app-slide-toggle>
+          }
+          @if (complete() && !carlStahl()) {
+            <app-slide-toggle formControlName="public">{{ 'public' | translate }}</app-slide-toggle>
+          }
+          @if (carlStahl()) {
+            <app-slide-toggle formControlName="showPrice">{{ 'show_price' | translate }}</app-slide-toggle>
+            <app-slide-toggle formControlName="CSpublic">{{ 'public' | translate }}</app-slide-toggle>
+            @if (privacyReason()) {
+              <div class="privacy-reason">
+                <span class="field-title">{{ 'private_reason' | translate }}</span>
+                <span>{{ privacyReason() }}</span>
+              </div>
+            }
+          }
+        </div>
+      }
+
+      @if (channel()) {
+        <div class="field-text">
+          <span class="field-title">{{ 'url' | translate }}</span>
+          @if (missingTranslation()) {
+            <p>{{ missingTranslation() }}</p>
+          } @else {
+            <a class="article-url" target="_blank" rel="noopener" [attr.href]="articleUrl() || null">{{ articleUrl() }}</a>
+          }
+        </div>
+      }
+
+      <div class="form-actions">
+        <button app-button appearance="raised" color="primary" type="button"
+                [disabled]="saveDisabled()" [promiseBtn]="savePromise()" (click)="save()">
+          {{ 'save' | translate }}
+        </button>
+      </div>
+    </form>
+  </app-card>
+}

@@ -1,0 +1,37 @@
+@if (article()) {
+  @if (carlStahl()) {
+    <div class="language-bar">
+      <app-form-field appearance="outline" class="language-field" [appTooltip]="'change_service_editing_language' | translate">
+        <app-label>{{ 'selected_language' | translate }}</app-label>
+        <app-select [value]="language()" (selectionChange)="changeLanguage($event.value)">
+          @for (option of allowedLanguages(); track option.code) {
+            <app-option [value]="option.code">{{ option.name }}</app-option>
+          }
+        </app-select>
+      </app-form-field>
+    </div>
+  }
+
+  @if (saved()) {
+    <div class="alert alert-success" role="status"><strong>{{ 'description_saved' | translate }}</strong></div>
+  }
+
+  <app-rich-text-editor [config]="editorConfig"
+                        [placeholder]="'description_placeholder' | translate"
+                        [ariaLabel]="'description' | translate"
+                        [ngModel]="text()"
+                        (ngModelChange)="text.set($event)" />
+
+  @if (carlStahl()) {
+    <div class="templates">
+      <app-form-template-select [fetchTemplatesFn]="fetchTemplates" />
+    </div>
+  }
+
+  <div class="form-actions">
+    <button app-button appearance="raised" color="primary" type="button"
+            [disabled]="saveDisabled()" [promiseBtn]="savePromise()" (click)="save()">
+      {{ 'save' | translate }}
+    </button>
+  </div>
+}

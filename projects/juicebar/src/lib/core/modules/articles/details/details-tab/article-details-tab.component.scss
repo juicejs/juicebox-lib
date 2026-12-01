@@ -1,0 +1,104 @@
+@use '../../article-card';
+
+.language-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 1em;
+}
+
+.language-field {
+  width: 14rem;
+}
+
+.details-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-title {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.field-text {
+  margin-bottom: 12px;
+
+  p {
+    margin: 0;
+    color: var(--color-text-secondary);
+  }
+}
+
+.date-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+}
+
+.date-pair {
+  display: grid;
+  // The time picker takes the width it needs; the date field the rest
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 12px;
+}
+
+// As far below its title as a form field's input is below its label, so the date and the time line up
+.time-field .field-title {
+  margin-bottom: 6px;
+}
+
+// As much space below it as below a form field, also when it stands under the date on a phone
+.time-field {
+  margin-bottom: 14px;
+}
+
+.switch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 3em;
+  min-height: 48px;
+  margin-bottom: 8px;
+}
+
+.mother-material {
+  flex: 1;
+  min-width: 14rem;
+}
+
+.privacy-reason .field-title {
+  color: var(--color-text-secondary);
+}
+
+// The address in a field's box, as the old tab showed it, also when it is empty
+.article-url {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 8px 14px;
+  font-size: 13.5px;
+  color: var(--color-secondary);
+  word-break: break-all;
+  background: var(--color-background);
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-control);
+  box-sizing: border-box;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 0 24px;
+}
+
+@media (max-width: 768px) {
+  .date-row,
+  .date-pair {
+    grid-template-columns: 1fr;
+  }
+}

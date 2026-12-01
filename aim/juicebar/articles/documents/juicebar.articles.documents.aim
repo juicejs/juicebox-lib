@@ -1,0 +1,81 @@
+---
+aim: juicebar.articles.documents
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article documents
+
+## Summary
+
+Carl Stahl's Documents tab of an opened article: a read-only list of the article's images and documents, as Carl Stahl's import stores them, each with a link to its file on Carl Stahl's image server. Nothing is uploaded, changed or deleted on the tab. The tab is shown only with the `juicecommerce:articles` option `CSconfig`.
+
+## Requirements
+
+- **DOCTAB** — The tab "Documents" is shown with `CSconfig`. It reads the article and lists its images first, then its documents, in the order the article holds them. The breadcrumb reads "Articles" and the article's name in the admin's language followed by " - Documents" — from [juicebar#Requirements[CONFIG]]
+- **DOCLIST** — Each row shows: "Document", the file's id; "File type", its `fileType` (`image` for an image, the file's extension for a document); "Name", its description; the label `language`, the two characters before the last two of the id, empty where they are a number; "Document type", its `type`, such as "TECHNISCHE ZEICHNUNG", empty for an image; and "S3-URL", the address `https://images.carlstahl.com/shop/` followed by, for an image, its `small`, else its `medium`, and for a document its `medium`, else its `small`, else its `url`, shown as a link that opens in a new tab. With no files the list shows "No data to display".
+- **DOCPAGE** — The list shows 10 rows to a page; the page sizes 10, 20, 30 and 50 can be chosen, and choosing one goes back to the first page. The pages are numbered, at most 9 numbers shown, with ellipses. A click on a column's header sorts the rows of the page shown by what the column shows, ascending and then descending: Document by the id, File type by `fileType`, Name by the description, the `language` column by the language shown, Document type by `type` and S3-URL by the address shown.
+
+## Tests
+
+- Without `CSconfig` an article has no Documents tab.
+- An article with two images and one document lists the two images first, each with "image" as its file type.
+- A document with the id `A550000000010000000000363603EN02` shows "EN" as its language; one with the id `A75000000001000000000014517201001` shows none.
+- A document with the `url` `A1/file.pdf` links to `https://images.carlstahl.com/shop/A1/file.pdf` in a new tab.
+- An article with 12 files shows 10 rows and a second page with 2.
+- An article without images and documents shows "No data to display".
+- A click on the Name header orders the page's rows by their descriptions; a second click reverses them.
+
+## Record: ArticleFile
+
+### Summary
+
+One image or document of an article, as Carl Stahl's import stores it in the article's `images` or `documents`.
+
+### Schema
+
+```schema
+id: string required
+description: string
+type: string
+fileType: string
+url: string
+small: string
+medium: string
+local: boolean
+active: boolean
+```
+
+### Constraints
+
+- `id` is the document's type, number, part and version from Carl Stahl's product data. `type` is the document type (`GENERAL` where it has none), `fileType` the file's extension. A document has `url`; an image has `small` and `medium` instead.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#ArticleFile` — as: model
+- provenance: inferred
+
+## View: DocumentsTab
+
+### Summary
+
+The Documents tab: the article's images and documents, page by page.
+
+### Display
+
+- The tab with `CSconfig`, the article read, its images and then its documents — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles.documents#Record:ArticleFile), [satisfies](aim:juicebar.articles.documents#Requirements[DOCTAB]), [satisfies](aim:juicebar.articles#Requirements[ARTTABS]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- Document, File type, Name, language, Document type and the S3-URL link of each file, or "No data to display" — [reads](aim:juicebar.articles.documents#Record:ArticleFile), [satisfies](aim:juicebar.articles.documents#Requirements[DOCLIST])
+- 10 rows to a page, the page numbers and the page sizes 10, 20, 30 and 50, and the page's rows sorted by what the column clicked shows — [satisfies](aim:juicebar.articles.documents#Requirements[DOCPAGE])
+- Every label from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Layout
+
+- A table over the tab's width; the page numbers under it, the page sizes at the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/documents/article-documents.component.ts#ArticleDocumentsComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred

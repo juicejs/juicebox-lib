@@ -1,17 +1,21 @@
 :host {
   display: inline-block;
-  --app-timepicker-height: 32px;
+  // As tall as the library's other fields, so a time picker lines up with the date field beside it
+  --app-timepicker-height: 40px;
   --app-timepicker-width: 44px;
+  --app-timepicker-spin-width: 18px;
 }
 
 :host(.app-timepicker-small) {
-  --app-timepicker-height: 28px;
+  --app-timepicker-height: 32px;
   --app-timepicker-width: 38px;
+  --app-timepicker-spin-width: 16px;
 }
 
 :host(.app-timepicker-large) {
-  --app-timepicker-height: 40px;
+  --app-timepicker-height: 48px;
   --app-timepicker-width: 52px;
+  --app-timepicker-spin-width: 20px;
 }
 
 .app-timepicker-fields {
@@ -25,10 +29,25 @@
 }
 
 .app-timepicker-unit {
+  position: relative;
+  display: inline-flex;
+}
+
+// With the arrows, the field is wider by them and its digits stay clear of them
+.app-timepicker-unit-spins .app-timepicker-input {
+  width: calc(var(--app-timepicker-width) + var(--app-timepicker-spin-width));
+  padding-right: var(--app-timepicker-spin-width);
+}
+
+// The up and down arrows, stacked inside the field's right edge
+.app-timepicker-spins {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  width: var(--app-timepicker-spin-width);
 }
 
 .app-timepicker-input {
@@ -69,10 +88,11 @@
 
 .app-timepicker-spin {
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
-  width: var(--app-timepicker-width);
-  height: 20px;
+  width: 100%;
+  min-height: 0;
   padding: 0;
   color: var(--color-text-secondary);
   background: transparent;

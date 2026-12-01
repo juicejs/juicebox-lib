@@ -1,0 +1,152 @@
+---
+aim: juicebar.articles.seo
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article SEO
+
+## Summary
+
+Carl Stahl's SEO tab of an opened article: the article's SEO values in one of the languages its channel allows, the article's address in the shop for the sitemap note, and saving the values of that language through Carl Stahl's backend. The tab is shown only with the `juicecommerce:articles` option `CSconfig`.
+
+## Requirements
+
+- **SEOTAB** — The tab "SEO" is shown with `CSconfig` and is off for staff without `seo:role#read`. A spinner shows until the article, its channel's languages and its shop address are read; then the form shows, with an empty address where the project has no `cs-web-platform` configuration. The breadcrumb reads "Articles" and the article's name in the selected language followed by " - SEO" — from [juicebar#Requirements[CONFIG]]
+- **SEOLANG** — "Selected language", at the top right with the hint "Change service editing language" on hover, offers the languages the article's channel allows: the `allowedLocale` list of the article's `channel` attribute in the `channel:mapping` configuration's `allowedChannelLocales`, each shown by its name in the module's dictionary. It can't be cleared or searched. At first it holds the editing language chosen last in this browser (`selectedLang`), else the admin's language, and the channel's first language where that one is not allowed; the language it holds is kept in the browser as `selectedLang`. Choosing another language fills the form with that language's values and drops changes not saved, without asking.
+- **SEOFORM** — The form holds the article's `seo` attribute in the selected language: "Title"*, "Description"*, "Canonical tag", "Meta robots"*, "Schema.org JSON-LD" and, under "sitemap.xml", a check box "Exclude from sitemaps url:" followed by the article's shop address in italics. A field is empty and the box unticked where the language has no value. "Meta robots" holds "nofollow, noindex" for an article that is not public and has no meta robots in the language. Title, Description and Meta robots are required: an empty one shows the label `required` under it once it has been left or Save has been pressed.
+- **SEOURL** — The shop address is the `cs-web-platform` configuration's `url`, the article's channel's country code (from its `carlstahl:channel` configuration) in lower case, the language part, "shop" with the configuration's `prefix.article` for the language, the article's id and its slug in the language, joined by "/". The language part is the key of the `channel:mapping` configuration's `allowedLanguageLocale` whose value is the selected language, in lower case. Where the article has no slug in the language, "Missing name translation" shows instead of the address. Without the `cs-web-platform` configuration the address is empty.
+- **SEOSAVE** — "Save" is off, with the label `missing_roles` as its tooltip, for staff without `seo:role#update`, and off while no language is selected. With a required field empty nothing is sent. Otherwise it sends Carl Stahl's `updateSeo` the article, the selected language and its title, description, schema (`null` where empty), `sitemap` (whether the box is ticked), canonical and `meta_robots`, the button spinning meanwhile. Once stored, the article is read again, the form shows the stored values, and "Success" shows with the label `success_saving_seo`. A refusal whose error mentions a role, in any case, shows the label `warning` with the label `missing_roles`; any other refusal or failure shows "Error" with the label `failed_saving_seo`. The form keeps what was typed.
+- **SEOUNSAVED** — Leaving the tab with a changed form not saved asks "Are you sure you want to continue without saving changes?" with "Cancel" and "Ok"; a click outside does not close the question. Ok leaves; Cancel, the × and the Escape key stay. Nothing is asked where the juicebox options set `unsaved_changes_guard` to false — from [juicebar.articles#Requirements[ARTUNSAVED]]
+
+## Tests
+
+- Without `CSconfig` an article has no SEO tab; with it, a staff member without `seo:role#read` sees the tab off.
+- With `selectedLang` set to `en_GB` and a channel that allows only `de_DE` and `fr_FR`, the tab opens in `de_DE` and keeps `de_DE` as `selectedLang`.
+- An article that is not public and has no meta robots in `de_DE` shows "nofollow, noindex" in Meta robots.
+- An article with the slug "seil" in `de_DE`, channel country code `DE`, `allowedLanguageLocale` `{"DE": "de_DE"}`, a platform `url` of `https://shop.example` and an article prefix "artikel" shows `https://shop.example/de/de/shop/artikel/<id>/seil`.
+- An article without a slug in the selected language shows "Missing name translation" after "Exclude from sitemaps url:".
+- Save with Title empty shows `required` under Title and sends nothing.
+- A staff member without `seo:role#update` has Save off.
+- Saving an empty Schema.org JSON-LD sends `schema: null`; a ticked box sends `sitemap: true`.
+- A save the backend refuses with an error naming `seo:role` shows `missing_roles`; one refused with `user:invalid_data` shows "Error" and `failed_saving_seo`.
+- Without a `cs-web-platform` configuration the form shows, with no address after "Exclude from sitemaps url:".
+- Changing Title and choosing another tab asks before leaving; with `unsaved_changes_guard` false it does not.
+
+## Record: SeoValues
+
+### Summary
+
+The SEO values of an article, kept in its `seo` attribute, one text per language for each.
+
+### Schema
+
+```schema
+title: map(string)
+description: map(string)
+canonical: map(string)
+meta_robots: map(string)
+schema: map(string)
+sitemap: map(string)
+```
+
+### Constraints
+
+- Each field holds one value per language code, such as `de_DE`. `sitemap` holds true or false per language.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#ArticleSeo` — as: model
+- provenance: inferred
+
+## Record: ChannelMapping
+
+### Summary
+
+The `channel:mapping` configuration: the languages each Carl Stahl channel allows and the language code each locale has in the shop's addresses.
+
+### Schema
+
+```schema
+key: string required unique
+allowedChannelLocales: map(string)
+allowedLanguageLocale: map(string)
+channelLocale: map(string)
+```
+
+### Constraints
+
+- `allowedChannelLocales` holds, per channel key, an object whose `allowedLocale` lists the locales the channel allows. `allowedLanguageLocale` maps a language code of the shop, such as `DE`, to a locale, such as `de_DE`.
+
+### Bindings
+
+- binds: `configuration:channel:mapping` — as: model
+- provenance: inferred
+
+## View: SeoTab
+
+### Summary
+
+The SEO tab: the language, the SEO form and Save.
+
+### Display
+
+- The tab, off without `seo:role#read`, and the spinner until the article, the languages and the address are read, then the form — [reads](aim:juicebar.articles#Record:Article), [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [satisfies](aim:juicebar.articles.seo#Requirements[SEOTAB]), [satisfies](aim:juicebar.articles#Requirements[ARTTABS]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- "Selected language" with the channel's languages, the language chosen last held and kept in the browser — [reads](aim:juicebar.articles.seo#Record:ChannelMapping), [satisfies](aim:juicebar.articles.seo#Requirements[SEOLANG]), [satisfies](aim:juicebar.articles#Requirements[ARTCHANNEL])
+- Title, Description, Canonical tag, Meta robots, Schema.org JSON-LD and the sitemap box in the selected language, with `required` under an empty required field once left — [reads](aim:juicebar.articles.seo#Record:SeoValues), [satisfies](aim:juicebar.articles.seo#Requirements[SEOFORM])
+- The article's shop address after "Exclude from sitemaps url:", or "Missing name translation" — [reads](aim:juicebar.articles.seo#Record:ChannelMapping), [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [satisfies](aim:juicebar.articles.seo#Requirements[SEOURL])
+- Save, off without `seo:role#update` or a language — [satisfies](aim:juicebar.articles.seo#Requirements[SEOSAVE])
+- The question before leaving with a changed form — [satisfies](aim:juicebar.articles.seo#Requirements[SEOUNSAVED]), [satisfies](aim:juicebar.articles#Requirements[ARTUNSAVED])
+- Every label from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.articles.seo#Operation:SaveSeo)
+
+### Layout
+
+- "Selected language" stands at the top right. Title takes a full row; Description and Canonical tag, then Meta robots and Schema.org JSON-LD stand side by side as text areas; the sitemap box under them, and Save at the bottom right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/seo/article-seo.component.ts#ArticleSeoComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.service.ts#ArticlesService.getCSArticleUrl` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred
+
+## Operation: SaveSeo
+
+### Summary
+
+A staff member saves an article's SEO values in one language.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+language: string required
+title: string required
+description: string required
+meta_robots: string required
+canonical: string
+schema: string
+sitemap: boolean required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The values are stored in the article's `seo` attribute for the language, the other languages' values kept; an empty canonical removes the language's canonical — [mutates](aim:juicebar.articles.seo#Record:SeoValues), [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [satisfies](aim:juicebar.articles.seo#Requirements[SEOSAVE])
+- Once stored, the article is read again and "Success" shows with `success_saving_seo`; a refusal shows `missing_roles` where its error mentions a role, else "Error" and `failed_saving_seo` — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.seo#Requirements[SEOSAVE])
+- The backend refuses it without `seo:role#update`, and refuses values of the wrong kind with `user:invalid_data` — [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/seo/article-seo.component.ts#ArticleSeoComponent.save` — as: component
+- binds: `service:carlstahl:shop:article#updateSeo` — as: handler
+- provenance: inferred

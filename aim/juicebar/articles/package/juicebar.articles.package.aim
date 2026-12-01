@@ -1,0 +1,138 @@
+---
+aim: juicebar.articles.package
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article package
+
+## Summary
+
+The Package tab of an opened article of type `package`: the articles the package holds, by name. Staff search the shop's articles, add one to the package and take one out; each change is saved on the package at once.
+
+## Requirements
+
+- **PACKLIST** — The tab lists the articles the package holds (`attributes.articles`), each read by its id, all on one page in the order their reads answer, with "Name", the article's name in the admin's language, and "Action", a delete button.
+- **PACKSEARCH** — "Add article:" is a select, its placeholder "Article", offering articles by their name in the admin's language. When the tab opens it offers the 10 articles not archived that were created first, oldest first; typing searches the names in the admin's language for the text, in full text, and offers the first 10 found, in the same order. An article the package already holds is offered but can't be chosen.
+- **PACKADD** — "Add" puts the chosen article into the package: its id is added to the package's articles on the backend, the article is read and listed, the choice is cleared and the offer is searched again with no text. "Add" is off until an article is chosen.
+- **PACKREMOVE** — The delete button takes the article out of the package at once, without a question: its row goes, the backend removes its id from the package's articles, and the offer is searched again with no text. The tab drops that article's id from its own copy of the package's articles, so the offer lets it be chosen again.
+- **PACKSAVE** — Each change sends the package's `public` and `archived` flags as they are, with the article's id, and `delete` when it is taken out, in the admin's language. No notice shows, and a refusal is not reported.
+- **PACKCRUMB** — The breadcrumb reads "Articles" and the package's name in the admin's language, and leads to `/main/article`.
+
+## Tests
+
+- A package holding two articles lists both by name.
+- In "Add article", an article the package already holds is shown but can't be chosen.
+- Choosing an article and pressing "Add" lists it and makes it unselectable in "Add article".
+- Pressing a row's delete button asks nothing, takes that article out of the package and makes it selectable again in "Add article".
+- "Add" is off until an article is chosen in "Add article".
+- Typing "shirt" in "Add article" offers at most 10 articles whose name in the admin's language matches it.
+
+## Record: PackageContents
+
+### Summary
+
+The articles a package holds, as the package keeps them in `attributes.articles`.
+
+### Schema
+
+```schema
+articles: list(ref(juicebar.articles#Article.id))
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.types.ts#Article` — as: model
+- provenance: inferred
+
+## View: ArticlePackage
+
+### Summary
+
+The Package tab of an opened article of type `package`.
+
+### Display
+
+- The articles of the package by name, each with a delete button — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles.package#Record:PackageContents), [satisfies](aim:juicebar.articles.package#Requirements[PACKLIST]), [satisfies](aim:juicebar.articles#Requirements[ARTTABS])
+- "Add article", with the articles found and those already held marked unselectable — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.package#Requirements[PACKSEARCH]), [satisfies](aim:juicebar.articles#Requirements[ARTSERVICE])
+- "Add", off until an article is chosen — [satisfies](aim:juicebar.articles.package#Requirements[PACKADD])
+- The breadcrumb with the package's name — [satisfies](aim:juicebar.articles.package#Requirements[PACKCRUMB]), [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Add — [exposes](aim:juicebar.articles.package#Operation:AddPackageArticle)
+- Delete — [exposes](aim:juicebar.articles.package#Operation:RemovePackageArticle)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/package/article-package.component.ts#ArticlePackageComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- binds: `service:juicecommerce:articles#fetch` — as: handler
+- provenance: inferred
+
+## Operation: AddPackageArticle
+
+### Summary
+
+A staff member adds an article to a package.
+
+### Input
+
+```schema
+packageId: string required ref(juicebar.articles#Article.id)
+article: string required ref(juicebar.articles#Article.id)
+public: boolean
+archived: boolean
+language: string required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The article's id is added to the package's articles; the package keeps its `public` and `archived` flags — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.package#Record:PackageContents), [satisfies](aim:juicebar.articles.package#Requirements[PACKADD]), [satisfies](aim:juicebar.articles.package#Requirements[PACKSAVE])
+- The article is read and listed, the choice cleared and the offer searched again, without a notice — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.package#Requirements[PACKADD])
+- The backend refuses it without the `update` permission — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/package/article-package.component.ts#ArticlePackageComponent.add` — as: component
+- binds: `service:juicecommerce:articles#update` — as: handler
+- provenance: inferred
+
+## Operation: RemovePackageArticle
+
+### Summary
+
+A staff member takes an article out of a package.
+
+### Input
+
+```schema
+packageId: string required ref(juicebar.articles#Article.id)
+article: string required ref(juicebar.articles#Article.id)
+delete: boolean required
+public: boolean
+archived: boolean
+language: string required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The article's id is taken out of the package's articles; the package keeps its `public` and `archived` flags — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.package#Record:PackageContents), [satisfies](aim:juicebar.articles.package#Requirements[PACKREMOVE]), [satisfies](aim:juicebar.articles.package#Requirements[PACKSAVE])
+- The row goes at once and the offer is searched again, without a question or a notice — [satisfies](aim:juicebar.articles.package#Requirements[PACKREMOVE])
+- The backend refuses it without the `update` permission — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/package/article-package.component.ts#ArticlePackageComponent.remove` — as: component
+- binds: `service:juicecommerce:articles#update` — as: handler
+- provenance: inferred

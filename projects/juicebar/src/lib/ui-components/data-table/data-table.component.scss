@@ -682,3 +682,9 @@
     &.delete-btn:hover:not([disabled]) { color: var(--color-error); }
   }
 }
+
+// The row of `activeId` in the table, as the chosen row of the old tables
+.clickable-row.dt-row--active,
+.clickable-row.dt-row--active:hover {
+  background: var(--color-secondary-active-bg);
+}

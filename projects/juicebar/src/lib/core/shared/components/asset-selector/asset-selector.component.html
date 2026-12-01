@@ -1,0 +1,11 @@
+<div class="asset-selector">
+  <input appInput type="text" readonly class="asset-selector-input"
+         [value]="title()"
+         [placeholder]="type() | translate"
+         (click)="openSearch()">
+  <button app-button appearance="icon" type="button" class="asset-selector-search"
+          [attr.aria-label]="'search_assets' | translate"
+          (click)="openSearch()">
+    <app-icon [icon]="'search'" />
+  </button>
+</div>

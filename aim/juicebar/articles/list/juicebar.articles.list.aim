@@ -1,0 +1,152 @@
+---
+aim: juicebar.articles.list
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article listing
+
+## Summary
+
+The articles of the staff member's organisation, page by page, newest first, with their type, prices, quantities and today's availability. Staff filter them by name, by type and, where the project uses them, by the archived, inactive and private switches, by channel and by offer; the filters chosen are remembered in the browser. From here staff open an article, go to the create page, copy an article and delete one.
+
+## Requirements
+
+- **LISTPAGE** — The listing shows the organisation's articles that are not archived, 10 to a page (10, 20, 30 or 50 can be chosen; changing the size starts from the first page), the most recently created first until a column is sorted. The pagination shows up to nine page numbers, with ellipses and no first or last button; changing the page reads that page. Sorting, paging and filtering happen on the backend, except the Events filter. An empty listing says "No data to display". The breadcrumb reads "Articles" and "All articles".
+- **LISTCOLS** — The columns, in this order: Name, the article's name in the admin's language after its language code in brackets (`[EN]`), else the name in its first language after that language's code, else "Missing name translation"; with `CSconfig`, "SAP-ID", the article's `sapId` attribute; unless `removeAvailability`, "Availability", its header hinting "Current available amount for purchase in shop in current Timeslot"; one "Quantity", shown unless `removeQuantity` and, with `removeQuantity`, still shown where the project has neither `filterChannel` nor `amgshop`, its header hinting "Article Quantity" only without `removeQuantity`; with `filterChannel`, "Channel", the country code of the article's channel, nothing where that channel is not configured; with `filterChannel`, "Status", a green tick for an active article and a red stop sign for any other, and "Public", a green tick for a public article, a red stop sign for one whose `public` is false and nothing where it is unset; "Type", the article's type key as stored, `product` where it has none; "Price"; with `amgshop`, "Events"; and "Action" — from [juicebar.articles#Requirements[ARTCONFIG]]
+- **LISTFIGURES** — Quantity shows the quantity of the article's first stock, 0 for an article without stocks and nothing for an article of type `asset`. Price shows, for an article with a price, the gross of its first price: the net times one plus the rate of its VAT key, to two decimals, nothing where the key is no configured rate; with `filterChannel` the currency of the article's channel follows in capitals, none where that channel is not configured. Availability is read for each article once the page shows, for today (from and to today's date at midnight UTC): for a ticket or a package with time slots, the free quantity of the first slot (the lower of its quantity and its quantity in slot), at most the article's available quantity; for any other article, or one without slots, the available quantity; 0 where none is given. For a package the slots are the calendar of what is read. An article without stocks shows no availability — from [juicebar.articles#Requirements[ARTVAT]]
+- **LISTSORT** — Name, SAP-ID, Channel, Status, Public and Type sort the listing by `name`, `attributes.sapId`, `attributes.channel`, `active`, `public` and `type`; Quantity, Availability, Price, Events and Action do not sort. Sorting reads the listing again on the page it is on.
+- **LISTTEXT** — The Name header is a text field with the placeholder "Name". Half a second after the last key it lists, from the first page, the articles whose name in the admin's language contains the text, ignoring case; an emptied field drops that filter, and with `filterChannel` it is sent empty instead. With `CSconfig` the SAP-ID header is a text field with the placeholder "SAP-ID", which on each key lists, from the first page, the articles whose `sapId` attribute contains the text — from [juicebar.articles#Requirements[ARTCONFIG]]
+- **LISTTYPE** — The "Type" filter offers the configuration's types, each by its title followed, in small type and in brackets, by its description; typing searches the types' names. Choosing one lists, from the first page, the articles whose type is that type's name. Clearing it drops the type only and lists from the first page — from [juicebar.articles#Requirements[ARTCONFIG]]
+- **LISTSWITCH** — With `filterArchived`, "Show archived", off at first, lists only the archived articles while on. With `CSconfig`, "Show inactive", off at first, lists only the inactive articles while on and only the active ones while off, and "Show private only", off at first, lists only the articles that are not public while on and only the public ones while off. Switching any of them reads the listing from the first page. With `filterChannel` and without `CSconfig`, the value of "Show inactive" is still sent as the active filter, though no switch is shown — from [juicebar.articles#Requirements[ARTCONFIG]]
+- **LISTCHANNEL** — The channels are the `carlstahl:channel` configurations the staff member may read; where there are such channels, the listing holds only their articles, with or without `filterChannel`. With `filterChannel`, the "Channel" filter offers them by key, several at once, the chosen ones shown by their country code; choosing lists, from the first page, the articles of the chosen channels, and with none chosen the articles of all the staff member's channels. Clearing it drops the channels only and lists from the first page. With `filterChannel`, where the channel configurations cannot be read or the staff member may read no channel, the listing is empty — from [juicebar.articles#Requirements[ARTCHANNEL]]
+- **LISTEVENTS** — With `amgshop`, Events lists for each article the offers that hold it among the first 50 offers, which are read after the articles where the project has no `filterChannel`; each offer by its English name where the admin's language is English and it has one, else its German name, else its name in the first language it has, as a link to the offer's page `/main/offers/details/<id>/offer-details`. Its header is a text field with the placeholder "Events": typing keeps, of the articles on the page, those with an offer whose name in any of its languages contains the text, ignoring case; an emptied field shows the page's articles again. The text filters only the rows of the page shown, also after the listing is read again while it stands in the field; it is never sent to the backend and does not change the page — from [juicebar.articles#Requirements[ARTCONFIG]]
+- **LISTREMEMBER** — Each time the listing is read, the chosen channels, the chosen type and the values of "Show inactive", "Show private only" and "Show archived" are remembered in the browser (`localStorage`, key `filters`). Opening the listing again starts with the channels and type that were chosen and the switches that were on.
+- **LISTWARN** — In the Action column, with `showPublicStatus`, an article whose `privacyReason` attribute holds a reason containing "translation", ignoring case, shows a red warning sign with "Missing name translation" on hover; with `CSconfig`, an article in no category shows a yellow warning sign with "This article belongs to 0 categories" on hover — from [juicebar.articles#Requirements[ARTCONFIG]]
+- **LISTOPEN** — A click on an article opens it on its Details tab, at `/main/article/details/<id>/details-article` — from [juicebar.articles#Requirements[ARTADDR]]
+- **LISTCREATE** — "Create" above the listing opens the create page at `/main/article/article-wizard`. With `disableArticleCreation` neither "Create" nor the copy buttons are shown — from [juicebar.articles#Requirements[ARTCONFIG]]
+- **LISTNOCONF** — Without the `juicecommerce:articles` configuration the listing shows no "Create", no copy buttons, no type to filter by, no switch and no channel, and no Availability column; Quantity shows without its hint, and only without `amgshop` — from [juicebar.articles#Requirements[ARTCONFIG]]
+- **LISTCOPY** — Each row has a copy button, "Copy" on hover, off for staff whose `articles:role` has neither `update` nor `updated`; with `filterChannel` it is shown only where the staff member may create in the article's channel. A click creates an article from the row's: its name in the admin's language followed by "(1)", a slug made from that name, its type, its attributes without the availability the listing worked out, its first price, and its first stock's strategy and quantity, with the stock's asset as `ticket`, `voucher` or `coupon` for a `ticketstock`, `voucherstock` or `couponstock` stock; an article without stocks is copied without a stock. Once it is created, the new article is changed to that name, slug and attributes, the row's categories, schedule, media and archived state, its short description and description in the admin's language where it has them, and not public. The listing is then read again; nothing is shown, whether the copy worked or not.
+- **LISTDELETE** — Each row has a delete button for staff with `articles:role#delete`. It asks "Are you sure you want to delete" with the article's name in the admin's language and "?", with "Cancel" and "Ok"; the ×, a click outside and the Escape key also cancel. Confirmed, the article is deleted, "Article deleted" shows and the listing is read again; a refusal shows "Article delete failed" — from [juicebar.articles#Requirements[ARTROLE]]
+
+## Tests
+
+- 25 articles show 10 on the first page, the most recently created first.
+- With `filterArchived`, switching "Show archived" on lists only the archived articles, from the first page.
+- Typing "rope" in the Name header lists, from the first page, the articles with "rope" in their name in the admin's language.
+- An article whose first price has a net of 10 and the VAT key of a 19 % rate shows a price of 11.9.
+- With `disableArticleCreation` there is no "Create" and no copy button.
+- Copying the article "Ticket" creates the article "Ticket(1)", which is not public, and reads the listing again.
+- Answering the delete question with "Ok" deletes the article and shows "Article deleted"; a staff member without `articles:role#delete` sees no delete button.
+- Choosing a type, leaving the listing and opening it again starts with that type chosen.
+- Without `filterChannel`, `amgshop` and `removeQuantity` one Quantity column shows, its header hinting "Article Quantity".
+- Choosing a type on the third page lists from the first page; clearing the type keeps the chosen channels.
+- Quantity does not sort; Status sorts by `active`.
+- With `amgshop`, typing an offer's name in the Events header keeps the page's articles in that offer; changing the page then sends no `events` filter, and an offer named only in French is found by its French name.
+- An article without stocks shows no availability and a quantity of 0, and copying it sends no stock.
+- Without `amgshop` there is no Events column; with `filterChannel`, a staff member who may read no channel sees an empty listing.
+- A click on an article opens `/main/article/details/<id>/details-article`.
+
+## View: ArticleList
+
+### Summary
+
+The listing of articles.
+
+### Display
+
+- The organisation's articles that are not archived, 10 to a page, the most recently created first, under the breadcrumb "Articles" and "All articles" — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.list#Requirements[LISTPAGE]), [satisfies](aim:juicebar.articles#Requirements[ARTROLE])
+- The columns the configuration switches, Quantity once, each article's name in the admin's language, its quantities, its gross price and today's availability — [reads](aim:juicebar.articles#Record:ArticleStock), [reads](aim:juicebar.articles#Record:ArticlePrice), [reads](aim:juicebar.articles#Record:VatRate), [reads](aim:juicebar.articles#Record:ArticlesConfiguration), [satisfies](aim:juicebar.articles.list#Requirements[LISTCOLS]), [satisfies](aim:juicebar.articles.list#Requirements[LISTFIGURES]), [satisfies](aim:juicebar.articles#Requirements[ARTVAT]), [satisfies](aim:juicebar#Requirements[LANG])
+- The sorting columns and the Name and SAP-ID header filters — [satisfies](aim:juicebar.articles.list#Requirements[LISTSORT]), [satisfies](aim:juicebar.articles.list#Requirements[LISTTEXT])
+- "Type", and the switches "Show archived", "Show inactive" and "Show private only" where the configuration has them — [reads](aim:juicebar.articles#Record:ArticleType), [satisfies](aim:juicebar.articles.list#Requirements[LISTTYPE]), [satisfies](aim:juicebar.articles.list#Requirements[LISTSWITCH]), [satisfies](aim:juicebar.articles#Requirements[ARTCONFIG]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- With `filterChannel`, "Channel", the Channel, Status and Public columns and the channel's currency, within the staff member's channel access — [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [satisfies](aim:juicebar.articles.list#Requirements[LISTCHANNEL]), [satisfies](aim:juicebar.articles#Requirements[ARTCHANNEL])
+- With `amgshop`, the Events column and its filter on the page's rows — [invokes](aim:juicebar.articles#Capability:Offers), [satisfies](aim:juicebar.articles.list#Requirements[LISTEVENTS])
+- The filters remembered in the browser — [satisfies](aim:juicebar.articles.list#Requirements[LISTREMEMBER])
+- The missing-translation and no-category warnings — [satisfies](aim:juicebar.articles.list#Requirements[LISTWARN])
+- A click on an article opens it on its Details tab — [satisfies](aim:juicebar.articles.list#Requirements[LISTOPEN]), [satisfies](aim:juicebar.articles#Requirements[ARTADDR])
+- "Create" and the copy buttons unless `disableArticleCreation`, none of them without the configuration — [satisfies](aim:juicebar.articles.list#Requirements[LISTCREATE]), [satisfies](aim:juicebar.articles.list#Requirements[LISTNOCONF])
+- The copy button, off without `update`, and the delete button for `articles:role#delete` — [satisfies](aim:juicebar.articles.list#Requirements[LISTCOPY]), [satisfies](aim:juicebar.articles.list#Requirements[LISTDELETE])
+- The page's labels from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Create — [navigates](aim:juicebar.articles.create#View:ArticleCreatePage)
+- Open an article — [navigates](aim:juicebar.articles.details#View:ArticlePage)
+- Copy — [exposes](aim:juicebar.articles.list#Operation:CopyArticle)
+- Delete — [exposes](aim:juicebar.articles.list#Operation:DeleteArticle)
+
+### Layout
+
+- "Create" stands above the filters; the filters stand in one row above the table, the pagination and the page size under it. Copy, the warnings and delete are icons in each row's Action column.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/listing/articles-listing.component.ts#ArticlesListingComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.service.ts#ArticlesService` — as: component
+- binds: `service:juicecommerce:articles#fetch` — as: handler
+- binds: `service:juicecommerce:articles#getArticleAvailability` — as: handler
+- binds: `service:juicecommerce:offers#fetchOffers` — as: handler
+- binds: `configuration:juicecommerce:articles` — as: handler
+- binds: `configuration:amgshop` — as: handler
+- binds: `configuration:pricing:vat` — as: handler
+- binds: `configuration:carlstahl:channel` — as: handler
+- provenance: inferred
+
+## Operation: CopyArticle
+
+### Summary
+
+A staff member copies an article from the listing.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+language: string required
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- A new article is created with the row's name in the admin's language followed by "(1)", its slug, type, attributes, first price and first stock, and then changed to the row's categories, schedule, media, archived state and descriptions in the admin's language, not public — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.list#Requirements[LISTCOPY])
+- The listing is read again and no notice shows — [satisfies](aim:juicebar.articles.list#Requirements[LISTCOPY])
+- The backend refuses the copy without the `create` permission and the change without `update` — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/listing/articles-listing.component.ts#ArticlesListingComponent.copy` — as: component
+- binds: `service:juicecommerce:articles#createArticle` — as: handler
+- binds: `service:juicecommerce:articles#update` — as: handler
+- provenance: inferred
+
+## Operation: DeleteArticle
+
+### Summary
+
+A staff member deletes an article from the listing, after a question.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- Confirmed, the article is deleted, "Article deleted" shows and the listing is read again; a refusal shows "Article delete failed"; cancelled, nothing is deleted — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.list#Requirements[LISTDELETE])
+- The backend refuses it without the `delete` permission — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/listing/articles-listing.component.ts#ArticlesListingComponent.delete` — as: component
+- binds: `service:juicecommerce:articles#delete` — as: handler
+- provenance: inferred

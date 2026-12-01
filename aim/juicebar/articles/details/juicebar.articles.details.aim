@@ -1,0 +1,196 @@
+---
+aim: juicebar.articles.details
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article details
+
+## Summary
+
+An opened article and its Details tab. The article's page reads the article and shows its tabs. The Details tab edits the article's name, short description, delivery, categories and switches in one language, the editing language, and shows its type, channel, asset and, for Carl Stahl, its address on the web platform. Where the project checks Stripe, an article with a price cannot be made public while the organisation's Stripe account is not finished. Saving stores the changes and loads the page again.
+
+## Requirements
+
+- **DETOPEN** — Opening an article reads the `juicecommerce:articles` configuration's `CSconfig` and the article with the id in the address. The tabs are labelled "Details", "Prices", "Attributes", "Description", "SEO", "Documents", "Media", "Stocks", "Availability", "Schedule", "Package", "Hardticket" (written as it stands), "Delivery time", "Characteristics" and "Redirects", and shown as ARTTABS says: "SEO" shows, off, to staff without `seo:role#read`, and "Availability" is hidden from staff without `articles:role#availability`. Where the article cannot be read, the tabs show without Schedule and Package. Each tab reads the article again for itself — from [juicebar.articles#Requirements[ARTTABS]]
+- **DETLOAD** — The Details tab reads the `juicecommerce:articles` configuration (`filterChannel`, `CSconfig`, `checkStripe`) and the article, then the article's own categories one by one (one that cannot be read is left out), the categories to offer and, where the article's first stock has an asset (`attributes.asset`), that asset from the ledger. An article without stocks, or whose first stock has no asset, shows the form without "Asset name".
+- **DETLANG** — The tab edits one language, the editing language: the language kept in the browser as `selectedLang`, else the admin's language, where the article's channel allows it, else the first language the channel allows. A channel's languages are the `allowedLocale` of its entry in the `channel:mapping` configuration's `allowedChannelLocales`; an article without a channel, or a channel without languages, allows only the kept language. The tab keeps the editing language as `selectedLang`. With `CSconfig`, "Selected language", with the hint "Change editing language" on hover, offers the channel's languages, each by its name in the dictionary (`de_DE` "German"); choosing one keeps it as `selectedLang` and loads the page again, without asking about changes not saved — from [juicebar#Requirements[CONFIG]]
+- **DETFORM** — The tab shows, in this order: "Name", marked "*", required, holding the article's name in the editing language, not editable with `CSconfig`; "Type", marked "*", the article's type as stored (`product` where it has none), not editable; "Channel", where the article has a channel (`attributes.channel`), the channel's key, not editable; "Asset name", where the asset has a title, the title in the editing language, not editable; "Short description", the short description in the editing language, at most 300 characters; "Delivery", for an article of type `product`, a number, the article's `attributes.delivery`; "Categories"; "From", a date (`yyyy-mm-dd`) with a calendar button, and "From time", hours and minutes; "End date", no earlier than From, and "To time"; the dates and times those of `attributes.startDate` and `attributes.endDate`. Then the switches, "URL" and "Save".
+- **DETCATS** — Where the article's list of categories is empty, "Categories" shows "This article belongs to 0 categories" and nothing to choose. Otherwise it is a choice of several, with the placeholder "Categories", each category named in the admin's language. It offers the first 20 categories sorted by their name in the editing language, with `filterChannel` only those whose `attributes.channel` is the article's channel, and before them the article's own categories that are not among the 20. Typing searches the names in the editing language, 600 ms after typing pauses; an empty text drops the search. Choosing a category clears the search and reads the 20 again. With `filterChannel` the choice shows the article's categories and can't be changed.
+- **DETSWITCH** — Without `filterChannel` the tab shows "Archived", a switch for the article's `archived`; with it, "Active", a switch showing the article's `active`, not editable. Without `CSconfig` it shows "Public", a switch for the article's `public`, once the Stripe check of DETSTRIPE is done.
+- **DETCS** — With `CSconfig` the tab also shows "Configurable", a switch for `attributes.configurable`, and "Mother material", `attributes.mothermaterial`, not editable, at most 300 characters, the pair shown once. It shows "Show price", a switch for `attributes.showPrice`, and "Public", a switch for the article's `public`, off while the article is not active. Where such an article is not public and has reasons in `attributes.privacyReason`, "Nonpublic reason:" shows them joined by ", ", each of the channel's language codes in them replaced by the language's name and "Missing translation for" by "Missing name translation" — from [juicebar#Requirements[CONFIG]]
+- **DETURL** — Where the article has a channel, "URL" (written as it stands) shows the article's address on Carl Stahl's web platform, read with `filterChannel` only: the `cs-web-platform` configuration's `url`, the channel's country code in lower case, the short code of the editing language from `channel:mapping`'s `allowedLanguageLocale` in lower case, "shop/" followed by the platform's `prefix.article` for the editing language, the article's id and its slug in the editing language, joined by "/". A click opens the address in a new window. An article without a slug in the editing language shows "Missing name translation - " and the language's name instead. Without `filterChannel`, or without the `cs-web-platform` configuration, the link is empty — from [juicebar#Requirements[CONFIG]]
+- **DETSTRIPE** — With `checkStripe`, the tab reads the staff member's organisation and, where it has a Stripe account (`attributes.account_id`), asks Stripe whether the account's details are submitted. Each time "Public" is switched on, an article whose first price's net is not 0, or a voucher, is checked, an article without prices counting as a net of 0: where the organisation has no Stripe account or its details are not submitted, an article whose first price's net is not 0, and a voucher whose asset has a minimum or a maximum price, is switched back to not public, with the error "@article_not_shown" titled "@attention". Switching "Public" off checks nothing. Without `checkStripe` nothing is checked — from [juicebar#Requirements[CONFIG]]
+- **DETSAVE** — "Save" is off without `articles:role#update`, with `filterChannel` where the staff member's channel access does not allow `update` in the article's channel, and while "Name" is editable and empty. Save changes the article in the editing language: its name; its slug, the name in lower case with ä, ö, ü and ß written ae, oe, ue and ss, spaces as "-", every character other than a–z, digits, "_" and "-" left out, and no "-" twice or at either end (empty without a name); Archived; Public, the "Public" switch shown, with `CSconfig` the one of DETCS; without `filterChannel` the categories, while with it the article's categories stay as they are; Show price; with `filterChannel` Configurable and Mother material, else Delivery; From with From time as `attributes.startDate` and End date with To time as `attributes.endDate`, in local time, a date without a time at 00:00 of that day and an empty date saved as empty; and the short description, an emptied one saved as empty. Once saved, "Article updated" shows, titled "Success"; with `checkStripe`, where the organisation, read again, has no Stripe account and the article's first price has a net other than 0, the warning "@article_not_shown", titled "@attention", shows too; then the page loads again. When the backend refuses it, its error shows through the dictionary, titled "Error", and the tab stays as it is.
+- **DETCRUMB** — The breadcrumb shows "Articles", linking to `/main/article`, and the article's name in the admin's language followed by " - Details".
+- **DETUNSAVED** — Leaving the tab after a field was changed by hand asks "Are you sure you want to continue without saving changes?", without a title, with Cancel and Ok; a click outside does not close it. Ok leaves the tab; Cancel and the × stay. A project that switched the question off is not asked — from [juicebar.articles#Requirements[ARTUNSAVED]]
+
+## Tests
+
+- Opening `/main/article/details/<id>` of an article of type `schedule` shows the Schedule tab and no Package tab.
+- Without `seo:role#read` and with `CSconfig`, the SEO tab shows and is off.
+- With `CSconfig`, an article whose channel allows `de_DE` and `en_GB`, with `selectedLang` `en_GB`, opens in English; choosing "German" loads the page again with `selectedLang` `de_DE`.
+- An article whose list of categories is empty shows "This article belongs to 0 categories".
+- With `filterChannel`, "Categories" shows the article's categories and can't be changed.
+- Without `articles:role#update` "Save" is off.
+- Choosing "From" 2026-12-01 with "From time" 10:30 and saving stores `attributes.startDate` as 1 December 2026, 10:30 local time.
+- Emptying "Short description" and saving stores an empty short description in the editing language.
+- With `filterChannel`, saving leaves the article's categories as they are.
+- With `CSconfig`, switching the shown "Public" off and saving stores the article as not public.
+- An article without stocks shows the form without "Asset name".
+- With `checkStripe` and an organisation without `account_id`, switching "Public" on for an article whose first price has a net of 10 switches it back and shows "@article_not_shown"; switching it off shows nothing; for an article without prices it stays on.
+- With `filterChannel`, an article in a channel without a slug in `de_DE`, edited in `de_DE`, shows "Missing name translation - German" under "URL".
+- Changing "Short description" and opening the Prices tab asks "Are you sure you want to continue without saving changes?"; Cancel stays on Details.
+- Saving shows "Article updated" and loads the page again.
+
+## Dependencies
+
+### Requires
+
+- StripeCheck as Stripe
+
+## Record: ChannelMapping
+
+### Summary
+
+The `channel:mapping` configuration: the languages of each channel and the short codes of the languages.
+
+### Schema
+
+```schema
+key: string required unique
+allowedChannelLocales: map(string)
+allowedLanguageLocale: map(string)
+channelLocale: map(string)
+```
+
+### Constraints
+
+- `allowedChannelLocales` holds, per channel key, an `allowedLocale` list of language codes such as `de_DE`.
+- `allowedLanguageLocale` maps a short language code, such as `DE`, to a language code, such as `de_DE`.
+
+### Bindings
+
+- binds: `configuration:channel:mapping` — as: model
+- provenance: inferred
+
+## View: ArticlePage
+
+### Summary
+
+An opened article: its tabs and the open tab.
+
+### Display
+
+- The article read by the id in the address, and the `CSconfig` option — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles#Record:ArticlesConfiguration), [satisfies](aim:juicebar.articles.details#Requirements[DETOPEN])
+- The tabs, shown as the configuration, the article's type and the staff member's permissions decide; "SEO" off without `seo:role#read`, "Availability" hidden without `articles:role#availability` — [satisfies](aim:juicebar.articles.details#Requirements[DETOPEN]), [satisfies](aim:juicebar.articles#Requirements[ARTTABS]), [satisfies](aim:juicebar.articles#Requirements[ARTROLE])
+
+### Actions
+
+- Details — [navigates](aim:juicebar.articles.details#View:DetailsTab)
+
+### Layout
+
+- The tabs in a row, the open tab under them.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/article-details.component.ts#ArticleDetailsComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- binds: `service:juicebox:configuration:service#getByKey` — as: handler
+- provenance: inferred
+
+## View: DetailsTab
+
+### Summary
+
+The Details tab of an opened article.
+
+### Display
+
+- The configuration's options, the article, its categories, the categories to offer and the asset of its first stock; the form without "Asset name" for an article without stocks — [reads](aim:juicebar.articles#Record:ArticlesConfiguration), [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.categories#Record:Category), [reads](aim:juicebar.commerce#Record:LedgerAsset), [satisfies](aim:juicebar.articles.details#Requirements[DETLOAD]), [satisfies](aim:juicebar.articles#Requirements[ARTCONFIG])
+- The editing language, and with `CSconfig` "Selected language" with the channel's languages — [reads](aim:juicebar.articles.details#Record:ChannelMapping), [satisfies](aim:juicebar.articles.details#Requirements[DETLANG]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- Name, Type, Channel, Asset name, Short description, Delivery, Categories, From, From time, End date and To time — [satisfies](aim:juicebar.articles.details#Requirements[DETFORM])
+- "Categories": "This article belongs to 0 categories" for an empty list, else the choice of several with the first 20 categories, the article's own first, and the search by name — [reads](aim:juicebar.categories#Record:Category), [satisfies](aim:juicebar.articles.details#Requirements[DETCATS])
+- "Archived" without `filterChannel`, "Active" with it, "Public" without `CSconfig` — [satisfies](aim:juicebar.articles.details#Requirements[DETSWITCH])
+- With `CSconfig`: Configurable and Mother material once, Show price, Public and "Nonpublic reason:" — [satisfies](aim:juicebar.articles.details#Requirements[DETCS])
+- "URL": the article's address on Carl Stahl's web platform, or "Missing name translation - " and the language's name — [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [reads](aim:juicebar.articles.details#Record:ChannelMapping), [satisfies](aim:juicebar.articles.details#Requirements[DETURL])
+- With `checkStripe`, the organisation's Stripe account and whether its details are submitted, and the check each time "Public" is switched on — [reads](aim:juicebar.core#Record:Organisation), [invokes](aim:juicebar.articles.details#Capability:StripeCheck), [satisfies](aim:juicebar.articles.details#Requirements[DETSTRIPE])
+- "Save", off without `articles:role#update`, without channel access to `update` in the article's channel (with `filterChannel`) and while an editable name is empty — [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [satisfies](aim:juicebar.articles.details#Requirements[DETSAVE]), [satisfies](aim:juicebar.articles#Requirements[ARTCHANNEL]), [satisfies](aim:juicebar.articles#Requirements[ARTROLE])
+- The breadcrumb "Articles" and the article's name followed by " - Details" — [satisfies](aim:juicebar.articles.details#Requirements[DETCRUMB])
+- The question before leaving with changes not saved — [satisfies](aim:juicebar.articles.details#Requirements[DETUNSAVED]), [satisfies](aim:juicebar.articles#Requirements[ARTUNSAVED])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.articles.details#Operation:UpdateArticleDetails)
+- Selected language — [navigates](aim:juicebar.articles.details#View:DetailsTab)
+
+### Layout
+
+- With `CSconfig`, "Selected language" stands at the top right. The fields follow one under another; From with From time and End date with To time stand side by side; the switches stand in rows; "Save" at the foot, on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/details-tab/article-details-tab.component.ts#ArticleDetailsTabComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/guards/unsaved-changes.guard.ts#unsavedChangesGuard` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- binds: `service:juicecommerce:categories#fetch` — as: handler
+- binds: `service:juicecommerce:categories#fetchById` — as: handler
+- binds: `service:juicechain:assets#get` — as: handler
+- binds: `service:entities#fetchEntityById` — as: handler
+- binds: `service:juicebox:configuration:service#getByKey` — as: handler
+- provenance: inferred
+
+## Operation: UpdateArticleDetails
+
+### Summary
+
+A staff member saves the Details tab of an article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+language: string required
+name: string
+slug: string
+archived: boolean
+public: boolean
+categories: list(ref(juicebar.categories#Category.id))
+shortDescription: string
+attributes: map(string)
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The name, the slug and the short description sent are stored in the language sent, without leading or trailing spaces; the attributes sent replace those of the same name and the others stay; the categories, where sent, replace the article's, an empty list leaving it without categories; the dates sent are stored as dates; Archived and Public are stored; the article's `updated` date is set — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.details#Requirements[DETSAVE])
+- "Article updated" shows, titled "Success"; with `checkStripe` the warning "@article_not_shown" where the organisation has no Stripe account and the first price has a net; then the page loads again. A refusal shows the backend's error, titled "Error" — [reads](aim:juicebar.core#Record:Organisation), [satisfies](aim:juicebar.articles.details#Requirements[DETSAVE])
+- The backend refuses it without the `update` permission of `articles:role` — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/details-tab/article-details-tab.component.ts#ArticleDetailsTabComponent.save` — as: component
+- binds: `service:juicecommerce:articles#update` — as: handler
+- binds: `service:entities#fetchEntityById` — as: handler
+- provenance: inferred
+
+## Capability: StripeCheck
+
+### Summary
+
+Stripe's answer, through the backend's Stripe service, whether an organisation's connected account has its details submitted.
+
+### Operations
+
+- `CheckDetailsSubmitted(organisationId) -> detailsSubmitted`
+
+### Bindings
+
+- binds: `service:stripe#checkAccountDetailsSubmitted` — as: CheckDetailsSubmitted
+- provenance: inferred

@@ -1,0 +1,115 @@
+---
+aim: juicebar.articles.description
+kind: intent
+parent: juicebar.articles
+approved_by: Mario
+approved_at: 2026-11-30
+---
+
+# Article description
+
+## Summary
+
+The Description tab of an opened article: the article's description in one language, written in a rich text editor, and saving it. For Carl Stahl the language can be chosen among the channel's languages, and the shop's description templates are shown under the editor to be copied from.
+
+## Requirements
+
+- **DESCLANG** — The tab reads the `juicecommerce:articles` configuration's `CSconfig` and the article again, and shows nothing until the article is read. The editing language is the language kept in the browser as `selectedLang` where the article's channel allows it, the channel's languages being those of the `channel:mapping` configuration, else the admin's language; an article without a channel is edited in the admin's language. The tab keeps the editing language as `selectedLang`. With `CSconfig`, "Selected language", with the hint "Change service editing language" on hover, offers the channel's languages, each by its name in the dictionary (`de_DE` "German"); choosing one keeps it as `selectedLang` and loads the page again, without asking about changes not saved — from [juicebar#Requirements[CONFIG]]
+- **DESCEDIT** — A rich text editor holds the article's description in the editing language; an article without a description starts with an empty one in the admin's language. The editor has its toolbar on top, spell checking on, the placeholder "Enter text here...", the fonts Arial, Times New Roman, Calibri and Comic Sans MS and the styles `quote`, `redText` and `titleText` (a heading); what is written is kept as HTML. The editor shows and keeps it without what could run code (scripts, event attributes, `javascript:` links); styles, classes and tables stay.
+- **DESCTEMPLATE** — With `CSconfig`, under the editor, Carl Stahl's description templates for the admin's language, by its two-letter code such as `de`, are offered under the label "@select_template", sorted by key. A template whose key contains "services", in any case, is named "Form Detailed - " followed by the key's part after its last "_" in capitals; one whose key contains "general", "Form Simple - " and that part; any other, its key. The first is chosen, and the chosen template's text shows in a read-only text box under the choice, to be copied; nothing is put into the description. Without templates nothing shows; when they cannot be read, the error "Error fetching form templates, " followed by the backend's error shows — from [juicebar#Requirements[CONFIG]]
+- **DESCSAVE** — With `CSconfig`, "Save" is off where the staff member has channel access set that does not allow `update` in the article's channel, for an article without a channel wherever channel access is set, and while there is no editing language; without `CSconfig` it is always on. The tab checks no permission of `articles:role`. Save changes the article in the editing language: its description, the editor's text, sent only where the editing language has one, with the article's `public` and `archived` as loaded. Each click on "Save" sends the save once. Once saved, "@description_updated" shows, with "Success", "Description saved" shows above the editor and the page loads again; when the backend refuses it, its error shows through the dictionary, with "Error".
+- **DESCUNSAVED** — Leaving the tab while the editor's text differs from the article's description in the editing language asks "Are you sure you want to Continue without saving changes ?", without a title, with Cancel and Ok. Ok leaves the tab; Cancel, the × and a click outside stay. A project that switched the question off is not asked — from [juicebar.articles#Requirements[ARTUNSAVED]]
+- **DESCCRUMB** — The breadcrumb shows "Articles", linking to `/main/article`, and the article's name in the admin's language followed by " - Description".
+
+## Tests
+
+- Without `CSconfig` there is no "Selected language" and the editor holds the description in the admin's language.
+- With `CSconfig`, `selectedLang` `de_DE` and a channel that allows `de_DE`, the editor holds the German description.
+- With `CSconfig`, a template whose key is `formServices_de` is offered as "Form Detailed - DE" and its text shows in the box under the choice.
+- One click on "Save" sends the description in the editing language once, with `public` and `archived` as loaded, shows "Description saved" and loads the page again.
+- Typing in the editor and opening the Prices tab asks "Are you sure you want to Continue without saving changes ?"; Cancel stays on Description.
+- With `CSconfig`, a staff member whose channel access allows only `read` in the article's channel has "Save" off.
+
+## View: DescriptionTab
+
+### Summary
+
+The Description tab of an opened article.
+
+### Display
+
+- The article, the `CSconfig` option and the editing language, with "Selected language" and the channel's languages with `CSconfig` — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles#Record:ArticlesConfiguration), [reads](aim:juicebar.articles.details#Record:ChannelMapping), [satisfies](aim:juicebar.articles.description#Requirements[DESCLANG]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- The rich text editor with the description in the editing language — [satisfies](aim:juicebar.articles.description#Requirements[DESCEDIT])
+- "Save", off with `CSconfig` without channel access to `update` in the article's channel or without an editing language — [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [satisfies](aim:juicebar.articles.description#Requirements[DESCSAVE]), [satisfies](aim:juicebar.articles#Requirements[ARTCHANNEL])
+- The question before leaving with a text not saved — [satisfies](aim:juicebar.articles.description#Requirements[DESCUNSAVED]), [satisfies](aim:juicebar.articles#Requirements[ARTUNSAVED])
+- The breadcrumb "Articles" and the article's name followed by " - Description" — [satisfies](aim:juicebar.articles.description#Requirements[DESCCRUMB])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.articles.description#Operation:UpdateDescription)
+- Selected language — [navigates](aim:juicebar.articles.description#View:DescriptionTab)
+
+### Layout
+
+- With `CSconfig`, "Selected language" stands at the top right. The editor fills the tab's width; with `CSconfig` the templates stand under it; "Save" at the foot, on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/description/article-description.component.ts#ArticleDescriptionComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/rich-text-editor/rich-text-editor.component.ts#RichTextEditorComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/guards/unsaved-changes.guard.ts#unsavedChangesGuard` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- binds: `service:juicebox:configuration:service#getByKey` — as: handler
+- provenance: inferred
+
+## View: DescriptionTemplates
+
+### Summary
+
+Carl Stahl's description templates under the editor, to be copied from.
+
+### Display
+
+- The templates for the admin's language, sorted by key and named as DESCTEMPLATE says, the first chosen, and the chosen one's text in a read-only box — [invokes](aim:juicebar.articles#Capability:CarlStahlShop), [satisfies](aim:juicebar.articles.description#Requirements[DESCTEMPLATE])
+
+### Layout
+
+- The label, the choice and under it the text box, about 20 lines high, in two thirds of the tab's width.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/shared/components/form-template-select/form-template-select.component.ts#FormTemplateSelectComponent` — as: component
+- binds: `service:carlstahl:shop:templates#fetchTemplates` — as: handler
+- provenance: inferred
+
+## Operation: UpdateDescription
+
+### Summary
+
+A staff member saves an article's description in one language.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+language: string required
+description: string
+public: boolean
+archived: boolean
+```
+
+### Authz
+
+- `juicebar.articles#Persona:ArticleEditor`
+
+### Ensures
+
+- The description sent is stored in the language sent, without leading or trailing spaces, the other languages' descriptions staying; Public and Archived are stored as sent; the article's `updated` date is set — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.articles.description#Requirements[DESCSAVE])
+- "@description_updated" and "Description saved" show and the page loads again; a refusal shows the backend's error — [satisfies](aim:juicebar.articles.description#Requirements[DESCSAVE])
+- The backend refuses it without the `update` permission of `articles:role` — [satisfies](aim:juicebar.articles#Requirements[ARTROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/description/article-description.component.ts#ArticleDescriptionComponent.save` — as: component
+- binds: `service:juicecommerce:articles#update` — as: handler
+- provenance: inferred

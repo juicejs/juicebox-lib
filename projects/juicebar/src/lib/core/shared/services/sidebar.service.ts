@@ -132,10 +132,14 @@ export class SidebarService implements OnDestroy {
         return sidebar.visible;
     }
 
-    // A label the main dictionary doesn't know is shown as registered, not as '@label'
+    // The item's id in the main dictionary, else its label there (as the old sidebar also translated it), else the
+    // label as registered, not '@label'
     private translateLabel(i18n: { transform(value: string): string }, key: string, label: string): string {
-        const translated = i18n.transform(key);
-        return typeof translated === 'string' && !translated.startsWith('@') ? translated : label;
+        for (const candidate of [key, label]) {
+            const translated = i18n.transform(candidate);
+            if (typeof translated === 'string' && !translated.startsWith('@')) return translated;
+        }
+        return label;
     }
 
     /** Resolves to null when the user's sidebar couldn't be loaded */

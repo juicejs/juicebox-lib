@@ -70,6 +70,7 @@ A module left out has no routes, no sidebar entry and no code in the bundle.
 | `provideCommerce()` | The shop's orders: the list with workflow, state, payment and header filters, creating an order for a customer, and an order's details and state, attributes, items (vouchers, calendar tickets, seats, personalisation), customer and state log; adds Purchases to an opened customer (`commerce`) | `/main/commerce` | `commerces:role` |
 | `provideAssets()` | The old Assets entry: a page with nothing but the breadcrumb, as it has been since 2022 (`assets`) | `/main/assets` | `assets:role` |
 | `provideDashboard()` | The widgets the project's modules add with `DashboardService.addWidget`; the `juicebox:dashboard:widget` configuration adds a registered component (`JuiceboxService.register`) and a refresh interval (`dashboard`) | `/main/dashboard` | `dashboards:role` |
+| `provideArticles()` | The shop's articles: the listing with its filters, copy and delete, creating an article, and an article's Details, Prices, Attributes, Description, Media, Stocks, Availability, Schedule, Package, Hardticket and asset page; with the `juicecommerce:articles` option `CSconfig`, Carl Stahl's SEO, Documents, Delivery time, Characteristics and Redirects. The project's modules use `ArticlesService` (`article`) | `/main/article` | `articles:role` |
 
 Each takes `{ options, componentOverrides, providers }`, all optional: `options` below, `componentOverrides` under
 Overrides, and `providers` for services the override components need. The editor shows each option's description too.
