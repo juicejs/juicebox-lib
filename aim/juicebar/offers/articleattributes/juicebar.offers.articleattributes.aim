@@ -1,0 +1,117 @@
+---
+aim: juicebar.offers.articleattributes
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer article attributes
+
+## Summary
+
+The Attribute tab of the "Edit article" dialog: the attribute fields the project configures for articles, as switches and inputs holding the article's values. Which fields show depends on how the article's asset is sold. With the `checkZoho` option, a configured `zoho_sync` field shows whether Zoho knows the article. The dialog's Save stores the fields through the offers service.
+
+## Requirements
+
+- **AATTRLOAD** — The tab reads the asset of the article's first stock (`attributes.asset`) from the ledger for the key of its strategy, empty where it has none, and the configurations of the schema `juicecommerce:article:attribute`. It leaves the breadcrumb as the offer's page set it (the old tab set it to "Articles" and the article's name, leading to `/main/article`; left out on the owner's ruling of 2026-12-03). An article without stocks, or whose first stock has no asset, is shown as one whose asset has no strategy.
+- **AATTRSHOWN** — The field `article:appointment` is left out, also from what is saved, unless the article's asset is sold by `tickets:calendar`. Every other field is shown, in the order of the configurations.
+- **AATTRFIELDS** — Each field is labelled by its `name` through the offers dictionary, followed by ":": the dictionary's text where it has the name as a key, else "@" and the name; a name kept per language shows the admin's language. A field of datatype `checkbox` is a switch; any other is an input of that HTML type, such as `text`, `number` or `date`, and a text input without a datatype. A field holds the article's attribute under its `property`, for a field with `internationalization` the text in the admin's language, and is empty where the article has none.
+- **AATTRSWITCH** — Switching `appointment` on also switches `personalisation` on. Switching `personalisation` off while `appointment` is on switches `appointment` off.
+- **AATTRZOHO** — With the `juicecommerce:articles` configuration's `checkZoho` option, the tab asks Zoho for the article as a CRM product (by the article's id); the field whose `property` is `zoho_sync`, where the project configures one, then shows whether Zoho knows the article, cannot be changed and is not sent. Without `checkZoho` Zoho is not asked and such a field is like any other. No `zoho_sync` is sent that is not a configured field — from [juicebar#Requirements[CONFIG]]
+- **AATTRSAVE** — The dialog's "Save" on this tab sends through the offers service (`updateArticleAttributes`) the value of every field shown but a `zoho_sync` checked with Zoho, nothing stopping an empty one; a field with `internationalization` is sent with all its languages, its text in the admin's language replaced. The backend sets each attribute sent and keeps the article's others; an article without attributes gets those sent. Once saved, "Article attributes updated" shows, titled "Success"; when the backend refuses it, its error shows through the articles dictionary, titled "Error". The values sent are merged into the dialog's article's attributes, its other attributes, the dates among them, staying for the other tabs.
+
+## Tests
+
+- An article whose asset is sold by `tickets:seating` shows no `article:appointment` field; one sold by `tickets:calendar` shows it.
+- A field named "SAP ID", which the offers dictionary lacks, is labelled "@SAP ID:".
+- A field of datatype `checkbox` is a switch holding the article's value.
+- Switching `appointment` on also switches `personalisation` on.
+- Without a configured `zoho_sync` field, saving sends no `zoho_sync`, with or without `checkZoho`.
+- With `checkZoho` and a configured `zoho_sync` switch, an article Zoho knows shows it on, it cannot be changed, and saving does not send it.
+- A field with `internationalization` holding `{"de_DE": "Rot", "en_GB": "Red"}` shows "Red" to an admin working in `en_GB`; edited to "Blue" it is saved as `{"de_DE": "Rot", "en_GB": "Blue"}`.
+- An article without stocks shows its fields, without `article:appointment`.
+- Saving keeps the article's attributes that are no field, and shows "Article attributes updated".
+- After saving, opening "Details" shows the article's start and end dates as before.
+
+## Dependencies
+
+### Requires
+
+- ZohoCrm as Zoho
+
+## View: OfferArticleAttributesTab
+
+### Summary
+
+The Attribute tab of "Edit article".
+
+### Display
+
+- The strategy of the first stock's asset, the configured fields, the breadcrumb left as the offer's page set it — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles.assets#Record:LedgerAsset), [reads](aim:juicebar.articles.attributes#Record:ArticleAttributeField), [satisfies](aim:juicebar.offers.articleattributes#Requirements[AATTRLOAD])
+- The fields shown by how the article's asset is sold — [satisfies](aim:juicebar.offers.articleattributes#Requirements[AATTRSHOWN])
+- Each field's label, switch or input with the article's value — [satisfies](aim:juicebar.offers.articleattributes#Requirements[AATTRFIELDS]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- `appointment` and `personalisation` switched together — [satisfies](aim:juicebar.offers.articleattributes#Requirements[AATTRSWITCH])
+- A configured `zoho_sync` field showing Zoho's answer, with `checkZoho` — [reads](aim:juicebar.offers.articles#Record:OfferArticlesOptions), [invokes](aim:juicebar.offers.articleattributes#Capability:ZohoCrm), [satisfies](aim:juicebar.offers.articleattributes#Requirements[AATTRZOHO]), [satisfies](aim:juicebar.offers#Requirements[OFFCONFIG]), [satisfies](aim:juicebar#Requirements[CONFIG])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.offers.articleattributes#Operation:SaveOfferArticleAttributes)
+
+### Layout
+
+- The fields one under another, each label above its switch or input.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/attributes/offer-article-attributes.component.ts#OfferArticleAttributesComponent` — as: component
+- binds: `service:juicechain:assets#get` — as: handler
+- binds: `service:juicebox:configuration:service#getBySchema` — as: handler
+- binds: `service:juicebox:configuration:service#getByKey` — as: handler
+- binds: `service:zoho#searchCrmProduct` — as: handler
+- provenance: inferred
+
+## Operation: SaveOfferArticleAttributes
+
+### Summary
+
+A staff member saves the attribute fields of an offer's article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+attributes: map(string) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- Each attribute sent replaces the article's attribute of the same name and the others stay; an article without attributes gets those sent; without attributes nothing changes and the answer is "Missing data" — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.offers.articleattributes#Requirements[AATTRSAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- "Article attributes updated" shows; a refusal shows the backend's error; the values sent are merged into the dialog's article's attributes — [satisfies](aim:juicebar.offers.articleattributes#Requirements[AATTRSAVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/attributes/offer-article-attributes.component.ts#OfferArticleAttributesComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.updateArticleAttributes` — as: component
+- binds: `service:juicecommerce:offers#updateArticleAttributes` — as: handler
+- provenance: inferred
+
+## Capability: ZohoCrm
+
+### Summary
+
+The project's Zoho CRM, asked whether an article is one of its products. Only projects with Zoho have the service; it is called only with `checkZoho`.
+
+### Operations
+
+- `SearchCrmProduct(articleId) -> product`
+
+### Bindings
+
+- binds: `service:zoho#searchCrmProduct` — as: SearchCrmProduct
+- provenance: inferred

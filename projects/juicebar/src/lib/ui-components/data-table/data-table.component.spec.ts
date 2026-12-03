@@ -19,7 +19,7 @@ interface Person {
 @Component({
   imports: [DataTableComponent, CellDefDirective, CompactRowDefDirective, HeaderDefDirective],
   template: `
-    <app-data-table [rows]="rows()" [columns]="columns()" [sort]="sort()" [selectable]="selectable()"
+    <app-data-table [rows]="rows()" [columns]="columns()" [sort]="sort()" [selectable]="selectable()" [activeId]="activeId()"
                     selectAriaLabel="Select person"
                     (sortChange)="sorted = $event" (rowClick)="clicked = $event" (selectionChange)="selected = $event">
       @if (withRowDef()) {
@@ -51,6 +51,7 @@ class HostComponent {
   withRowDef = signal(false);
   withActions = signal(true);
   selectable = signal(false);
+  activeId = signal<string | null>(null);
   sorted: SortState | null = null;
   clicked: unknown = null;
   selected: unknown = null;
@@ -88,6 +89,15 @@ describe('DataTableComponent', () => {
 
     expect(element.querySelector('table.data-table')).toBeTruthy();
     expect(all('.dt-card').length).toBe(0);
+  });
+
+  it('marks the row of `activeId` in the table', () => {
+    host.activeId.set('2');
+    show([{ key: 'first', label: 'First name' }]);
+
+    const rows = all<HTMLTableRowElement>('tr.clickable-row');
+    expect(rows.map(row => row.classList.contains('dt-row--active'))).toEqual([false, true]);
+    expect(rows[1].getAttribute('aria-current')).toBe('true');
   });
 
   it('names a row checkbox for screen readers', () => {

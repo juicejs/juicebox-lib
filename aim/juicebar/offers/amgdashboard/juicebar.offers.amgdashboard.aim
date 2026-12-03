@@ -1,0 +1,277 @@
+---
+aim: juicebar.offers.amgdashboard
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# AMG dashboard
+
+## Summary
+
+AMG's dashboard of an offer's bookings, on the offer's "AMG ABM Dashboard" tab, which shows with the `amgshop` configuration. Gauges show the booked, reserved and cancelled places and the waiting list, a table the places booked of the offer's articles that are not events, and a list the bookings with their guests and services. Staff narrow the bookings by state, by project ID and by event code, have the report built afresh and open a booking in a new browser tab. Everything is read from AMG's dashboard service; the page changes nothing.
+
+## Requirements
+
+- **AMGDADDR** — The page opens at `amg-dashboard` under an offer (`/main/offers/details/<id>/amg-dashboard`), from the tab "AMG ABM Dashboard", which shows only with the `amgshop` configuration and to staff with `offers:role`. The page itself checks neither, and leaving it asks nothing. The breadcrumb shows "Offer", linking to `/main/offers`, and the offer's name in the admin's language — from [juicebar.offers#Requirements[OFFTABS]]
+- **AMGDLOAD** — Opening the page reads the offer, then AMG's dashboard report of the offer (`getDashboardReport` with the offer's id and no `update`), which the backend may give from what it kept of an earlier read. While the report is read, a spinner shows in place of the gauges, of the articles table and of the pager. Once it is read, "All data loaded!" shows as a success notice. Where the backend answers without success, "Error while fetching the bookings!" shows as an error notice and nothing else changes.
+- **AMGDGAUGES** — Four gauges stand in a row, each under its label: "Booked", the booked places, with the total stock written below the figure; "Reserved", the places on option; "Storno", the cancelled places; and "Waiting List", the open and contacted entries of the offer's waiting list. The arc of the first three is filled by the figure over the total stock, that of "Waiting List" by the figure over itself; a figure at or above its maximum fills the arc, and an arc whose maximum is 0 stays empty. Figures under 10,000 are written in German style ("1.234"), larger ones in short form ("12.5k"). A total stock of 0 is not written. The total stock is the sum of the `contigent` attribute of the offer's articles of type `event`. — from: the owner, 2026-12-03
+- **AMGDARTICLES** — Beside the gauges, a table lists the offer's articles that are not of type `event`, as the report gives them: "Article", the name in the admin's language; "Type", the type as stored; and "Places", the places booked of it. The table is at most 305 pixels high and scrolls; a click on a header sorts nothing. An empty table says the label `no_data_to_display`.
+- **AMGDSTATES** — Under them, a row of buttons, written as they stand, each with a count: "All", the sum of the other three; "Booked", the booked places; "Option", the places on option; and "Canceled", the cancelled places. "All" is chosen at first. After them come "Last update: " with the time the report was built, as `dd.MM.yy - HH:mm:ss`, and the button "Update". On the right, the choice "Select Project ID" offers the project IDs (`projectId` attribute) of the offer's articles and "Select Event Code" their event codes (`event_code` attribute), each once, both written as they stand.
+- **AMGDFILTER** — The state, the project ID and the event code chosen work together: whenever one of them changes, the page shows the bookings of all three, from the list's first page. With "All" and neither a project ID nor an event code chosen, the report is read again as on opening. Otherwise the dashboard service filters the bookings last read with the report by the state, the project ID and the event code chosen: "Booked" keeps those whose state is neither `optional`, `cancelled` nor `other`, "Option" the `optional` ones, "Canceled" the `cancelled` ones and "All" every one, of that project ID and event code, each with its places in them. The articles table follows the bookings listed. The gauges, the counts and the total stock (the `contigent` of the offer's event articles of that project ID and event code) are those of the project ID and event code, whatever state is chosen. Where a project ID or an event code is chosen, the waiting list is counted again for their articles; otherwise it stays the report's.
+- **AMGDUPDATE** — "Update" chooses "All", sets the choices back to "Select Project ID" and "Select Event Code", empties the list and reads the report once with `update`, so the backend builds it afresh, and shows it as on opening. It runs no filter.
+- **AMGDLIST** — The bookings are listed in the report's order, the highest booking number first, 10 to a page, with the columns "Details", the booking's number, with an arrow that opens its details; "State", an icon by the booking's `icon`: a blue calendar for `booked_blue`, an orange tick box for `booked_orange`, an hourglass for `booked_hour_glass`, a warning triangle for `booked_triangle`, a green tick box for `booked_green`, a purple tick box for `booked_purple`, a purple question mark for `optional`, a red cross box for `cancelled`, an arrow turning back for `no_circle` and nothing for any other, with the booking's state through the label dictionary on hover ("Booked", "Optional", "Other", and the label `cancelled`); "Source", a globe with "Web" on hover for a booking from the web and a phone with "Manual" for one entered by hand (`manual`); "Guests", the booking's places; "Customer", the customer's first and last names, those it has, nothing where it has neither; "Address", "Email", as a mail link, and "Phone" of the customer; "Amount", the amount followed by " €"; and "Actions". No column sorts. An empty list says "No data to display". Under the list the pager shows the range ("1–10 of 25"), previous and next arrows, and the first page, the last page and the two pages either side of the page chosen, with ellipses between, the page chosen marked; it has no first or last button and no choice of page size. — from: the owner, 2026-12-03
+- **AMGDDETAIL** — The arrow opens the booking's details under its row; several can be open at once. First its guests, under "Name", "Role", "Email", "Mobile", "Address", "Birthdate" (written as they stand) and "Nationality": the guest's name; the role, "Participant Internal" for an internal participant, and an empty cell for a guest with neither; the e-mail address as a mail link; the mobile number; the address; the birth date as `dd.MM.yyyy`; and the nationality. Then, for each guest again, under "Language", "Intolerance / Allergies", "Sanktionsprüfung OK" and "Sanktionsprüfungsdatum": the language, the allergies, "OK" where the sanction check passed and "Unverified" otherwise, and the check's time as `dd.MM.yyyy - HH:mm`. Then the booking's services under "State", "Name", "Places" and "Price" (written as they stand): a blue calendar for an `added` service and a red cross box for a `cancelled` or `deleted` one, with the status as it stands on hover; the service's name through the label dictionary, a name kept per language in the admin's language; its places; and its price.
+- **AMGDOPEN** — Each row's button, "Open Booking" on hover, opens the booking's customer page in a new browser tab: `/main/bookings/details/<id>/customer` where the admin runs on `localhost`, `/backend/main/bookings/details/<id>/customer` everywhere else.
+- **AMGDROLE** — The backend gives the report and the waiting list to any signed-in staff member, and filters by state, project ID or event code only for staff with `bookings:role` — from [juicebar.offers#Requirements[OFFROLE]]
+
+## Tests
+
+- Opening `/main/offers/details/<id>/amg-dashboard` shows four gauges, the articles table and the bookings, and "All data loaded!".
+- A report with 12 booked, 3 optional and 2 cancelled places shows "All" 17, "Booked" 12, "Option" 3 and "Canceled" 2.
+- Choosing "Canceled" with no project ID or event code chosen lists only the cancelled bookings and leaves the gauges as they were.
+- With a project ID and an event code chosen, choosing "Booked" lists the booked bookings of both, and choosing "All" all bookings of both.
+- Choosing a project ID while "Option" is chosen lists that project's optional bookings and counts the waiting list again for its articles.
+- "Update" after a project ID was chosen reads the report once with `update` set, shows all bookings and "All" chosen, and "Select Project ID" again.
+- 25 bookings show 10 on the first page and 5 on the third.
+- A booking whose customer has no names shows an empty "Customer" cell; a guest without role who is no internal participant has an empty "Role" cell.
+- On `localhost`, the open button of the booking `b1` opens `/main/bookings/details/b1/customer` in a new tab.
+
+## Record: DashboardReport
+
+### Summary
+
+AMG's dashboard report of an offer, as the dashboard service gives it.
+
+### Schema
+
+```schema
+bookings: list(part(juicebar.offers.amgdashboard#DashboardBooking))
+additional_articles: list(part(juicebar.offers.amgdashboard#AdditionalArticle))
+booked_places: integer
+option_places: integer
+canceled_places: integer
+updated: datetime
+project_ids: list(string)
+event_codes: list(string)
+total_stock: integer
+waiting_list_count: integer
+```
+
+### Constraints
+
+- The report sends the bookings, the articles and the time under `report` and the place counts under `report.chart_data`; the project IDs, event codes, total stock and waiting list beside `report`.
+- A filter by state sends the bookings and the articles; a filter by project ID or event code sends the bookings, the place counts and the articles under `chart_data`, and the total stock.
+
+### Bindings
+
+- binds: `service:dashboard-service#getDashboardReport` — as: model
+- binds: `amg-experience:src/modules/bookings/services/DashboardService.ts#DashboardService.getReport` — as: model
+- provenance: inferred
+
+## Record: DashboardBooking
+
+### Summary
+
+One booking in AMG's dashboard report.
+
+### Schema
+
+```schema
+id: string required
+number: integer
+name: string
+state: string
+icon: string
+manual: boolean
+places: integer
+amount: number
+customer: map(string)
+guests: list(part(juicebar.offers.amgdashboard#DashboardGuest))
+services: list(part(juicebar.offers.amgdashboard#BookingService))
+project_number: string
+event_code: string
+```
+
+### Constraints
+
+- `state` is `booked`, `optional`, `cancelled`, `other` or empty; `icon` is one of the icons AMGDLIST names, or empty.
+- `customer` holds the customer's `firstname`, `lastname`, `address`, `email` and `phone`.
+
+### Bindings
+
+- binds: `amg-experience:src/modules/bookings/services/DashboardService.ts#DashboardService.getBookingState` — as: model
+- provenance: inferred
+
+## Record: DashboardGuest
+
+### Summary
+
+One guest of a booking in AMG's dashboard report.
+
+### Schema
+
+```schema
+name: string
+role: string
+internal_participant: boolean
+email: string
+mobile: string
+address: string
+birthdate: string
+nationality: string
+language: string
+allergies: string
+sanction_list: map(string)
+```
+
+### Constraints
+
+- `sanction_list` holds `approved`, whether the guest passed the sanction check, and `timestamp`, when.
+
+### Bindings
+
+- binds: `amg-experience:src/modules/bookings/services/DashboardService.ts#DashboardService.getGuestsData` — as: model
+- provenance: inferred
+
+## Record: BookingService
+
+### Summary
+
+One service booked in a booking of AMG's dashboard report.
+
+### Schema
+
+```schema
+article_id: string ref(juicebar.articles#Article.id)
+name: string
+status: string
+type: string
+places: integer
+price: number
+```
+
+### Bindings
+
+- binds: `amg-experience:src/modules/bookings/services/DashboardService.ts#DashboardService.prepareServices` — as: model
+- provenance: inferred
+
+## Record: AdditionalArticle
+
+### Summary
+
+One of the offer's articles that are not events, with the places booked of it.
+
+### Schema
+
+```schema
+name: map(string)
+type: string
+places: integer
+project_number: string
+event_code: string
+```
+
+### Bindings
+
+- binds: `amg-experience:src/modules/bookings/services/DashboardService.ts#DashboardService.calculateCharts` — as: model
+- provenance: inferred
+
+## View: AmgDashboard
+
+### Summary
+
+The AMG dashboard page of an offer.
+
+### Display
+
+- The page at its address under the offer, with the breadcrumb — [reads](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDADDR]), [satisfies](aim:juicebar.offers#Requirements[OFFTABS]), [satisfies](aim:juicebar.offers#Requirements[OFFCONFIG])
+- The spinner while the report is read and the notice after — [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDLOAD])
+- The four gauges — [reads](aim:juicebar.offers.amgdashboard#Record:DashboardReport), [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDGAUGES])
+- The table of the offer's articles that are not events — [reads](aim:juicebar.offers.amgdashboard#Record:AdditionalArticle), [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDARTICLES])
+- The state buttons with their counts, the last update, "Update", and the project ID and event code choices — [reads](aim:juicebar.offers.amgdashboard#Record:DashboardReport), [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDSTATES])
+- The bookings, gauges, counts and articles of the state, project ID and event code chosen together — [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDFILTER])
+- The bookings — [reads](aim:juicebar.offers.amgdashboard#Record:DashboardBooking), [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDLIST])
+- A booking's guests and services under its row — [reads](aim:juicebar.offers.amgdashboard#Record:DashboardGuest), [reads](aim:juicebar.offers.amgdashboard#Record:BookingService), [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDDETAIL])
+- Each row's button that opens the booking in a new browser tab — [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDOPEN])
+
+### Actions
+
+- All, Booked, Option, Canceled — [exposes](aim:juicebar.offers.amgdashboard#Operation:FilterDashboard)
+- Select Project ID — [exposes](aim:juicebar.offers.amgdashboard#Operation:FilterDashboard)
+- Select Event Code — [exposes](aim:juicebar.offers.amgdashboard#Operation:FilterDashboard)
+- Update — [exposes](aim:juicebar.offers.amgdashboard#Operation:LoadDashboardReport)
+
+### Layout
+
+- The gauges on the left and the articles table on the right, each in a bordered box; under them the state buttons, with the two choices on the right; under those the bookings.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/amg-dashboard/offer-amg-dashboard.component.ts#OfferAmgDashboardComponent` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- provenance: inferred
+
+## Operation: LoadDashboardReport
+
+### Summary
+
+The page reads AMG's dashboard report of the offer, on opening and on "Update".
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+update: boolean
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The report, the project IDs, the event codes, the total stock and the waiting list are read and shown; with `update` the backend builds the report afresh, without it the backend may give what it kept — [invokes](aim:juicebar.offers#Capability:AmgDashboardReports), [reads](aim:juicebar.offers.amgdashboard#Record:DashboardReport), [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDLOAD]), [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDUPDATE])
+- "All data loaded!" shows once it is read; an answer without success shows "Error while fetching the bookings!" — [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDLOAD])
+- The backend gives it to any signed-in staff member — [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDROLE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/amg-dashboard/offer-amg-dashboard.component.ts#OfferAmgDashboardComponent.loadBookings` — as: component
+- binds: `service:dashboard-service#getDashboardReport` — as: handler
+- provenance: inferred
+
+## Operation: FilterDashboard
+
+### Summary
+
+A staff member narrows the dashboard by state, project ID and event code together.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+bookings: list(part(juicebar.offers.amgdashboard#DashboardBooking))
+state: string required
+projectId: string
+eventCode: string
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- With `all` and neither a project ID nor an event code, the report is read again as on opening — [invokes](aim:juicebar.offers#Capability:AmgDashboardReports), [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDFILTER])
+- Otherwise the bookings last read with the report are sent once with the state, the project ID and the event code; the bookings and articles answered are listed, from the first page, and the gauges, counts and total stock answered for the project ID and event code are shown — [invokes](aim:juicebar.offers#Capability:AmgDashboardReports), [reads](aim:juicebar.offers.amgdashboard#Record:DashboardBooking), [reads](aim:juicebar.offers.amgdashboard#Record:AdditionalArticle), [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDFILTER])
+- With a project ID or an event code, the waiting list is counted again for their articles — [invokes](aim:juicebar.offers#Capability:AmgDashboardReports), [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDFILTER])
+- The backend filters only for staff with `bookings:role` — [satisfies](aim:juicebar.offers.amgdashboard#Requirements[AMGDROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/amg-dashboard/offer-amg-dashboard.component.ts#OfferAmgDashboardComponent.applyFilters` — as: component
+- binds: `service:dashboard-service#filterStates` — as: handler
+- binds: `service:dashboard-service#calculateWaitingList` — as: handler
+- provenance: inferred

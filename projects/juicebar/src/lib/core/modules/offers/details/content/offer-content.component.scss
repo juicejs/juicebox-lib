@@ -1,0 +1,33 @@
+@use '../../../../../breakpoints' as *;
+
+:host {
+  display: block;
+}
+
+// Description on the left half, Additional information on the right
+.content-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 24px;
+}
+
+// As app-label shows a field's name
+.field-title {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 15px 0;
+}
+
+@include phone {
+  .content-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

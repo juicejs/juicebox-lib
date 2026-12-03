@@ -217,8 +217,8 @@
     <tr cdk-row *cdkRowDef="let row; columns: ['__detail__']; when: isDetailRow" class="detail-row"></tr>
     <!-- The row of `activeId` stands out, as the chosen row of the old tables did -->
     <tr cdk-row *cdkRowDef="let row; columns: columnKeys(); when: isDataRow" class="clickable-row"
-        [class.dt-row--active]="activeId() != null && row?.[idKey()] === activeId()"
-        [attr.aria-current]="activeId() != null && row?.[idKey()] === activeId() ? 'true' : null"></tr>
+        [class.dt-row--active]="activeId() != null && row?.row?.[idKey()] === activeId()"
+        [attr.aria-current]="activeId() != null && row?.row?.[idKey()] === activeId() ? 'true' : null"></tr>
     <tr *cdkNoDataRow>
       <td class="dt-empty-cell" [attr.colspan]="columnKeys().length">{{ emptyMessage() }}</td>
     </tr>

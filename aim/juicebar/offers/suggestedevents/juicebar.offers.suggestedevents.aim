@@ -1,0 +1,86 @@
+---
+aim: juicebar.offers.suggestedevents
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Suggested events
+
+## Summary
+
+AMG's page of the events an offer suggests, the offer's "Suggested Events" tab, which shows with the `amgshop` configuration. Staff choose them from the organisation's public offers and drag them into the order they are suggested in; they are kept in the offer's attribute `suggested_events`.
+
+## Requirements
+
+- **SUGGADDR** — The page is the offer's tab "Suggested Events", at `suggested_events` under the offer (`/main/offers/details/<id>/suggested_events`), shown with the `amgshop` configuration. The page itself checks no configuration and opens by its address without it; leaving it with changes not saved asks nothing. The breadcrumb shows "Offer", linking to `/main/offers`, and the offer's name in the admin's language — from [juicebar.offers#Requirements[OFFTABS]]
+- **SUGGLIST** — Once the offer and the offers to suggest are read, the page shows, under "Suggested Events" followed by ":", two lists side by side with two buttons between them: on the left the offers not chosen, on the right those chosen. The offers to suggest are, of all the organisation's offers that are not archived, the most recently created first, those that are public, the offer itself among them; the chosen ones are those of them in the offer's `suggested_events`, in the order stored there. A stored offer that is no longer among them is not shown. Each shows its name in the admin's language, else its first name after that language's code in brackets ("[DE]"). Each list is 500 pixels high and scrolls. An offer is dragged from one list to the other, or to another place in its list. The first button, "Select all" on hover, moves every offer on the left to the end of the right list; the second, "Deselect all" on hover, moves every offer on the right to the start of the left list.
+- **SUGGSAVE** — "Save" is off for staff without `offers:role#updated`. It stores as the offer's `suggested_events` the ids of the offers in the right list, in its order, and sends the offer's attributes with it. Once the backend answers, "Suggested Events saved successfully!" shows as a success notice where the answer is a success, and "Suggested Events not saved!" as an error notice otherwise. Nothing is read again. The backend refuses the change without the `update` permission of `offers:role` — from [juicebar.offers#Requirements[OFFROLE]]
+
+## Tests
+
+- A private offer and an archived offer are not offered.
+- An offer whose `suggested_events` holds the offer `o1` shows `o1` in the right list and not in the left.
+- Saving with `o2` above `o1` in the right list stores `suggested_events` as `o2`, `o1`, and opening the page again shows `o2` above `o1`.
+- An organisation with 150 public offers offers all 150.
+- A save the backend refuses shows only "Suggested Events not saved!".
+- With `amgshop`, the offer shows the tab "Suggested Events"; without it, no such tab.
+- "Deselect all" moves every chosen offer to the start of the left list.
+- A staff member without `offers:role#updated` finds "Save" off.
+
+## View: OfferSuggestedEvents
+
+### Summary
+
+The suggested events page of an offer.
+
+### Display
+
+- The page as the offer's "Suggested Events" tab, with the breadcrumb — [reads](aim:juicebar.offers#Record:Offer), [reads](aim:juicebar.offers#Record:AmgShopConfiguration), [satisfies](aim:juicebar.offers.suggestedevents#Requirements[SUGGADDR]), [satisfies](aim:juicebar.offers#Requirements[OFFTABS]), [satisfies](aim:juicebar.offers#Requirements[OFFCONFIG])
+- The offers not chosen and those chosen, with the buttons that move them all — [reads](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.suggestedevents#Requirements[SUGGLIST])
+- "Save", off without `offers:role#updated` — [satisfies](aim:juicebar.offers.suggestedevents#Requirements[SUGGSAVE])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.offers.suggestedevents#Operation:SaveSuggestedEvents)
+
+### Layout
+
+- The two lists side by side with the buttons between, and "Save" at the bottom right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/suggested-events/offer-suggested-events.component.ts#OfferSuggestedEventsComponent` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- binds: `service:juicecommerce:offers#fetchOffers` — as: handler
+- provenance: inferred
+
+## Operation: SaveSuggestedEvents
+
+### Summary
+
+A staff member saves the events the offer suggests.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+suggested_events: list(ref(juicebar.offers#Offer.id))
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The offer's `suggested_events` holds the chosen offers in the order given; the offer's attributes are sent with it — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.suggestedevents#Requirements[SUGGSAVE])
+- "Suggested Events saved successfully!" shows for an answer with success, "Suggested Events not saved!" for any other — [satisfies](aim:juicebar.offers.suggestedevents#Requirements[SUGGSAVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/suggested-events/offer-suggested-events.component.ts#OfferSuggestedEventsComponent.save` — as: component
+- binds: `service:juicecommerce:offers#updateOffer` — as: handler
+- provenance: inferred

@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+// The numbers two by two, as the old tab's half-width columns, with a gap before the attribute fields
+.stocks-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 768px) {
+  .stocks-numbers {
+    grid-template-columns: 1fr;
+  }
+}

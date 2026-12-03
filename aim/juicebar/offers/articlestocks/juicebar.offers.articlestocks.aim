@@ -1,0 +1,109 @@
+---
+aim: juicebar.offers.articlestocks
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer article stocks
+
+## Summary
+
+The Stocks tab of the "Edit article" dialog, opened from an offer's Articles tab: the article's first stock as a form, with its quantity, withdrawn quantity, purchase limits and total, and its attributes, which can't be changed. The dialog's "Save", pressed on this tab, sends the first stock through the articles service. The article is the one the dialog read; the tab reads nothing itself.
+
+## Requirements
+
+- **ASTOCKFORM** — The tab shows the article's first stock as numbers, each with its label followed by ":": "Quantity", "Withdrawn", "Purchase Limit (max.)", "Purchase limit (min.)" and "Total", filled with the stock's values, without placeholders. "Withdrawn" can't be changed. Nothing is required and no value is checked. The article's other stocks are neither shown nor changed.
+- **ASTOCKATTR** — Under the numbers, each attribute of the first stock shows as a text field holding its value, named by the attribute's key through the dictionary followed by ":"; a key the dictionary lacks shows as "@" and the key. None of them can be changed.
+- **ASTOCKSAVE** — The dialog's "Save", pressed on this tab, sends the first stock (index 0): its quantity as given, its withdrawn quantity as it is, its purchase limits and total cut to whole numbers, an emptied one sent empty, and its attributes as they are. The backend writes those values over the first stock, each number it is given rounded to two decimals, and clears a purchase limit or total sent empty; a quantity sent empty is refused. No notice shows, a refusal is not reported and the article is not read again.
+- **ASTOCKNONE** — For an article without stocks the tab shows no stock fields and no attributes, and the dialog's "Save" sends nothing for it.
+- **ASTOCKROLE** — The backend changes the stock only for staff whose role has `articles:role` with its `update` permission — from [juicebar.offers#Requirements[OFFROLE]]
+
+## Tests
+
+- An article whose first stock has quantity 10, withdrawn 2 and purchase limit 5 shows "Quantity:" 10, "Withdrawn:" 2, which can't be changed, and "Purchase Limit (max.):" 5.
+- Changing Quantity to 12.345 and pressing "Save" stores 12.35 on the first stock, shows no notice and leaves the article's second stock as it was.
+- A purchase limit of 4.7 is saved as 4.
+- A first stock with the attribute `asset` shows "Asset:" with its value in a field that can't be changed.
+- Emptying "Total" and pressing "Save" clears the first stock's total.
+- An article without stocks shows the tab without fields, and pressing "Save" on it sends nothing.
+
+## Record: FirstStockChange
+
+### Summary
+
+What the dialog's "Save" sends for the article's first stock from this tab.
+
+### Schema
+
+```schema
+index: integer required
+quantity: number
+withdrawn: number
+purchaseLimit: integer
+minimumPurchaseLimit: integer
+total: integer
+attributes: map(string)
+```
+
+### Constraints
+
+- `index` is always 0; `attributes` holds every attribute the first stock had, with its value unchanged.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#FirstStockChange` — as: model
+- provenance: inferred
+
+## View: OfferArticleStocks
+
+### Summary
+
+The Stocks tab of the "Edit article" dialog.
+
+### Display
+
+- The first stock's quantity, withdrawn quantity, which can't be changed, purchase limits and total, with their labels — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles#Record:ArticleStock), [satisfies](aim:juicebar.offers.articlestocks#Requirements[ASTOCKFORM]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The first stock's attributes, named through the dictionary, none of them editable — [reads](aim:juicebar.articles#Record:ArticleStock), [satisfies](aim:juicebar.offers.articlestocks#Requirements[ASTOCKATTR])
+- No stock for an article without stocks — [satisfies](aim:juicebar.offers.articlestocks#Requirements[ASTOCKNONE])
+
+### Actions
+
+- Save (the dialog's) — [exposes](aim:juicebar.offers.articlestocks#Operation:SaveFirstStock)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/stocks/offer-article-stocks.component.ts#OfferArticleStocksComponent` — as: component
+- binds: `service:juicecommerce:offers#getArticle` — as: handler
+- provenance: inferred
+
+## Operation: SaveFirstStock
+
+### Summary
+
+A staff member saves the first stock of an offer's article from the dialog's Stocks tab; for an article without stocks nothing is sent.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+stock: part(juicebar.offers.articlestocks#FirstStockChange) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The first stock takes the values sent, each number rounded to two decimals, a purchase limit or total sent empty cleared; a stock sent without a quantity is refused — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles#Record:ArticleStock), [satisfies](aim:juicebar.offers.articlestocks#Requirements[ASTOCKSAVE])
+- No notice shows, a refusal is not reported and the article is not read again — [satisfies](aim:juicebar.offers.articlestocks#Requirements[ASTOCKSAVE])
+- Nothing is sent for an article without stocks — [satisfies](aim:juicebar.offers.articlestocks#Requirements[ASTOCKNONE])
+- The backend refuses it without the `update` permission of `articles:role` — [satisfies](aim:juicebar.offers.articlestocks#Requirements[ASTOCKROLE]), [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/stocks/offer-article-stocks.component.ts#OfferArticleStocksComponent.save` — as: component
+- binds: `service:juicecommerce:articles#updateStock` — as: handler
+- provenance: inferred

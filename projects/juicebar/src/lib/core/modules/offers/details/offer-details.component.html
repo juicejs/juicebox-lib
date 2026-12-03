@@ -1,0 +1,12 @@
+<app-tabs [selectedIndex]="selectedTabIndex()" (selectedIndexChange)="onTabChange($event)">
+  @for (tab of tabs(); track tab.route) {
+    <app-tab [label]="tab.label" />
+  }
+</app-tabs>
+
+<div class="parent offer-tab">
+  <!-- One outlet per offer: the tabs are created anew when another offer is opened -->
+  @for (id of [offerId()]; track id) {
+    <router-outlet />
+  }
+</div>

@@ -1,0 +1,81 @@
+---
+aim: juicebar.offers.articleavailability
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer article availability
+
+## Summary
+
+The Availability tab of the "Edit article" dialog, opened from an offer's Articles tab, for staff with `articles:role#availability`: the article's general availability, a start and an end each with a date and a time, switched on and off by "General". The dialog's "Save", pressed on this tab, sends it through the offers service. The article is the one the dialog read.
+
+## Requirements
+
+- **AAVAILTAB** — The dialog has the tab only for staff whose role has `articles:role#availability` — from [juicebar.offers#Requirements[OFFROLE]]
+- **AAVAILGENERAL** — "General" is a checkbox, ticked where the article's general availability (`availability.range`) has a start or an end. Ticked, it shows "Start date:" and "End date:", each a date with the placeholder "dd-mm-yyyy" (the old field's placeholder read "yyyy-mm-dd" against the dates' form; it follows the form on the owner's ruling of 2026-12-03) and a button that opens a calendar, beside a time in hours and minutes, filled with the start and the end of the range. An end the range lacks shows no date and no time; where the range has neither, the dates are empty and the times 00:00.
+- **AAVAILSAVE** — The dialog's "Save", pressed on this tab, sends the range and the date availability. With "General" ticked, each end whose date is given is sent as that date at the time chosen, midnight where no time is given, and an end without a date is sent empty; with it not ticked both ends are sent empty. The article's date availability (`availability.date`), which the tab doesn't show, is sent back as it was read where it had a start or an end, and both its ends are sent empty otherwise; where it had only one end, the other is sent empty and is cleared. The backend sets the range and the date availability to the ends sent, clearing each end sent empty.
+- **AAVAILDONE** — No notice shows, a refusal is not reported and the article is not read again.
+- **AAVAILCRUMB** — Opening the tab leaves the breadcrumb as the offer's page set it (the old tab set it to "Articles" and the article's name, leading to `/main/article`; left out on the owner's ruling of 2026-12-03).
+
+## Tests
+
+- A staff member without `articles:role#availability` sees no Availability tab in the dialog.
+- An article without an availability opens with "General" not ticked; ticking it shows "Start date:" and "End date:" with empty dates.
+- Ticking "General", choosing 1 December 2026 10:00 as start and no end date, and pressing "Save" stores that start and no end, and shows no notice.
+- Unticking "General" and pressing "Save" clears both ends of the range.
+- An article whose date availability runs from 1 to 5 December keeps it after a save on the tab; one with only a start keeps the start and no end.
+- Opening the tab for the article "Concert ticket" leaves "Offer" and the offer's name in the breadcrumb.
+
+## View: OfferArticleAvailability
+
+### Summary
+
+The Availability tab of the "Edit article" dialog.
+
+### Display
+
+- The tab, for staff with `articles:role#availability` — [satisfies](aim:juicebar.offers.articleavailability#Requirements[AAVAILTAB]), [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+- "General", and the start and end dates and times while it is ticked — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles.availability#Record:ArticleAvailability), [satisfies](aim:juicebar.offers.articleavailability#Requirements[AAVAILGENERAL]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The breadcrumb left as the offer's page set it — [satisfies](aim:juicebar.offers.articleavailability#Requirements[AAVAILCRUMB])
+
+### Actions
+
+- Save (the dialog's) — [exposes](aim:juicebar.offers.articleavailability#Operation:PostArticleAvailability)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/availability/offer-article-availability.component.ts#OfferArticleAvailabilityComponent` — as: component
+- binds: `service:juicecommerce:offers#getArticle` — as: handler
+- provenance: inferred
+
+## Operation: PostArticleAvailability
+
+### Summary
+
+A staff member saves the availability of an offer's article from the dialog's Availability tab.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+availability: part(juicebar.articles.availability#ArticleAvailability) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The article's range and date availability take the ends sent; an end sent empty is cleared — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.availability#Record:ArticleAvailability), [satisfies](aim:juicebar.offers.articleavailability#Requirements[AAVAILSAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- No notice shows, a refusal is not reported and the article is not read again — [satisfies](aim:juicebar.offers.articleavailability#Requirements[AAVAILDONE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/availability/offer-article-availability.component.ts#OfferArticleAvailabilityComponent.save` — as: component
+- binds: `service:juicecommerce:offers#postAvailability` — as: handler
+- provenance: inferred

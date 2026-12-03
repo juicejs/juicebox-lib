@@ -1,0 +1,92 @@
+:host {
+  display: block;
+}
+
+// The seven weekdays in one row, as the old tab had them, each day's times stacked under its name
+.booking-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+
+.booking-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.booking-day-name {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+// A time of the day: its start and end, which can't be changed, and "Edit"
+.booking-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-background-secondary);
+}
+
+.booking-time-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+
+  // Room for "09:00" in a narrow day
+  input {
+    min-width: 0;
+    padding: 0 4px;
+    text-align: center;
+  }
+}
+
+// "Slot size" over "Slot volume", as the old tab had them
+.booking-slots {
+  display: grid;
+  grid-template-columns: minmax(0, 200px);
+  margin-top: 24px;
+}
+
+.booking-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.booking-exceptions {
+  margin-top: 24px;
+}
+
+// "Add exception" and the list's title on one line, as the old tab had them
+.booking-exceptions-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.booking-exceptions-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .booking-slots {
+    grid-template-columns: 1fr;
+  }
+
+  // On a phone the days go two to a row
+  .booking-week {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

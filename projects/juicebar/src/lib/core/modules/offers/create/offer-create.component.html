@@ -1,0 +1,154 @@
+<div class="parent">
+  <app-card class="article-card">
+    <form class="article-card-form offer-form" [formGroup]="form" (keydown.enter)="onEnter($event)">
+      <div class="form-row">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'name' | translate }}*:</app-label>
+          <input appInput type="text" formControlName="name" [placeholder]="'name' | translate" aria-required="true">
+          @if (form.controls.name.touched && form.controls.name.errors?.['required']) {
+            <app-error>{{ 'include_name' | translate }}</app-error>
+          }
+        </app-form-field>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'short_description' | translate }}:</app-label>
+          <input appInput type="text" formControlName="shortDescription" [placeholder]="'short_description' | translate">
+          @if (form.controls.shortDescription.touched && form.controls.shortDescription.errors?.['maxlength']) {
+            <app-error>{{ 'text_too_long' | translate }}</app-error>
+          }
+        </app-form-field>
+      </div>
+
+      <div class="form-row">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'offer_type' | translate }}:</app-label>
+          <app-select formControlName="type" [clearable]="true" [searchable]="true" [externalSearch]="true"
+                      [placeholder]="'type' | translate" [searchPlaceholder]="'type' | translate"
+                      (searchChange)="typeSearch.set($event)">
+            @for (choice of typeOptions(); track choice.type) {
+              <app-option [value]="choice.type"><b>{{ choice.label }}</b></app-option>
+            }
+          </app-select>
+        </app-form-field>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'categories' | translate }}:</app-label>
+          <app-select formControlName="categories" [multiple]="true" [clearable]="true" [bulkActions]="false" [searchable]="true"
+                      [placeholder]="'categories' | translate" [searchPlaceholder]="'categories' | translate">
+            @for (category of categories(); track category.id) {
+              <app-option [value]="category.id">{{ category.name }}</app-option>
+            }
+          </app-select>
+        </app-form-field>
+      </div>
+
+      <div class="form-row form-row--address">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'street' | translate }}:</app-label>
+          <input appInput type="text" formControlName="street" [placeholder]="'street' | translate">
+        </app-form-field>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'postcode' | translate }}:</app-label>
+          <input appInput type="text" formControlName="postcode" [placeholder]="'postcode' | translate">
+        </app-form-field>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'city' | translate }}:</app-label>
+          <input appInput type="text" formControlName="city" [placeholder]="'city' | translate">
+        </app-form-field>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'country' | translate }}:</app-label>
+          <app-select formControlName="country" [clearable]="true" [searchable]="true"
+                      [placeholder]="'country' | translate" [searchPlaceholder]="'country' | translate">
+            @for (country of countries; track country.code) {
+              <app-option [value]="country.code">{{ country.name }}</app-option>
+            }
+          </app-select>
+        </app-form-field>
+      </div>
+
+      <div class="form-row">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'select_location' | translate }}:</app-label>
+          <app-select formControlName="location" [multiple]="true" [clearable]="true" [bulkActions]="false" [searchable]="true"
+                      [placeholder]="'location' | translate" [searchPlaceholder]="'location' | translate">
+            @for (region of regions(); track region.id) {
+              <app-option [value]="region.id">{{ region.name }}</app-option>
+            }
+          </app-select>
+        </app-form-field>
+      </div>
+
+      <div class="form-row">
+        <div class="date-row">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'from' | translate }}:</app-label>
+            <app-datepicker formControlName="startDate" [placeholder]="'date_placeholder' | translate" />
+          </app-form-field>
+          <app-form-field appearance="outline">
+            <app-label>{{ 'from_time' | translate }}:</app-label>
+            <app-timepicker formControlName="fromTime" />
+          </app-form-field>
+        </div>
+
+        <div class="date-row">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'end_date' | translate }}:</app-label>
+            <app-datepicker formControlName="endDate" [placeholder]="'date_placeholder' | translate"
+                            [minDate]="form.controls.startDate.value" />
+          </app-form-field>
+          <app-form-field appearance="outline">
+            <app-label>{{ 'to_time' | translate }}:</app-label>
+            <app-timepicker formControlName="toTime" />
+          </app-form-field>
+        </div>
+      </div>
+
+      <!-- A quarter of the row each, the name above the switch, as the old page placed them -->
+      <div class="form-row form-row--quarters">
+        <div class="switch-field">
+          <span class="field-title" aria-hidden="true">{{ 'archived' | translate }}:</span>
+          <app-slide-toggle [checked]="archived() ?? false" (toggled)="setArchived($event)">
+            <span class="visually-hidden">{{ 'archived' | translate }}</span>
+          </app-slide-toggle>
+        </div>
+        <div class="switch-field">
+          <span class="field-title" aria-hidden="true">{{ 'public' | translate }}:</span>
+          <app-slide-toggle [checked]="isPublic() ?? false" (toggled)="setPublic($event)">
+            <span class="visually-hidden">{{ 'public' | translate }}</span>
+          </app-slide-toggle>
+        </div>
+      </div>
+
+      <div class="form-row form-row--quarters">
+        <div class="switch-field">
+          <span class="field-title" aria-hidden="true">{{ 'preview' | translate }}:</span>
+          <app-slide-toggle [checked]="preview() ?? false" (toggled)="setPreview($event)">
+            <span class="visually-hidden">{{ 'preview' | translate }}</span>
+          </app-slide-toggle>
+          @if (endpoint) {
+            <p class="form-hint preview-example">
+              {{ 'preview_link_example' | translate }}<br>
+              {{ endpoint }}{{ 'preview_link_example_path' | translate }}
+            </p>
+          }
+        </div>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'password' | translate }}:</app-label>
+          <input appInput type="text" formControlName="password" [placeholder]="'password' | translate">
+          <p class="form-hint">{{ 'empty_field' | translate }}</p>
+        </app-form-field>
+      </div>
+
+      <div class="form-actions">
+        <button #createButton app-button appearance="raised" color="primary" type="button"
+                [promiseBtn]="sending()" (click)="create()">
+          {{ 'create' | translate }}
+        </button>
+      </div>
+    </form>
+  </app-card>
+</div>

@@ -1,0 +1,174 @@
+---
+aim: juicebar.offers.content
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer content
+
+## Summary
+
+The Content tab of an opened offer: the offer's description and its additional information in the admin's language, each in its own rich text editor with its own "Save". Images put into either text are uploaded to the offer's editor image route. Saving shows a short note above the editor; the tab is not read again. Leaving with a text not saved asks first.
+
+## Requirements
+
+- **CONTLOAD** — The tab reads the offer. An offer without a description, or without additional information (`attributes.additional_info`), starts with an empty one in the admin's language; a language the offer has no text for starts empty.
+- **CONTEDIT** — Two rich text editors stand side by side: "Description", holding the offer's `description` in the admin's language, and "Additional information", holding its `attributes.additional_info` in the admin's language. Both have their toolbar on top, spell checking on, the placeholder "Enter text here...", the fonts Arial, Times New Roman, Calibri and Comic Sans MS and the styles `quote`, `redText` and `titleText` (a heading); what is written is kept as HTML. The editor shows and keeps it without what could run code (scripts, event attributes, `javascript:` links); styles, classes and tables stay.
+- **CONTUPLOAD** — Each editor's image button uploads the chosen image to the offer's editor image route, `/juicebox/offers/upload-image/<offerId>`, as the form field `upload`, with the admin's token in the `juice-token` header. Where the answer has `uploaded`, "Image uploaded" (written as it stands) shows as a success and the image is put into the text with the backend's address, "/" and the answer's `url`. Where it has not, the answer's `error.message` shows as an error and nothing is put in. When the upload call fails, nothing is put in and no notice shows.
+- **CONTSAVE** — Each editor has its own "Save", off without `offers:role#update`. A Save does nothing until its editor's text was changed since the tab opened. The Description's Save sends the offer's description with every language, the admin's language's replaced by the editor's text; then "Description saved" shows above that editor for 3 seconds. The Additional information's Save sends only the offer's `additional_info`, with every language, the admin's language's replaced by the editor's text, so that the offer's other attributes stay as they are stored; then the label `additional_information_saved` shows above that editor for 3 seconds. Each note shows whatever the backend answered, the editor's text then counts as saved, and the tab is not read again. While either is saving, both "Save" buttons show a spinner and are off — from [juicebar.offers#Requirements[OFFROLE]]
+- **CONTCRUMB** — The breadcrumb shows "Offer", linking to `/main/offers`, and the offer's name in the admin's language.
+- **CONTLEAVE** — Leaving the tab while an editor's text was changed since the tab opened, or since its last Save the backend accepted (a refused or unanswered Save leaves the change counting as not saved), asks "Are you sure you want to continue without saving changes?", without a title, with "Cancel" and "Ok"; a click outside does not close it. Ok leaves; Cancel, the × and the Escape key stay. Nothing is asked where the juicebox options set `unsaved_changes_guard` to false — from [juicebar.offers#Requirements[OFFUNSAVED]]
+
+## Tests
+
+- Typing in "Description" and clicking its "Save" sends the description with its other languages kept and shows "Description saved" for 3 seconds.
+- Clicking a "Save" before its editor's text was changed sends nothing and shows nothing.
+- Saving "Additional information" sends only `additional_info`, with its other languages kept, and shows the label `additional_information_saved`; an attribute changed on the Attributes tab after Content was opened stays as saved there.
+- Inserting an image in either editor posts it to `/juicebox/offers/upload-image/<offerId>`; an answer with `uploaded` shows "Image uploaded" and puts the image in the text; one without shows its `error.message`.
+- Without `offers:role#update` both "Save" buttons are off.
+- Typing in "Description" and opening the Details tab asks "Are you sure you want to continue without saving changes?"; Cancel stays on Content. After its "Save", opening Details does not ask.
+
+## Record: EditorImageUpload
+
+### Summary
+
+The answer of the offer's editor image route to an uploaded image.
+
+### Schema
+
+```schema
+uploaded: boolean
+url: string
+error: map(string)
+```
+
+### Constraints
+
+- `url` is the image's path on the backend; `error` holds the `message` of a refused upload.
+
+### Bindings
+
+- binds: `POST /juicebox/offers/upload-image/:offerId` — as: model
+- provenance: inferred
+
+## View: ContentTab
+
+### Summary
+
+The Content tab of an opened offer.
+
+### Display
+
+- The offer, with an empty description or additional information where it has none — [reads](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.content#Requirements[CONTLOAD])
+- "Description" and "Additional information", each a rich text editor in the admin's language — [satisfies](aim:juicebar.offers.content#Requirements[CONTEDIT]), [satisfies](aim:juicebar#Requirements[LANG])
+- Each editor's image button, uploading to the offer's editor image route — [invokes](aim:juicebar.offers#Capability:OfferRoutes), [reads](aim:juicebar.offers.content#Record:EditorImageUpload), [satisfies](aim:juicebar.offers.content#Requirements[CONTUPLOAD])
+- A "Save" under each editor, off without `offers:role#update`, and the note above it after saving — [satisfies](aim:juicebar.offers.content#Requirements[CONTSAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFROLE])
+- The breadcrumb "Offer" and the offer's name — [satisfies](aim:juicebar.offers.content#Requirements[CONTCRUMB])
+- The question before leaving with a text not saved — [satisfies](aim:juicebar.offers.content#Requirements[CONTLEAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFUNSAVED])
+
+### Actions
+
+- Save, under Description — [exposes](aim:juicebar.offers.content#Operation:UpdateOfferDescription)
+- Save, under Additional information — [exposes](aim:juicebar.offers.content#Operation:UpdateOfferAdditionalInfo)
+- Insert image — [exposes](aim:juicebar.offers.content#Operation:UploadOfferEditorImage)
+
+### Layout
+
+- "Description" on the left half and "Additional information" on the right, each with its label above, its note between the label and the editor, and its "Save" under the editor, on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/content/offer-content.component.ts#OfferContentComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/rich-text-editor/rich-text-editor.component.ts#RichTextEditorComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/guards/unsaved-changes.guard.ts#unsavedChangesGuard` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- provenance: inferred
+
+## Operation: UpdateOfferDescription
+
+### Summary
+
+A staff member saves an offer's description.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+description: map(string) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The offer's description is replaced by the one sent, with every language — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.content#Requirements[CONTSAVE])
+- "Description saved" shows above the editor for 3 seconds, whatever the backend answered, and the tab is not read again — [satisfies](aim:juicebar.offers.content#Requirements[CONTSAVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/content/offer-content.component.ts#OfferContentComponent.changeDescription` — as: component
+- binds: `service:juicecommerce:offers#updateOffer` — as: handler
+- provenance: inferred
+
+## Operation: UpdateOfferAdditionalInfo
+
+### Summary
+
+A staff member saves an offer's additional information.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+additional_info: map(string) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The offer's `additional_info` attribute is replaced by the one sent, with every language; the offer's other attributes stay as they are stored — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.content#Requirements[CONTSAVE])
+- the label `additional_information_saved` shows above the editor for 3 seconds, whatever the backend answered, and the tab is not read again — [satisfies](aim:juicebar.offers.content#Requirements[CONTSAVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/content/offer-content.component.ts#OfferContentComponent.changeInformation` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.updateAttributes` — as: component
+- binds: `service:juicecommerce:offers#updateAttributes` — as: handler
+- provenance: inferred
+
+## Operation: UploadOfferEditorImage
+
+### Summary
+
+A staff member puts an image into the description or the additional information, uploading it to the offer's editor image route.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+upload: file required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The image is sent to `/juicebox/offers/upload-image/<offerId>` as the form field `upload`, with the admin's token in the `juice-token` header — [invokes](aim:juicebar.offers#Capability:OfferRoutes), [satisfies](aim:juicebar.offers.content#Requirements[CONTUPLOAD])
+- Uploaded, "Image uploaded" shows and the image is put into the text at the backend's address followed by "/" and the answer's `url`; refused, the answer's `error.message` shows and nothing is put in — [reads](aim:juicebar.offers.content#Record:EditorImageUpload), [satisfies](aim:juicebar.offers.content#Requirements[CONTUPLOAD])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/content/offer-content.component.ts#OfferContentComponent.uploadImage` — as: component
+- binds: `POST /juicebox/offers/upload-image/:offerId` — as: handler
+- provenance: inferred

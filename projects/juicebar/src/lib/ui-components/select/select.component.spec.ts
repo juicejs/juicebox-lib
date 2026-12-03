@@ -32,6 +32,20 @@ class ChosenLabelHostComponent {
   picked = new FormControl<string[]>(['ch:de', 'ch:at']);
 }
 
+@Component({
+  imports: [ReactiveFormsModule, SelectComponent, OptionComponent],
+  template: `
+    <app-select [formControl]="picked" [multiple]="true" [clearable]="true" [hideSelected]="true">
+      <app-option value="a">Hall A</app-option>
+      <app-option value="b">Hall B</app-option>
+      <app-option value="c">Hall C</app-option>
+    </app-select>
+  `,
+})
+class HideSelectedHostComponent {
+  picked = new FormControl<string[]>(['a']);
+}
+
 describe('SelectComponent', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
@@ -84,5 +98,21 @@ describe('SelectComponent', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.picked.value).toEqual(['ch:at']);
     expect(document.querySelector('.app-select-panel')).toBeNull();
+  });
+
+  it('with hideSelected lists only the options not chosen, and a clearable multiple select empties with its ×', async () => {
+    TestBed.configureTestingModule({imports: [HideSelectedHostComponent], providers: provideJuicebarTesting()});
+    const fixture = TestBed.createComponent(HideSelectedHostComponent);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLElement>('.app-select-trigger')!.click();
+    await fixture.whenStable();
+    const listed = Array.from(document.querySelectorAll('.app-select-panel .app-option')).map(o => o.textContent?.trim());
+    expect(listed).toEqual(['Hall B', 'Hall C']);
+    element.querySelector<HTMLElement>('.app-select-clear')!.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.picked.value).toEqual([]);
+    expect(element.querySelector('.app-select-clear')).toBeNull();
   });
 });

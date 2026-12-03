@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+
+.hardticket {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// Gross and Net side by side, as the old tab's two columns
+.hardticket-fee {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  gap: 0 16px;
+}
+
+@media (max-width: 600px) {
+  .hardticket-fee {
+    grid-template-columns: 1fr;
+  }
+}

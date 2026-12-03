@@ -1,0 +1,203 @@
+---
+aim: juicebar.offers.articlemedia
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer article media
+
+## Summary
+
+The Media tab of the "Edit article" dialog: the article's files under the media collection `articles`, shown with the shared media component. Staff upload a file, change a file's details and remove a file; a ticket's or coupon's card and media image also become the content of the article's ledger asset. After each change the article is read again. The dialog shows no Save here. The offers service also keeps the old article image calls no screen uses.
+
+## Requirements
+
+- **AMEDIAFILES** — The tab reads the article through the articles service and shows its files (`media`) in the shared media component, under the collection `articles` with the article as the record. It takes PNG, JPG, JPEG and SVG files, under the media types of the `articles` collection, with no limit on their number, no reordering and no button that copies a file's address.
+- **AMEDIAADD** — An uploaded file of the media type `ticket:card` or `coupon:card` becomes the content property `card` of the asset of the article's first stock, as an image with the file's stored path (`fullPath`); one of `ticket:media` or `coupon:media` becomes its content property `media` the same way; this only where the article's first stock has attributes. Then the file is added to the article's files, "Image was added" (written as it stands) shows whatever the backend answered, and the article is read again.
+- **AMEDIAEDIT** — A file's changed details are saved on the article. Saved, "Media was updated" (written as it stands) shows and the article is read again; refused, the backend's error shows as it stands and the article is not read again.
+- **AMEDIAREMOVE** — A file whose removal the staff member confirmed is taken off the article's files without a notice, and the article is read again.
+- **AMEDIASAVE** — The dialog shows no "Save" on this tab. The tab sets no breadcrumb.
+- **AMEDIACALLS** — The offers service keeps the old article image calls no screen uses, for the project's other modules: `uploadArticleImage(articleId, image, offerId)`, which uploads the image to `/juicebox/offers/article/:id/image/:offerId` and returns the backend's answer, and `fetchArticleImage(articleId, imageId)`, which returns the address of the backend's endpoint followed by `/juicebox/offers/article/:articleId/image/:id` — from [juicebar.offers#Requirements[OFFSERVICE]]
+
+## Tests
+
+- Uploading a JPG under the media type `ticket:card` for a ticket whose first stock has an asset sets the asset's content `card` to the image's path, adds the file to the article and shows "Image was added".
+- Uploading a file under another media type changes no asset.
+- The file picker of the upload offers PNG, JPG, JPEG and SVG files.
+- Changing a file's title shows "Media was updated" and the new title in the list.
+- Removing a file, confirmed, takes it off the article and shows no notice.
+- The Media tab shows "Close" and no "Save".
+
+## Dependencies
+
+### Requires
+
+- AssetContent as Content
+
+## View: OfferArticleMediaTab
+
+### Summary
+
+The Media tab of "Edit article".
+
+### Display
+
+- The article's files with their title and media type, images and videos previewed and other files downloaded, under the collection `articles` — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.core#Record:Media), [satisfies](aim:juicebar.offers.articlemedia#Requirements[AMEDIAFILES]), [satisfies](aim:juicebar.core#Requirements[MEDIALIST]), [satisfies](aim:juicebar.core#Requirements[MEDIATYPES])
+- No save of its own and no breadcrumb — [satisfies](aim:juicebar.offers.articlemedia#Requirements[AMEDIASAVE])
+
+### Actions
+
+- Add media — [exposes](aim:juicebar.offers.articlemedia#Operation:AddOfferArticleMedia)
+- Edit — [exposes](aim:juicebar.offers.articlemedia#Operation:UpdateOfferArticleMedia)
+- Delete — [exposes](aim:juicebar.offers.articlemedia#Operation:RemoveOfferArticleMedia)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/media/offer-article-media.component.ts#OfferArticleMediaComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/media/media.component.ts#MediaComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred
+
+## Operation: AddOfferArticleMedia
+
+### Summary
+
+A staff member uploads a file to an offer's article under one of the collection's media types.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+media: part(juicebar.core#Media) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The file is kept in the file store under the article; a card or media image of a ticket or coupon becomes that content of the first stock's asset; the file is added to the article's files — [invokes](aim:juicebar#Capability:MediaStorage), [invokes](aim:juicebar.offers.articlemedia#Capability:AssetContent), [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.offers.articlemedia#Requirements[AMEDIAADD]), [satisfies](aim:juicebar.core#Requirements[MEDIATYPES]), [satisfies](aim:juicebar.core#Requirements[MEDIASIZE])
+- "Image was added" shows without regard to the answer, and the article is read again — [satisfies](aim:juicebar.offers.articlemedia#Requirements[AMEDIAADD])
+- The backend refuses the adding without the `update` permission of `articles:role` — [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/media/offer-article-media.component.ts#OfferArticleMediaComponent.added` — as: component
+- binds: `service:juicechain:assets#setContentProperty` — as: handler
+- binds: `service:juicecommerce:articles#addMedia` — as: handler
+- provenance: inferred
+
+## Operation: UpdateOfferArticleMedia
+
+### Summary
+
+A staff member changes a file's details on an offer's article: its name, title, description, alternative text and media type.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+mediaId: string required ref(juicebar.core#Media.id)
+key: string
+mediaType: map(string)
+name: map(string)
+title: map(string)
+description: map(string)
+alt_text: map(string)
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The file's details are replaced with the ones given — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.core#Requirements[MEDIALIST])
+- "Media was updated" shows and the article is read again; a refusal shows the backend's error as it stands — [satisfies](aim:juicebar.offers.articlemedia#Requirements[AMEDIAEDIT])
+- The backend refuses it without the `update` permission of `articles:role` — [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/media/offer-article-media.component.ts#OfferArticleMediaComponent.updated` — as: component
+- binds: `service:juicecommerce:articles#updateMedia` — as: handler
+- provenance: inferred
+
+## Operation: RemoveOfferArticleMedia
+
+### Summary
+
+A staff member removes a file from an offer's article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+media: part(juicebar.core#Media) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Expects
+
+- The staff member confirmed the removal.
+
+### Ensures
+
+- The file is no longer among the article's files, no notice shows, and the article is read again — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.core#Requirements[MEDIALIST]), [satisfies](aim:juicebar.offers.articlemedia#Requirements[AMEDIAREMOVE])
+- The backend refuses it without the `update` permission of `articles:role` — [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/media/offer-article-media.component.ts#OfferArticleMediaComponent.removed` — as: component
+- binds: `service:juicecommerce:articles#removeMedia` — as: handler
+- provenance: inferred
+
+## Operation: UploadArticleImageByRoute
+
+### Summary
+
+A module of the project uploads an image for an offer's article through the backend's HTTP route, or builds an image's address, with the offers service.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+offerId: string ref(juicebar.offers#Offer.id)
+image: string
+imageId: string
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- `uploadArticleImage` uploads the image to `/juicebox/offers/article/:id/image/:offerId` and returns the backend's answer; `fetchArticleImage` returns the image's address under the backend's endpoint and sends nothing — [invokes](aim:juicebar.offers#Capability:OfferRoutes), [satisfies](aim:juicebar.offers.articlemedia#Requirements[AMEDIACALLS]), [satisfies](aim:juicebar.offers#Requirements[OFFSERVICE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.uploadArticleImage` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.fetchArticleImage` — as: component
+- binds: `UPLOAD /juicebox/offers/article/:id/image/:offerId` — as: handler
+- provenance: inferred
+
+## Capability: AssetContent
+
+### Summary
+
+The ledger's (JuiceChain's) content of an asset: setting one content property of it.
+
+### Operations
+
+- `SetContentProperty(assetId, property, value) -> result`
+
+### Bindings
+
+- binds: `service:juicechain:assets#setContentProperty` — as: SetContentProperty
+- provenance: inferred

@@ -83,6 +83,7 @@ const FA_TO_MATERIAL: Record<string, string> = {
   'fa-heart': 'favorite',
   'fa-bookmark': 'bookmark',
   'fa-tag': 'label',
+  'fa-shopping-basket': 'shopping_basket',
   'fa-shopping-cart': 'shopping_cart',
   'fa-credit-card': 'credit_card',
   'fa-money': 'attach_money',

@@ -1,0 +1,149 @@
+---
+aim: juicebar.offers.articleschedule
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer article schedule
+
+## Summary
+
+The Schedule tab of the "Edit article" dialog, opened from an offer's Articles tab for an article of type `schedule`: the dates of the article's schedule, each a start and an end on one day with a quantity. Staff add a date in the articles module's "Add date" dialog, change one in its "Edit date" dialog and delete one; each change goes to the articles module's schedule route at once, and the schedule it answers is shown. The article is the one the dialog read; the dialog shows no "Save" on this tab.
+
+## Requirements
+
+- **ASCHEDLIST** — The tab lists the dates of the article's schedule (`schedule.dates`), all on one page, in the order the schedule keeps them: "Start date" and "End date", each as day.month.two-digit year and hours:minutes, "Quantity", and "Action", a delete button. A click on the title of "Start date", "End date" or "Quantity" sorts the dates by it, again the other way, as the old table did. An article without a schedule lists none.
+- **ASCHEDADD** — "Add date" opens the articles module's "Add date" dialog for the article, with the article's ledger asset (`attributes.asset`) and the schedule's dates: its fields, their starting values, its check against the asset's amount and its warning are the articles module's. Here a click outside the dialog closes it too, as do Escape, the × and "Cancel", without adding.
+- **ASCHEDEDIT** — A click on a date opens the articles module's "Edit date" dialog for it, with the date's day, start time, end time and quantity. "Update" saves them for that date; a click outside the dialog, Escape, the × and "Cancel" close it unchanged.
+- **ASCHEDDELETE** — The delete button removes the date at once, without a question.
+- **ASCHEDSAVE** — Each change is sent at once to the articles module's schedule route of the article: `add` with the new date, `update` with the date and its id, `delete` with the date's id. The schedule in the answer replaces the dates shown and the schedule of the dialog's article. No notice shows and a refusal is not reported. The dialog shows no "Save" on this tab.
+- **ASCHEDCRUMB** — Opening the tab leaves the breadcrumb as the offer's page set it (the old tab set it to "Articles" and the article's name, leading to `/main/article`; left out on the owner's ruling of 2026-12-03).
+
+## Tests
+
+- A date from 10:00 to 12:00 on 1 December 2026 with quantity 5 shows "01.12.26 10:00" under "Start date", "01.12.26 12:00" under "End date" and 5.
+- With an asset amount of 100 and dates holding 80, adding a date with quantity 30 shows "Not enough assets to issue schedule, your maximum quantity is 20" and adds nothing.
+- A click outside "Add date" closes it and adds nothing.
+- Changing a date's quantity in "Edit date" and pressing "Update" sends `update` with the date's id and lists the answered schedule.
+- Pressing a date's delete button sends `delete` with its id and asks nothing.
+
+## View: OfferArticleSchedule
+
+### Summary
+
+The Schedule tab of the "Edit article" dialog.
+
+### Display
+
+- The schedule's dates with their start, end and quantity, and a delete button on each — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles.schedule#Record:ArticleSchedule), [reads](aim:juicebar.articles.schedule#Record:ScheduleDate), [satisfies](aim:juicebar.offers.articleschedule#Requirements[ASCHEDLIST]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- "Add date", opening the articles module's dialog, which here a click outside closes — [satisfies](aim:juicebar.offers.articleschedule#Requirements[ASCHEDADD])
+- A click on a date, opening the articles module's "Edit date", which here a click outside closes — [satisfies](aim:juicebar.offers.articleschedule#Requirements[ASCHEDEDIT])
+- The breadcrumb left as the offer's page set it — [satisfies](aim:juicebar.offers.articleschedule#Requirements[ASCHEDCRUMB])
+
+### Actions
+
+- Add date — [navigates](aim:juicebar.articles.schedule#View:AddDateDialog)
+- Open a date — [navigates](aim:juicebar.articles.schedule#View:EditDateDialog)
+- Add, in "Add date" — [exposes](aim:juicebar.offers.articleschedule#Operation:AddOfferScheduleDate)
+- Update, in "Edit date" — [exposes](aim:juicebar.offers.articleschedule#Operation:UpdateOfferScheduleDate)
+- Delete —[exposes](aim:juicebar.offers.articleschedule#Operation:DeleteOfferScheduleDate)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/schedule/offer-article-schedule.component.ts#OfferArticleScheduleComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/schedule/add-date-dialog.component.ts#AddDateDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/details/schedule/edit-date-dialog.component.ts#EditDateDialogComponent` — as: component
+- binds: `service:juicecommerce:offers#getArticle` — as: handler
+- provenance: inferred
+
+## Operation: AddOfferScheduleDate
+
+### Summary
+
+A staff member adds a date to the schedule of an offer's article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+from: datetime required
+till: datetime required
+quantity: number required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Expects
+
+- The quantities of the schedule's dates and the new quantity together are not more than the amount of the article's ledger asset.
+
+### Ensures
+
+- The schedule route adds the date as `add`, and the schedule it answers is shown, without a notice — [invokes](aim:juicebar.articles#Capability:ArticleRoutes), [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.schedule#Record:ArticleSchedule), [satisfies](aim:juicebar.offers.articleschedule#Requirements[ASCHEDSAVE]), [satisfies](aim:juicebar.offers.articleschedule#Requirements[ASCHEDADD])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/schedule/offer-article-schedule.component.ts#OfferArticleScheduleComponent.addDate` — as: component
+- binds: `PUT /juicebox/articles/:id/schedule` — as: handler
+- provenance: inferred
+
+## Operation: UpdateOfferScheduleDate
+
+### Summary
+
+A staff member changes a date of the schedule of an offer's article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+dateId: string required
+from: datetime required
+till: datetime required
+quantity: number required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The schedule route changes the date as `update`, and the schedule it answers is shown, without a notice — [invokes](aim:juicebar.articles#Capability:ArticleRoutes), [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.schedule#Record:ArticleSchedule), [satisfies](aim:juicebar.offers.articleschedule#Requirements[ASCHEDSAVE]), [satisfies](aim:juicebar.offers.articleschedule#Requirements[ASCHEDEDIT])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/schedule/offer-article-schedule.component.ts#OfferArticleScheduleComponent.editDate` — as: component
+- binds: `PUT /juicebox/articles/:id/schedule` — as: handler
+- provenance: inferred
+
+## Operation: DeleteOfferScheduleDate
+
+### Summary
+
+A staff member deletes a date of the schedule of an offer's article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+dateId: string required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The schedule route removes the date as `delete`, at once and without a question, and the schedule it answers is shown — [invokes](aim:juicebar.articles#Capability:ArticleRoutes), [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.schedule#Record:ArticleSchedule), [satisfies](aim:juicebar.offers.articleschedule#Requirements[ASCHEDDELETE]), [satisfies](aim:juicebar.offers.articleschedule#Requirements[ASCHEDSAVE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/schedule/offer-article-schedule.component.ts#OfferArticleScheduleComponent.delete` — as: component
+- binds: `PUT /juicebox/articles/:id/schedule` — as: handler
+- provenance: inferred

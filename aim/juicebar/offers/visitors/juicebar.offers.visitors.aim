@@ -1,0 +1,88 @@
+---
+aim: juicebar.offers.visitors
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer visitors
+
+## Summary
+
+The Visitors tab of an opened offer: the customers who bought the offer's articles, with how many they bought, as the backend gathers them from the locked orders. The list is read once and shown ten rows to a page; the tab changes nothing.
+
+## Requirements
+
+- **VISLOAD** — The tab reads the offer, then its visitors with the page 0 and the page size 100. While they are read a spinner shows in place of the page buttons; where they cannot be read, the spinner stops and the list stays empty.
+- **VISGATHER** — The backend gathers the visitors article by article, over the offer's articles that are not archived, the newest article first: for each locked order holding the article, the order's customer, with the quantity of the article in that order (the last such line of the order counting). One customer, by email, is one row per article, the quantities of their orders added up; a customer who bought two of the offer's articles is two rows. The page and page size are not applied: every visitor comes at once, and the count is the number of rows. An offer without articles, or with only archived ones, has no visitors.
+- **VISCOLS** — The list has the columns "Name", the visitor's first name and last name; "Asset", empty, as the backend sends no asset for a visitor; "Quantity", the quantity; "Details", empty for the same reason; and "Actions". Nothing shows when there are no visitors; a click on a row marks it.
+- **VISPAGES** — The backend sends every visitor at once; the list shows them ten to a page, the first page at first. Once the visitors are read, the pager shows under the list for the count in pages of 10: the range ("1–10 of 25"), previous and next arrows, and the first page, the last page and the two pages either side of the page chosen, with ellipses between, without first and last buttons. Choosing a page shows that page's rows. — from: the owner, 2026-12-03
+- **VISACTIONS** — The "Actions" column holds no buttons: the old edit and deactivate buttons had no action behind them and are not shown.
+- **VISCRUMB** — The breadcrumb shows "Offer", linking to `/main/offers`, and the offer's name in the admin's language.
+- **VISLEAVE** — Leaving the tab never asks about changes not saved: the tab changes nothing — from [juicebar.offers#Requirements[OFFUNSAVED]]
+
+## Tests
+
+- A customer who bought 2 of the offer's first article in one locked order and 1 in another shows one row with Quantity 3.
+- A customer who bought both of an offer's two articles shows two rows.
+- A visitor whose `title` is "Dr" shows nothing under "Asset"; the "Asset" and "Details" columns are empty on every row.
+- An offer with 25 visitors shows the first 10 rows and three page buttons; choosing page 3 shows the last 5.
+- No row has an edit or a deactivate button, whatever the staff member's permissions.
+- When the visitors cannot be read, the spinner stops and the list is empty.
+- An offer without articles shows an empty list.
+
+## Record: OfferVisitor
+
+### Summary
+
+One row of the offer's visitors: a customer who bought one of the offer's articles, with the quantity.
+
+### Schema
+
+```schema
+id: string required ref(juicebar.entities#Customer.id)
+firstname: string
+lastname: string
+email: string
+title: string
+quantity: integer
+```
+
+### Constraints
+
+- A row is the customer as the customers module keeps it, with the quantity added; there is one row per customer email per article of the offer.
+
+### Bindings
+
+- binds: `service:juicecommerce:offers#fetchOfferVisitors` — as: model
+- provenance: inferred
+
+## View: VisitorsTab
+
+### Summary
+
+The Visitors tab of an opened offer.
+
+### Display
+
+- The offer, then its visitors, with a spinner while they are read and none once a read failed — [reads](aim:juicebar.offers#Record:Offer), [reads](aim:juicebar.offers.visitors#Record:OfferVisitor), [satisfies](aim:juicebar.offers.visitors#Requirements[VISLOAD])
+- The visitors as the backend gathers them from the locked orders of the offer's articles — [reads](aim:juicebar.commerce#Record:Order), [reads](aim:juicebar.entities#Record:Customer), [satisfies](aim:juicebar.offers.visitors#Requirements[VISGATHER])
+- The columns Name, Asset, Quantity, Details and Actions, Asset and Details empty — [satisfies](aim:juicebar.offers.visitors#Requirements[VISCOLS])
+- Ten rows to a page and the page buttons — [satisfies](aim:juicebar.offers.visitors#Requirements[VISPAGES])
+- No buttons under "Actions" — [satisfies](aim:juicebar.offers.visitors#Requirements[VISACTIONS])
+- The breadcrumb "Offer" and the offer's name — [satisfies](aim:juicebar.offers.visitors#Requirements[VISCRUMB])
+- No question on leaving — [satisfies](aim:juicebar.offers.visitors#Requirements[VISLEAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFUNSAVED])
+- The tab itself shown to staff with `offers:role#visitors`, as OFFTABS says, the visitors read with `offers:role` on the backend — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar.offers#Requirements[OFFTABS])
+
+### Layout
+
+- The list fills the tab, its rows 50 pixels high; the page buttons, or the spinner, under it.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/visitors/offer-visitors.component.ts#OfferVisitorsComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.getOfferVisitors` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- binds: `service:juicecommerce:offers#fetchOfferVisitors` — as: handler
+- provenance: inferred

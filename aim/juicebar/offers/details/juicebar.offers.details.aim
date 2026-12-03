@@ -1,0 +1,185 @@
+---
+aim: juicebar.offers.details
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer details
+
+## Summary
+
+An opened offer and its Details tab. The offer's page reads the offer and shows its tabs; each tab reads the offer for itself. The Details tab edits the offer's name, short description, type, categories, address, regions, venues, dates, switches and password in the admin's language, shows the offer's preview link, and for AMG the categories it is also shown in. Saving stores the changes, with the coordinates of the address, and loads the whole page again; a refusal is shown and the tab stays as it is.
+
+## Requirements
+
+- **DETOPEN** — Opening an offer at `/main/offers/details/:id` opens its Details tab. The page reads the `amgshop` configuration and the offer, and shows the tabs labelled "Details", "Content", "Attribute", "Media", "Articles", "AMG Contents", "Vehicles", "Suggested Events", "Visitors" and "AMG ABM Dashboard", in that order and as OFFTABS says, above every page under the offer, AMG's deals page included. Over the tabs, the page's header shows the offer's name in the admin's language, else in its first language, as the lib's other record pages do (the old page had none); no header shows where the offer cannot be read, and a failed read of the configuration or of the offer leaves the other's part shown. Each tab reads the offer itself and sets the breadcrumb — from [juicebar.offers#Requirements[OFFTABS]]
+- **DETLOAD** — The tab reads the offer with its preview link in `de_DE`, then the categories, the regions, the venues and the `amgshop` configuration. Where the offer cannot be read, the form shows empty. A slug, a short description or attributes the offer lacks start empty. A location kept as a list is taken as its first entry. The address fields show only where the offer has a location (an empty one included); an offer with no location stored, or `null`, shows none.
+- **DETFORM** — The tab shows, in this order: "Name", marked "*", the offer's name in the admin's language, with the placeholder "Name", required, showing "You must include a name" when left empty after it was touched; "Short description", the short description in the admin's language, with the placeholder "Short description", at most 300 characters, showing "Text is too long" beyond that; "Type", a choice of the offer types, each by its label in bold, with the placeholder "Type", typing searching the labels, which can be cleared; "Categories"; with `amgshop` "Additional display in category"; where the offer has a location "Street", "Postcode", "City" and "Country"; "Select region"; "Select venue"; "Start date" with "From time" and "End date" with "To time"; "Archived" and "Public"; "Preview" and "Password protection"; and "Save". The address fields are not required — from [juicebar.offers#Requirements[OFFTYPES]]
+- **DETCATS** — "Categories" is a choice of several, with the placeholder "Categories": the first-level categories (those without a parent) among the first 100 categories in the order they were created, each by its name in its first language, typing searching those names. A chosen category shows with a × that removes it, and an × in the field removes them all. The offer's `categories` are the ones chosen.
+- **DETAMG** — With the `amgshop` configuration, "Additional display in category", a choice of several with the placeholder "Additional category", offers the same categories for the offer's `additional_categories`, chosen and removed as in "Categories", on a row of its own, in the right half. Without it the field is not shown and nothing of it is sent — from [juicebar.offers#Requirements[OFFCONFIG]]
+- **DETADDRESS** — "Street", "Postcode" and "City" are texts with their label as placeholder. "City" edits the city in the admin's language where the offer keeps it per language, the other languages staying as they are, and the one text otherwise. "Country", with the placeholder "Country", is a choice of the admin's fixed list of countries, named in German for an admin working in `de_DE` and in English otherwise, typing searching the names; the country's code is stored.
+- **DETPLACES** — "Select region", with the placeholder "Location", is a choice of several of all locations of type `region`, for the offer's `attributes.location`; "Select venue", with the placeholder "Venue", a choice of several of all venues of the backend's `venues` service, for `attributes.venues`. Both name an entry in the admin's language, else in the first language that has a name, after that language's code in brackets, such as "[DE]". Typing in "Select region" searches the names shown; typing in "Select venue" finds the venues whose English or German name contains the text, in any case. In both, a chosen entry shows with a × that removes it, and an × in the field removes them all.
+- **DETDATES** — "Start date" and "End date" are dates, written and shown as `dd-mm-yyyy`, with the placeholder "dd-mm-yyyy" (the old field's placeholder read "yyyy-mm-dd" against the dates' form; it follows the form on the owner's ruling of 2026-12-03) and a calendar button; the calendar of "End date" offers no day before the start date. "From time" and "To time" give hours and minutes. They show the offer's `startDate` and `endDate` in local time, and are empty where the offer has none.
+- **DETSWITCH** — "Archived", "Public" and "Preview" are switches for the offer's `archived`, `public` and `preview`. Switching "Public" on while "Preview" is on switches "Preview" off; switching "Preview" on while "Public" is on switches "Public" off; switching either off changes nothing else.
+- **DETPREVIEW** — Under "Preview" stands "Previewed offer can be accessed with a direct link. Example:" and, where the backend built the offer's preview link, the backend's address followed by "/de-de/" and the link, opening in a new window; otherwise the backend's address followed by "/de-de/countrySlug/regionSlug/billboardSlug/offerSlug" as text. The backend builds the link from the first billboard that holds the offer and has a contact location: the slugs of the country, the region (the billboard's first contact location), the billboard and the offer, joined by "/", each in `de_DE`, else in `en_GB`, so that they match the "/de-de/" path. The country is the location of type `country` with the region's first address's country. Without such a billboard, region or country, or without one of the four slugs, there is no link.
+- **DETPASSWORD** — "Password protection", a text with the placeholder "Password protection", holds the offer's `attributes.password`, with "Empty field means no password protection" under it.
+- **DETSAVE** — "Save" is on for staff with `offers:role#update` or `offers:role#updated`, and off for others; the tab checks no other permission. Save marks every field as touched; while "Name" is empty or "Short description" too long nothing is sent and the messages show. Otherwise it sends: the name, with every language, the admin's language's as typed; the slug, the admin's language's made from the name in the admin's language where it has one (in lower case, with ä, ö, ü and ß written ae, oe, ue and ss, spaces as "-", every character other than a–z, digits, "_" and "-" left out, and no "-" twice or at either end); the short description; the start date with "From time" and the end date with "To time", in local time, a date without a time at 00:00 and no date as none; the offer's `isPrivate` as stored; Public, Archived and Preview; the type; the categories; the offer's attributes as read, with the regions (a single one as a list), the venues and the password, without `previewLink`; where the offer has a location, its street, postcode, city (kept per language with the admin's language's text replaced, or as one text) and country; and with `amgshop` the additional categories. Where street, city and country are given, the attributes also get the coordinates of the first match the address lookup finds for the country's code, the city in the admin's language and the street, none where nothing is found. Once saved, no notice shows and the whole page loads again. When the backend refuses it, or does not answer, its error shows through the dictionary as an error, titled "Error" as on the Attributes tab, the tab stays as it is with the changes kept, and they still count as not saved.
+- **DETCRUMB** — The breadcrumb shows "Offer", linking to `/main/offers`, and the offer's name in the admin's language.
+- **DETUNSAVED** — Leaving the tab after a field was changed by hand asks "Are you sure you want to continue without saving changes?", without a title, with "Cancel" and "Ok"; a click outside does not close it. Ok leaves; Cancel, the × and the Escape key stay. Changing only "Archived", "Public" or "Preview" does not count as a change. Nothing is asked where the juicebox options set `unsaved_changes_guard` to false — from [juicebar.offers#Requirements[OFFUNSAVED]]
+
+## Tests
+
+- Opening `/main/offers/details/<id>` shows the Details tab, and the tabs "Details", "Content", "Attribute", "Media", "Articles"; with `amgshop` also "AMG Contents", "Vehicles" and "Suggested Events" after "Articles".
+- Without the `amgshop` configuration there is no "Additional display in category"; with it, the field shows the offer's `additional_categories`.
+- A category with a parent is not offered under "Categories".
+- An offer whose location city is `{"de_DE": "München", "en_GB": "Munich"}` shows "Munich" to an admin working in `en_GB`; changing it to "Munich City" and saving stores `{"de_DE": "München", "en_GB": "Munich City"}`.
+- An offer stored without `location` shows no address fields, and saving it stores its other fields without a location.
+- An offer stored without a short description shows every field filled and an empty "Short description".
+- Switching "Public" on while "Preview" is on switches "Preview" off.
+- An offer in no billboard shows the backend's address followed by "/de-de/countrySlug/regionSlug/billboardSlug/offerSlug".
+- For an admin working in `en_GB`, an offer with a preview link shows it with the `de_DE` slugs after "/de-de/".
+- Emptying "Name" and saving shows "You must include a name" and sends nothing.
+- A short description of 301 characters shows "Text is too long" and is not saved.
+- A staff member with `offers:role#updated` and without `offers:role#update` has "Save" on; one with neither has it off.
+- Saving the name "Grüße Fest 2026" in `en_GB` sends the `en_GB` slug "gruesse-fest-2026".
+- Choosing "Start date" 2026-12-01 with "From time" 10:30 and saving sends 1 December 2026, 10:30 local time; an emptied "End date" is sent as none.
+- Saving with street, city and country given stores the address's coordinates in `attributes.coordinates`.
+- Saving shows no notice and loads the page again; when the backend refuses it, its error shows, the tab keeps the changes, and opening Content asks before leaving.
+- Changing "Short description" and opening Content asks "Are you sure you want to continue without saving changes?"; changing only "Archived" and opening Content does not ask.
+
+## Record: Venue
+
+### Summary
+
+One venue of the backend's `venues` service, offered under "Select venue".
+
+### Schema
+
+```schema
+id: string required unique
+name: map(string)
+```
+
+### Constraints
+
+- `name` holds one text per language code, such as `en_GB` or `de_DE`.
+
+### Bindings
+
+- binds: `service:venues#fetch` — as: model
+- provenance: inferred
+
+## View: OfferPage
+
+### Summary
+
+An opened offer: its tabs and the open tab.
+
+### Display
+
+- The `amgshop` configuration, the offer's name as the page's header, and the tabs "Details", "Content", "Attribute", "Media", "Articles", "AMG Contents", "Vehicles", "Suggested Events", "Visitors" and "AMG ABM Dashboard", shown as the configuration and the staff member's permissions decide, above every page under the offer — [reads](aim:juicebar.offers#Record:AmgShopConfiguration), [satisfies](aim:juicebar.offers.details#Requirements[DETOPEN]), [satisfies](aim:juicebar.offers#Requirements[OFFTABS]), [satisfies](aim:juicebar.offers#Requirements[OFFCONFIG])
+
+### Actions
+
+- Details — [navigates](aim:juicebar.offers.details#View:DetailsTab)
+- Content — [navigates](aim:juicebar.offers.content#View:ContentTab)
+- Attribute — [navigates](aim:juicebar.offers.attributes#View:AttributesTab)
+- Media — [navigates](aim:juicebar.offers.media#View:MediaTab)
+- Visitors — [navigates](aim:juicebar.offers.visitors#View:VisitorsTab)
+
+### Layout
+
+- The offer's name as the page's header; the tabs in a row under it, the open tab under them.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/offer-details.component.ts#OfferDetailsComponent` — as: component
+- binds: `service:juicebox:configuration:service#getByKey` — as: handler
+- provenance: inferred
+
+## View: DetailsTab
+
+### Summary
+
+The Details tab of an opened offer.
+
+### Display
+
+- The offer with its preview link in `de_DE`, the categories, the regions, the venues and the `amgshop` configuration; an empty form where the offer cannot be read, empty fields for what the offer lacks — [reads](aim:juicebar.offers#Record:Offer), [reads](aim:juicebar.categories#Record:Category), [reads](aim:juicebar.locations#Record:Location), [reads](aim:juicebar.offers.details#Record:Venue), [reads](aim:juicebar.offers#Record:AmgShopConfiguration), [satisfies](aim:juicebar.offers.details#Requirements[DETLOAD])
+- Name, Short description, Type, Categories, the address, Select region, Select venue, the dates and times, the switches, Password protection and Save, in that order, with the messages under Name and Short description — [reads](aim:juicebar.offers#Record:OfferType), [satisfies](aim:juicebar.offers.details#Requirements[DETFORM]), [satisfies](aim:juicebar.offers#Requirements[OFFTYPES])
+- "Categories": the first-level categories among the first 100 — [reads](aim:juicebar.categories#Record:Category), [satisfies](aim:juicebar.offers.details#Requirements[DETCATS])
+- With `amgshop`, "Additional display in category" — [reads](aim:juicebar.offers#Record:AmgShopConfiguration), [satisfies](aim:juicebar.offers.details#Requirements[DETAMG]), [satisfies](aim:juicebar.offers#Requirements[OFFCONFIG]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- Street, Postcode, City in the admin's language and Country, where the offer has a location — [satisfies](aim:juicebar.offers.details#Requirements[DETADDRESS])
+- Select region and Select venue — [reads](aim:juicebar.locations#Record:Location), [reads](aim:juicebar.offers.details#Record:Venue), [satisfies](aim:juicebar.offers.details#Requirements[DETPLACES])
+- Start date, From time, End date and To time — [satisfies](aim:juicebar.offers.details#Requirements[DETDATES])
+- Archived, Public and Preview, Public and Preview switching each other off — [satisfies](aim:juicebar.offers.details#Requirements[DETSWITCH])
+- The preview text and the offer's preview link, or the example address — [satisfies](aim:juicebar.offers.details#Requirements[DETPREVIEW])
+- Password protection and its hint — [satisfies](aim:juicebar.offers.details#Requirements[DETPASSWORD])
+- "Save", on with `offers:role#update` or `offers:role#updated` — [satisfies](aim:juicebar.offers.details#Requirements[DETSAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFROLE])
+- The breadcrumb "Offer" and the offer's name — [satisfies](aim:juicebar.offers.details#Requirements[DETCRUMB])
+- The question before leaving with changes not saved — [satisfies](aim:juicebar.offers.details#Requirements[DETUNSAVED]), [satisfies](aim:juicebar.offers#Requirements[OFFUNSAVED])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.offers.details#Operation:UpdateOfferDetails)
+
+### Layout
+
+- Two fields to a row: Name and Short description, Type and Categories, then Additional display in category in the right half. Street, Postcode, City and Country share one row; Select region and Select venue the next. Start date with From time and End date with To time stand side by side. Archived and Public share a row; Preview with its text and Password protection with its hint the last one, "Save" at its right end.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/details-tab/offer-details-tab.component.ts#OfferDetailsTabComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/guards/unsaved-changes.guard.ts#unsavedChangesGuard` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- binds: `service:juicecommerce:categories#fetch` — as: handler
+- binds: `service:locations:service#fetch` — as: handler
+- binds: `service:venues#fetch` — as: handler
+- binds: `service:juicebox:configuration:service#getByKey` — as: handler
+- provenance: inferred
+
+## Operation: UpdateOfferDetails
+
+### Summary
+
+A staff member saves the Details tab of an offer.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+name: map(string) required
+slug: map(string)
+shortDescription: map(string)
+startDate: datetime
+endDate: datetime
+isPrivate: boolean
+public: boolean
+archived: boolean
+preview: boolean
+type: ref(juicebar.offers#OfferType.type)
+categories: list(ref(juicebar.categories#Category.id))
+attributes: map(string)
+location: map(string)
+additional_categories: list(ref(juicebar.categories#Category.id))
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The address's coordinates are looked up where street, city and country are given — [invokes](aim:juicebar.locations#Capability:Geocoding), [satisfies](aim:juicebar.offers.details#Requirements[DETSAVE])
+- Every field sent is stored over the offer's, the attributes and the location replacing the offer's whole, a city kept per language keeping its other languages; the categories, the additional categories and the attribute values that are ids, also inside a list, are stored as ids, and the dates as dates; the slug of the name's first language is made again from that language's name, unique among the offers; `offer:updated` is announced — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.details#Requirements[DETSAVE])
+- Once saved, no notice shows and the whole page loads again; a refusal, or no answer, shows the backend's error and keeps the tab and its changes, still counted as not saved — [satisfies](aim:juicebar.offers.details#Requirements[DETSAVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/details-tab/offer-details-tab.component.ts#OfferDetailsTabComponent.update` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.updateOffer` — as: component
+- binds: `service:juicecommerce:offers#updateOffer` — as: handler
+- provenance: inferred

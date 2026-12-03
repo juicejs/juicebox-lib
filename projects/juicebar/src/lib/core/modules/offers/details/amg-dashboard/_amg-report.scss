@@ -1,0 +1,199 @@
+// What AMG's dashboard and deals pages share: the two boxes of figures, the state buttons with their counts, the
+// list with a booking's or deal's details under its row, and the colours of the state icons
+@use '../../../../../breakpoints' as *;
+
+// The gauges on the left and the table or chart on the right, each in a box; one under the other on a phone
+.amg-graphs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+
+  @include phone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.amg-box {
+  display: block;
+  min-width: 0;
+  padding: 20px;
+}
+
+.amg-gauges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  gap: 8px;
+}
+
+.amg-gauge {
+  text-align: center;
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
+// The old spinner stood in the middle, with room above and below
+.amg-spinner {
+  display: flex;
+  justify-content: center;
+  padding: 10vh 0;
+}
+
+// The state buttons, the last update and Update on the left; the choices on the right
+.amg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.amg-states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+// A button's count: a pill in the button's own colour
+.amg-count {
+  min-width: 1em;
+  margin-left: 6px;
+  justify-content: center;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+}
+
+.amg-updated {
+  margin: 0 8px 0 32px;
+  color: var(--color-text-primary);
+  font-size: 13px;
+
+  @include phone {
+    margin-left: 0;
+  }
+}
+
+.amg-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  app-form-field {
+    width: 200px;
+    max-width: 100%;
+  }
+
+  // The choices stand in a line with the buttons
+  ::ng-deep .app-form-field {
+    margin-bottom: 0;
+  }
+}
+
+// The list: a table in a box that scrolls sideways where it is wider than the page
+.amg-list {
+  overflow-x: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+
+  table.data-table {
+    min-width: 1100px;
+    border: none;
+    border-radius: 0;
+  }
+
+  .amg-cell-number {
+    white-space: nowrap;
+  }
+}
+
+tr.amg-row--clickable {
+  cursor: pointer;
+}
+
+// The arrow that opens a row's details, with what the cell shows
+.amg-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 2px;
+  }
+}
+
+// A row's details: its people, then its services or products
+tr.amg-detail-row:hover {
+  background: transparent;
+}
+
+td.amg-detail-cell {
+  padding: 0 0 12px 20px;
+}
+
+.amg-details {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    padding: 8px 12px;
+    text-align: left;
+    vertical-align: top;
+    border-top: 1px solid var(--color-border);
+  }
+
+  th {
+    color: var(--color-text-secondary);
+    font-weight: 600;
+  }
+
+  .amg-details-state {
+    width: 300px;
+  }
+
+  // The gap the old table left before the services
+  .amg-details-gap td {
+    height: 16px;
+    padding: 0;
+    border-top: none;
+  }
+}
+
+.amg-pager {
+  display: block;
+  margin-top: 12px;
+}
+
+// The state icons' colours, as the old pages drew them; the blues and greens follow the theme
+.amg-tone-blue { color: var(--color-tertiary); }
+.amg-tone-navy { color: var(--color-tertiary-dark); }
+.amg-tone-green { color: var(--color-success); }
+.amg-tone-red { color: var(--color-error); }
+.amg-tone-orange { color: #ff8c00; }
+.amg-tone-orangered { color: #ff4500; }
+.amg-tone-amber { color: #ffa500; }
+.amg-tone-purple { color: #a006ff; }
+
+.amg-icon {
+  vertical-align: middle;
+}
+
+// An empty list: the message ngx-datatable showed
+td.amg-empty {
+  padding: 16px 12px;
+  color: var(--color-text-secondary);
+  text-align: center;
+}

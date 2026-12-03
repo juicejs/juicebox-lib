@@ -1,0 +1,31 @@
+@if (offer()) {
+  <app-card class="vehicles-card">
+    <form class="vehicles-form" [formGroup]="form">
+      <h3 class="vehicles-heading">{{ 'amg_vehicles_content' | translate }}</h3>
+
+      <app-form-field appearance="outline">
+        <app-label>{{ 'title' | translate }}*:</app-label>
+        <input appInput type="text" formControlName="title" />
+      </app-form-field>
+      <app-form-field appearance="outline">
+        <app-label>{{ 'headline' | translate }}*:</app-label>
+        <input appInput type="text" formControlName="headline" />
+      </app-form-field>
+      <app-form-field appearance="outline">
+        <app-label>{{ 'subline' | translate }}*:</app-label>
+        <input appInput type="text" formControlName="subline" />
+      </app-form-field>
+
+      <div class="vehicles-lists">
+        <span class="field-title">{{ 'vehicles' | translate }}:</span>
+        <app-amg-pick-lists [(available)]="available" [(chosen)]="chosen"
+                            [selectAllLabel]="'select_all' | translate" [deselectAllLabel]="'deselect_all' | translate" />
+      </div>
+
+      <div class="form-actions">
+        <button app-button appearance="raised" color="primary" [disabled]="saveDisabled()" [promiseBtn]="savePromise()"
+                (click)="save()">{{ 'save' | translate }}</button>
+      </div>
+    </form>
+  </app-card>
+}

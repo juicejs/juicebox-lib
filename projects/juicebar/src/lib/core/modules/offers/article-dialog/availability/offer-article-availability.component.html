@@ -1,0 +1,29 @@
+<form class="availability" [formGroup]="form">
+  <app-checkbox class="availability-general" [checked]="general()" (change)="general.set($event)">
+    {{ 'general' | translate }}
+  </app-checkbox>
+
+  @if (general()) {
+    <div class="availability-ends">
+      <div class="availability-end">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'from' | translate }}:</app-label>
+          <app-datepicker formControlName="fromDate" [placeholder]="'date_placeholder' | translate" />
+        </app-form-field>
+        <div class="availability-time" role="group" [attr.aria-label]="'from' | translate">
+          <app-timepicker formControlName="fromTime" />
+        </div>
+      </div>
+
+      <div class="availability-end">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'till' | translate }}:</app-label>
+          <app-datepicker formControlName="tillDate" [placeholder]="'date_placeholder' | translate" />
+        </app-form-field>
+        <div class="availability-time" role="group" [attr.aria-label]="'till' | translate">
+          <app-timepicker formControlName="tillTime" />
+        </div>
+      </div>
+    </div>
+  }
+</form>

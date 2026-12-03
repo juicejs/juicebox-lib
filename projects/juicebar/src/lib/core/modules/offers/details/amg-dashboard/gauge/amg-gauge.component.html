@@ -1,0 +1,12 @@
+<svg class="gauge" viewBox="0 0 190 190" role="img" [attr.aria-label]="ariaLabel()">
+  <path class="gauge-track" [attr.d]="arc" [attr.stroke-width]="lineWidth" />
+  <path class="gauge-value" [class.gauge-value--high]="high()" [attr.d]="arc" [attr.stroke-width]="lineWidth"
+        pathLength="1" [style.stroke-dasharray]="dash()" />
+  @if (extraShown(); as extra) {
+    <!-- The figure above the middle, the stock below it, as the old canvas drew them -->
+    <text class="gauge-figure" x="50%" y="50%" text-anchor="middle" dominant-baseline="text-after-edge">{{ figure() }}</text>
+    <text class="gauge-extra" x="50%" y="50%" text-anchor="middle" dominant-baseline="text-before-edge">{{ extra }}</text>
+  } @else {
+    <text class="gauge-figure" x="50%" y="50%" text-anchor="middle" dominant-baseline="central">{{ figure() }}</text>
+  }
+</svg>

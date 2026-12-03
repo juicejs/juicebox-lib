@@ -1,0 +1,24 @@
+<app-data-table [rows]="rows()"
+                [columns]="columns"
+                [totalCount]="count()"
+                [pageSize]="pageSize"
+                [pageSizeOptions]="pageSizeOptions"
+                [pageIndex]="pageIndex()"
+                [showPaginator]="loaded()"
+                [emptyMessage]="''"
+                idKey="rowIndex"
+                [activeId]="marked()"
+                (pageChange)="onPage($event)"
+                (rowClick)="mark($event)">
+  <ng-template [cellDef]="'name'" let-row>{{ row.firstname }} {{ row.lastname }}</ng-template>
+  <!-- The backend sends no asset for a visitor -->
+  <ng-template [cellDef]="'asset'" let-row></ng-template>
+  <ng-template [cellDef]="'details'" let-row></ng-template>
+  <ng-template [cellDef]="'actions'" let-row></ng-template>
+</app-data-table>
+
+@if (loading()) {
+  <div class="visitors-spinner">
+    <app-progress-spinner [diameter]="32" />
+  </div>
+}

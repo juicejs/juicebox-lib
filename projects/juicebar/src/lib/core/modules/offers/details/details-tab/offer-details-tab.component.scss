@@ -1,0 +1,75 @@
+@use '../../../../../breakpoints' as *;
+@use 'offer-card';
+
+:host {
+  display: block;
+}
+
+// Two fields to a row
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 24px;
+}
+
+// Street, Postcode, City and Country; the switches a quarter each
+.form-row--address,
+.form-row--quarters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+// "Save" at the right end of the last row, at its bottom
+.form-row--last .form-actions {
+  grid-column: 3 / span 2;
+  align-self: end;
+  margin-bottom: 14px;
+}
+
+// The type is shown in bold, as the old choice showed it
+:host ::ng-deep .offer-type .app-select-value {
+  font-weight: 700;
+}
+
+// The date takes the room the time picker leaves
+.date-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 12px;
+}
+
+.preview-text {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+
+  a {
+    color: var(--color-secondary);
+  }
+}
+
+.field-hint {
+  margin: -8px 0 14px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+@include phone {
+  .form-row,
+  .form-row--address,
+  .form-row--quarters,
+  .date-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // The empty half before "Additional display in category"
+  .form-row-gap {
+    display: none;
+  }
+
+  .form-row--last .form-actions {
+    grid-column: auto;
+  }
+}

@@ -59,7 +59,7 @@
         <app-form-field appearance="outline">
           <app-label>{{ 'categories' | translate }}</app-label>
           <app-select #categorySelect formControlName="categories"
-                      [multiple]="true" [searchable]="true" [externalSearch]="true" [bulkActions]="false"
+                      [multiple]="true" [clearable]="true" [searchable]="true" [externalSearch]="true" [bulkActions]="false"
                       [placeholder]="'categories' | translate"
                       (searchChange)="onCategorySearch($event)"
                       (selectionChange)="onCategoriesChange($event.value)">
@@ -74,7 +74,7 @@
         <div class="date-pair">
           <app-form-field appearance="outline">
             <app-label>{{ 'from' | translate }}</app-label>
-            <app-datepicker formControlName="startDate" placeholder="yyyy-mm-dd" />
+            <app-datepicker formControlName="startDate" placeholder="dd-mm-yyyy" />
           </app-form-field>
           <div class="time-field" role="group" aria-labelledby="article-from-time">
             <span class="field-title" id="article-from-time">{{ 'from_time' | translate }}</span>
@@ -84,7 +84,7 @@
         <div class="date-pair">
           <app-form-field appearance="outline">
             <app-label>{{ 'end_date' | translate }}</app-label>
-            <app-datepicker formControlName="endDate" placeholder="yyyy-mm-dd" [minDate]="startDate()" />
+            <app-datepicker formControlName="endDate" placeholder="dd-mm-yyyy" [minDate]="startDate()" />
           </app-form-field>
           <div class="time-field" role="group" aria-labelledby="article-to-time">
             <span class="field-title" id="article-to-time">{{ 'to_time' | translate }}</span>

@@ -1,0 +1,43 @@
+<app-data-table
+  [rows]="rows()"
+  [columns]="columns"
+  [totalCount]="count()"
+  [pageSize]="pageSize"
+  [pageSizeOptions]="pageSizeOptions"
+  [pageIndex]="page()"
+  [showPaginator]="!loading()"
+  [emptyMessage]="''"
+  [sort]="sort()"
+  (sortChange)="onSort($event)"
+  (pageChange)="changePage($event)"
+>
+  <ng-template [cellDef]="'name'" let-row>{{ row.firstname }} {{ row.lastname }}</ng-template>
+  <ng-template [cellDef]="'title'" let-row>{{ row.title | translate }}</ng-template>
+  <ng-template [cellDef]="'content'" let-row>
+    <span class="asset-content">
+      @for (item of row.content; track item.key) {
+        <span class="asset-content-item">
+          <span class="asset-content-label">
+            @if (item.labelCode) {
+              <span class="asset-content-code">[{{ item.labelCode }}]</span>
+            }
+            {{ item.label }}
+          </span>
+          @if (item.flag === null) {
+            <span>{{ item.text }}</span>
+          } @else if (item.flag) {
+            <app-icon class="mark mark--yes" [icon]="'check_circle'" />
+          } @else {
+            <app-icon class="mark mark--no" [icon]="'block'" />
+          }
+        </span>
+      }
+    </span>
+  </ng-template>
+</app-data-table>
+
+@if (loading()) {
+  <div class="visitors-loading" aria-busy="true">
+    <app-progress-spinner [diameter]="32" />
+  </div>
+}

@@ -1,0 +1,19 @@
+@if (hasStock) {
+  <form class="stocks" [formGroup]="form">
+    <div class="stocks-numbers">
+      @for (field of fields; track field.prop) {
+        <app-form-field appearance="outline">
+          <app-label>{{ field.label | translate }}:</app-label>
+          <input appInput type="number" [formControlName]="field.prop" />
+        </app-form-field>
+      }
+    </div>
+
+    @for (attribute of attributes; track attribute.key) {
+      <app-form-field appearance="outline">
+        <app-label>{{ attribute.key | translate }}:</app-label>
+        <input appInput type="text" [value]="attribute.text" disabled />
+      </app-form-field>
+    }
+  </form>
+}

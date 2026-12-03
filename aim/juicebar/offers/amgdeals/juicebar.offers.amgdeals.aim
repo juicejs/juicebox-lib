@@ -1,0 +1,281 @@
+---
+aim: juicebar.offers.amgdeals
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# AMG deals
+
+## Summary
+
+AMG's page of an offer's deals from Zoho, at the offer's address `offer-amg`, to which no tab leads. Gauges show the places sold, reserved and cancelled against the stock of the offer's events, a bar chart the products sold, and a list the deals with their contacts and products. Staff narrow the deals by state and by project ID, have the report read afresh from Zoho, open a deal's details dialog and open a deal in Zoho. Everything is read; the page changes nothing.
+
+## Requirements
+
+- **DEALADDR** — The page opens at `offer-amg` under an offer (`/main/offers/details/<id>/offer-amg`); no tab leads to it. It checks no configuration and no permission, and leaving it asks nothing. The breadcrumb shows "Offer", linking to `/main/offers`, and the offer's name in the admin's language — from [juicebar.offers#Requirements[OFFTABS]]
+- **DEALLOAD** — Opening the page reads the offer, then AMG's Zoho event report of the offer (`zoho` `getEventReport` with the offer's id, no options and no `update`), which the backend gives to any signed-in staff member and may give from what it kept of an earlier read. For a report with deals, the offer's articles are then read one by one, for their project IDs, and again, for the stock of those of type `event`; for a report without deals, only for the stock. Until then a spinner shows in place of the gauges and under the list. No notice shows.
+- **DEALBOOKED** — The booked states are "Gebucht", "Komplett abgerechnet", "Ohne Anzahlung, Komplett abgerechnet", "Vollständige Online Buchungen", "Neue Online Buchung", "Gebucht |  Mit Anzahlung", "Gebucht - Mit Anzahlung", "Gebucht |  Ohne Anzahlung", "Gebucht - Ohne Anzahlung" and "Angemahnt", the names with "|" written with two spaces after it, as the state icons have them. The whole report and a project ID count by this one set.
+- **DEALGAUGES** — Three gauges stand in a row, each under its label: "Booked", the total sales, with the events' stock written below the figure; "Reserved", the report's count for the state "Option", else for "Qualifikation"; and "Storno", its count for "Storniert". A count the report lacks shows 0 (the old gauge wrote "nan"; fixed on the owner's ruling of 2026-12-03). Each arc is filled by its figure over the events' stock; a figure at or above it fills the arc, and an arc stays empty while the stock is 0. Figures under 10,000 are written in German style ("1.234"), larger ones in short form ("12.5k"); a stock of 0 is not written. The total sales are the sum of the report's counts for the booked states. The events' stock is the sum of the first stock's total of each of the offer's articles of type `event`, 0 for one without stocks; an article that cannot be read is left out. — from: the owner, 2026-12-03
+- **DEALCHART** — Beside the gauges, a bar chart 300 pixels high has a horizontal orange bar for each product of the report, its length the product's count and the product's name written on it and along the axis. Until a report with deals is read, the chart shows one empty bar "Loading" (written as it stands); "Update" empties the chart first. A menu button (≡) at the chart's top right offers "Download SVG", "Download PNG" and "Download CSV", as the old chart's toolbar did: the chart as an SVG image, as a PNG picture of that image, and its figures as CSV, `category,series-0` and then each product's name, its commas left out, and count on a line; the files are named `chart.svg`, `chart.png` and `chart.csv`. — from: the owner, 2026-12-03
+- **DEALBUTTONS** — Under them, a row of buttons, written as they stand, each with a count: "All", the total sales; "Paid", the report's count for "Komplett abgerechnet"; "Booked", for "Gebucht"; "Reserved", for "Option", else "Qualifikation"; "New", for "Neue Online Buchung"; and "Storno", for "Storniert". "All" is chosen at first. Choosing a button lists, of the deals read and of the project ID chosen, every deal for "All", and for the others the deals in the state its count is taken from ("Option" or "Qualifikation" for "Reserved"), from the list's first page; the counts and the figures stay. After the buttons come "Last update: " with the report's time as `dd.MM.yyyy. HH:mm` ("05.03.2026. 14:07"), and the button "Update". On opening, a report without deals shows 0 for "All", "Reserved" and "Storno" and nothing for the others.
+- **DEALUPDATE** — "Update" chooses "All", sets the project ID choice back to "Select Project ID", empties the list and the chart and reads the report once with `update`, so the backend reads it afresh from Zoho, and shows it as on opening. It runs no state filter.
+- **DEALPROJECT** — On the right, the choice "Select Project ID" (written as it stands) offers the project IDs (`projectId` attribute) of the offer's articles, each once; for a report without deals it offers none. Choosing one lists, of the deals read, those with a product of that project ID (`project_id`) in the state chosen, from the list's first page, and works the figures out from all of that project's deals: the "Booked" gauge and "All" become the places of those in the booked states; "Reserved", gauge and button, the places of those in "Option" or "Qualifikation"; "Storno" those in "Storniert"; and the stock that of the offer's event articles with that project ID. The "Paid", "Booked" and "New" buttons and the chart stay. Choosing "Select Project ID" again reads the report as on opening and lists its deals in the state chosen.
+- **DEALLIST** — The deals are listed in the report's order, 10 to a page, with the columns "Details", the deal's customer's name (the old cell read a `name` Zoho deals do not carry and stayed empty; fixed on the owner's ruling of 2026-12-01), with an arrow that opens its details; "State", the icon of the deal's state; "Name", the event's name; "Guests", the deal's places; "Customer", the customer's name; "Source", a globe for a deal whose `origin` is `shop` and a phone for one whose `origin` is `manuel`, nothing otherwise; "Address", "Email", as a mail link, and "Phone" of the customer; "Summary", the summary followed by " €"; and "Actions". No column sorts. An empty list says "No data to display". Under the list the pager shows the range ("1–10 of 25"), previous and next arrows, and the first page, the last page and the two pages either side of the page chosen, with ellipses between, the page chosen marked; it has no first or last button and no choice of page size. — from: the owner, 2026-12-03
+- **DEALSTATE** — A deal's state shows as an icon: "Neue Online Buchung" a blue calendar; "Vollständige Online Buchungen" and "Komplett abgerechnet" a green tick box; "Gebucht |  Mit Anzahlung", "Gebucht - Mit Anzahlung", "Gebucht |  Ohne Anzahlung" and "Gebucht - Ohne Anzahlung" an orange tick box; "Angemahnt" a dark blue warning triangle; "Abgelaufene Option" a dark blue clock turning back; "Option" and "Qualifikation" a purple question mark; "Storniert" a red cross box; nothing for any other state. On hover, "Neue Online Buchung" shows the state as it stands and the others the state through the label dictionary: "Completely billed", "Booked - with deposit", "Admonished", "Option" and "Canceled"; the state as it stands for "Gebucht |  Mit Anzahlung", "Gebucht |  Ohne Anzahlung" and "Abgelaufene Option"; and "@" before the state for "Vollständige Online Buchungen", "Gebucht - Ohne Anzahlung" and "Qualifikation", which the dictionary lacks.
+- **DEALDETAIL** — The arrow on the "Details" cell only opens or closes the deal's details under its row; several can be open at once. First the deal's contacts, under "Name", "Role", "Email", "Mobile", "Address", "Birthdate" (written as they stand) and "Nationality": each contact's name, role, e-mail address as a mail link, mobile number, address, birth date as stored and nationality. Then the same contacts again, under "Language", "Intolerance / Allergies", "Sanktionsprüfung OK" and "Sanktionsprüfungsdatum": each one's language, allergies, sanction check and its date. Then the deal's products under "State", "Name", "Places" and "Price" (written as they stand): the icon of the deal's state, with its hover text, the product's full name, its places and its price.
+- **DEALDIALOG** — A click on a deal's row, elsewhere than on its arrow and its button, opens the deal's details dialog, a large one titled with the customer's name. The ×, a click outside and the Escape key close it; it changes nothing. Under "Guests" (written as it stands) a table of the deal's contacts with the columns "Name", the label `role`, "Email", the label `mobile`, "Address" and the label `birthdate`: each contact's name, role, e-mail address, mobile number, address and birth date, as stored. Under "Options" (written as it stands) a table of the deal's products with the columns "State", a red cross box for a product in "Storniert", an orange-red tick box for one in "Gebucht", an orange question mark for one in "Option" and nothing otherwise; "Name", the product's name; "Places"; and "Price". A click on a column's title in either table sorts its rows by that column, again the other way, as the old tables did. An empty table shows no text. — from: the owner, 2026-12-03
+- **DEALZOHO** — Each row's button, "Open Zoho" on hover, only opens the deal's `url` in a new browser tab.
+
+## Tests
+
+- Opening `/main/offers/details/<id>/offer-amg` reads the Zoho report of the offer and shows three gauges and the chart.
+- A report with the counts "Gebucht" 4 and "Komplett abgerechnet" 2 shows 6 under "All" and in the "Booked" gauge, 2 under "Paid" and 4 under "Booked".
+- An offer with two event articles whose first stocks total 20 and 30, and one event article without stocks, shows a stock of 50 above the "Booked" figure.
+- Choosing "Paid" lists only the deals in "Komplett abgerechnet"; with the project ID `P1` chosen, only those of them with a product of `P1`.
+- Choosing the project ID `P1` while "All" is chosen lists only the deals with a product of `P1`, and a deal of `P1` in "Gebucht |  Mit Anzahlung" counts under "All".
+- "Update" after `P1` was chosen reads the report once with `update` set and shows all deals, "All" chosen and "Select Project ID".
+- 25 deals show 10 on the first page.
+- A click on a deal's row opens its details dialog titled with the customer's name; a click on its arrow only opens the details under the row.
+- With two details open, each shows its own deal's languages and allergies.
+- A deal whose `origin` is `shop` shows a globe under "Source".
+- A deal's open button opens its `url` in a new tab and no dialog.
+
+## Dependencies
+
+### Requires
+
+- ZohoEventReports as Zoho
+
+## Record: ZohoEventReport
+
+### Summary
+
+AMG's report of an offer's deals in Zoho, as the backend gives it.
+
+### Schema
+
+```schema
+deals: list(part(juicebar.offers.amgdeals#ZohoDeal))
+states: map(integer)
+products: map(integer)
+updated: datetime
+```
+
+### Constraints
+
+- `states` holds a count per deal state, keyed by the state's name in Zoho; `products` a count per product, keyed by its name.
+
+### Bindings
+
+- binds: `service:zoho#getEventReport` — as: model
+- binds: `amg-experience:src/services/ZohoService.ts#ZohoService.getEventReport` — as: model
+- provenance: inferred
+
+## Record: ZohoDeal
+
+### Summary
+
+One deal of the report.
+
+### Schema
+
+```schema
+name: string
+state: string
+event_name: string
+places: integer
+customer: map(string)
+origin: string
+summary: number
+url: string
+contacts: list(part(juicebar.offers.amgdeals#DealContact))
+products: list(part(juicebar.offers.amgdeals#DealProduct))
+```
+
+### Constraints
+
+- `customer` holds the customer's `name`, `address`, `email` and `phone`.
+
+### Bindings
+
+- binds: `amg-experience:src/services/ZohoService.ts#ZohoService.getEventReport` — as: model
+- provenance: inferred
+
+## Record: DealContact
+
+### Summary
+
+One contact of a deal.
+
+### Schema
+
+```schema
+name: string
+role: string
+email: string
+mobile: string
+address: string
+birthdate: string
+nationality: string
+language: string
+allergies: string
+sanktionsprufung: string
+sanktionsprufungsdatum: string
+```
+
+### Bindings
+
+- binds: `amg-experience:src/services/ZohoService.ts#ZohoService.getEventReport` — as: model
+- provenance: inferred
+
+## Record: DealProduct
+
+### Summary
+
+One product of a deal.
+
+### Schema
+
+```schema
+name: string
+full_name: string
+state: string
+places: integer
+price: number
+project_id: string
+```
+
+### Bindings
+
+- binds: `amg-experience:src/services/ZohoService.ts#ZohoService.getEventReport` — as: model
+- provenance: inferred
+
+## View: AmgDeals
+
+### Summary
+
+The AMG deals page of an offer.
+
+### Display
+
+- The page at its address under the offer, with the breadcrumb — [reads](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALADDR]), [satisfies](aim:juicebar.offers#Requirements[OFFTABS])
+- The spinner while the report and the stock are read — [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALLOAD])
+- The three gauges — [reads](aim:juicebar.offers.amgdeals#Record:ZohoEventReport), [reads](aim:juicebar.articles#Record:ArticleStock), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALGAUGES])
+- The bar chart of the products — [reads](aim:juicebar.offers.amgdeals#Record:ZohoEventReport), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALCHART])
+- The state buttons with their counts, the last update and "Update" — [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALBUTTONS]), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALBOOKED])
+- The project ID choice — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALPROJECT])
+- The deals with their state icons — [reads](aim:juicebar.offers.amgdeals#Record:ZohoDeal), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALLIST]), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALSTATE])
+- A deal's contacts and products under its row — [reads](aim:juicebar.offers.amgdeals#Record:DealContact), [reads](aim:juicebar.offers.amgdeals#Record:DealProduct), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALDETAIL])
+- Each row's button that opens the deal in Zoho in a new browser tab — [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALZOHO])
+
+### Actions
+
+- All, Paid, Booked, Reserved, New, Storno — [exposes](aim:juicebar.offers.amgdeals#Operation:FilterDeals)
+- Select Project ID — [exposes](aim:juicebar.offers.amgdeals#Operation:FilterDeals)
+- Update — [exposes](aim:juicebar.offers.amgdeals#Operation:LoadDeals)
+- A deal's row — [navigates](aim:juicebar.offers.amgdeals#View:DealDetailsDialog)
+
+### Layout
+
+- The gauges on the left and the chart on the right, each in a bordered box; under them the state buttons, with the project ID choice on the right; under those the deals.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/amg-deals/offer-amg-deals.component.ts#OfferAmgDealsComponent` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- provenance: inferred
+
+## View: DealDetailsDialog
+
+### Summary
+
+The dialog with a deal's guests and products.
+
+### Display
+
+- The customer's name as the title, the deal's contacts under "Guests" and its products under "Options" — [reads](aim:juicebar.offers.amgdeals#Record:ZohoDeal), [reads](aim:juicebar.offers.amgdeals#Record:DealContact), [reads](aim:juicebar.offers.amgdeals#Record:DealProduct), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALDIALOG])
+
+### Actions
+
+- × — [navigates](aim:juicebar.offers.amgdeals#View:AmgDeals)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/amg-deals/deal-details-dialog.component.ts#DealDetailsDialogComponent` — as: component
+- provenance: inferred
+
+## Operation: LoadDeals
+
+### Summary
+
+The page reads the Zoho report of the offer and the stock of its events, on opening and on "Update".
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+update: boolean
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The report is read once with the offer's id, no options and the `update` given; with `update` the backend reads it afresh from Zoho, after "All" is chosen and the project ID choice cleared — [invokes](aim:juicebar.offers.amgdeals#Capability:ZohoEventReports), [reads](aim:juicebar.offers.amgdeals#Record:ZohoEventReport), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALLOAD]), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALUPDATE])
+- For a report with deals the offer's articles are read for their project IDs; the articles of type `event` are read for the stock, one without stocks counting 0 — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles#Record:ArticleStock), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALLOAD]), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALGAUGES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/amg-deals/offer-amg-deals.component.ts#OfferAmgDealsComponent.loadBookings` — as: component
+- binds: `service:zoho#getEventReport` — as: handler
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred
+
+## Operation: FilterDeals
+
+### Summary
+
+A staff member narrows the deals by state and project ID together.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+state: enum(all, paid, booked, reserved, new, storno) required
+projectId: string
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The deals read that are in the chosen state and have a product of the chosen project ID are listed, from the first page — [reads](aim:juicebar.offers.amgdeals#Record:ZohoDeal), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALBUTTONS]), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALPROJECT])
+- A changed project ID works the figures out from that project's deals by the booked states, and the stock from the offer's event articles of that project, one without stocks counting 0 — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles#Record:ArticleStock), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALPROJECT]), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALBOOKED])
+- Clearing the project ID reads the report again as on opening — [invokes](aim:juicebar.offers.amgdeals#Capability:ZohoEventReports), [satisfies](aim:juicebar.offers.amgdeals#Requirements[DEALPROJECT])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/amg-deals/offer-amg-deals.component.ts#OfferAmgDealsComponent.applyFilters` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred
+
+## Capability: ZohoEventReports
+
+### Summary
+
+AMG's Zoho service: an offer's report of its deals, states and products from Zoho. Only AMG's backend has it.
+
+### Operations
+
+- `GetEventReport(offerId, options, update) -> report`
+
+### Bindings
+
+- binds: `service:zoho#getEventReport` — as: GetEventReport
+- provenance: inferred

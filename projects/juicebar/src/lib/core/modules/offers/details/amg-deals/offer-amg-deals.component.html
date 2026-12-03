@@ -1,0 +1,214 @@
+<div class="amg-graphs">
+  <app-card class="amg-box">
+    @if (loading()) {
+      <div class="amg-spinner"><app-progress-spinner /></div>
+    } @else {
+      <div class="amg-gauges">
+        <div class="amg-gauge">
+          <div>{{ 'booked' | translate }}</div>
+          <app-amg-gauge [value]="figures().sales" [extra]="stock()" [max]="stock()" [label]="'booked' | translate" />
+        </div>
+        <div class="amg-gauge">
+          <div>{{ 'reserved' | translate }}</div>
+          <app-amg-gauge [value]="figures().reserved ?? 0" [max]="stock()" [label]="'reserved' | translate" />
+        </div>
+        <div class="amg-gauge">
+          <div>{{ 'storno' | translate }}</div>
+          <app-amg-gauge [value]="figures().storno ?? 0" [max]="stock()" [label]="'storno' | translate" />
+        </div>
+      </div>
+    }
+  </app-card>
+
+  <app-card class="amg-box">
+    <app-amg-products-chart [bars]="bars()" />
+  </app-card>
+</div>
+
+<div class="amg-toolbar">
+  <div class="amg-states">
+    @for (button of stateButtons(); track button.value) {
+      <button app-button color="primary" [appearance]="button.chosen ? 'raised' : 'stroked'"
+              [attr.aria-pressed]="button.chosen" (click)="chooseFilter(button.value)">
+        {{ button.label | translate }}<span class="badge amg-count">{{ button.count }}</span>
+      </button>
+    }
+    <span class="amg-updated">{{ 'updated' | translate }}<b>{{ updated() }}</b></span>
+    <button app-button appearance="stroked" color="primary" (click)="updateBookings()">{{ 'update_dashboard' | translate }}</button>
+  </div>
+
+  <div class="amg-choices">
+    <app-form-field>
+      <app-label class="visually-hidden">{{ 'amg_select_project_id' | translate }}</app-label>
+      <app-select [value]="projectId()" (selectionChange)="chooseProjectId($event.value)">
+        <app-option [value]="''">{{ 'amg_select_project_id' | translate }}</app-option>
+        @for (id of projectIds(); track id) {
+          <app-option [value]="id">{{ id }}</app-option>
+        }
+      </app-select>
+    </app-form-field>
+  </div>
+</div>
+
+<div class="amg-list">
+  <table cdk-table class="data-table" [dataSource]="entries()" [trackBy]="trackEntry">
+    <ng-container cdkColumnDef="details">
+      <th cdk-header-cell *cdkHeaderCellDef>{{ 'details' | translate }}</th>
+      <td cdk-cell *cdkCellDef="let item">
+        <button type="button" class="amg-expand" [attr.aria-expanded]="item.open"
+                (click)="$event.stopPropagation(); toggle(item.deal)">
+          <app-icon [icon]="item.open ? 'expand_more' : 'chevron_right'" />
+          <span>{{ item.deal.customer?.name }}</span>
+        </button>
+      </td>
+    </ng-container>
+
+    <ng-container cdkColumnDef="state">
+      <th cdk-header-cell *cdkHeaderCellDef>{{ 'state' | translate }}</th>
+      <td cdk-cell *cdkCellDef="let item">
+        @if (item.icon; as state) {
+          <app-icon [class]="'amg-icon amg-tone-' + state.tone" [icon]="state.icon"
+                    [appTooltip]="item.stateTitle" appTooltipPosition="right" />
+          <span class="visually-hidden">{{ item.stateTitle }}</span>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container cdkColumnDef="name">
+      <th cdk-header-cell *cdkHeaderCellDef>{{ 'name' | translate }}</th>
+      <td cdk-cell *cdkCellDef="let item">{{ item.deal.event_name }}</td>
+    </ng-container>
+
+    <ng-container cdkColumnDef="guests">
+      <th cdk-header-cell *cdkHeaderCellDef>{{ 'guests' | translate }}</th>
+      <td cdk-cell *cdkCellDef="let item">{{ item.deal.places }}</td>
+    </ng-container>
+
+    <ng-container cdkColumnDef="customer">
+      <th cdk-header-cell *cdkHeaderCellDef>{{ 'customer' | translate }}</th>
+      <td cdk-cell *cdkCellDef="let item">{{ item.deal.customer?.name }}</td>
+    </ng-container>
+
+    <ng-container cdkColumnDef="source">
+      <th cdk-header-cell *cdkHeaderCellDef>{{ 'source' | translate }}</th>
+      <td cdk-cell *cdkCellDef="let item">
+        @if (item.deal.origin === 'shop') {
+          <app-icon class="amg-icon" icon="public" />
+          <span class="visually-hidden">{{ 'web' | translate }}</span>
+        } @else if (item.deal.origin === 'manuel') {
+          <app-icon class="amg-icon" icon="phone" />
+          <span class="visually-hidden">{{ 'manual' | translate }}</span>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container cdkColumnDef="address">
+      <th cdk-header-cell *cdkHeaderCellDef>{{ 'address' | translate }}</th>
+      <td cdk-cell *cdkCellDef="let item">{{ item.deal.customer?.address }}</td>
+    </ng-container>
+
+    <ng-container cdkColumnDef="email">
+      <th cdk-header-cell *cdkHeaderCellDef>{{ 'email' | translate }}</th>
+      <td cdk-cell *cdkCellDef="let item">
+        <a [href]="'mailto:' + (item.deal.customer?.email ?? '')" (click)="$event.stopPropagation()">{{ item.deal.customer?.email }}</a>
+      </td>
+    </ng-container>
+
+    <ng-container cdkColumnDef="phone">
+      <th cdk-header-cell *cdkHeaderCellDef>{{ 'phone' | translate }}</th>
+      <td cdk-cell *cdkCellDef="let item">{{ item.deal.customer?.phone }}</td>
+    </ng-container>
+
+    <ng-container cdkColumnDef="summary">
+      <th cdk-header-cell *cdkHeaderCellDef>{{ 'summary' | translate }}</th>
+      <td cdk-cell *cdkCellDef="let item" class="amg-cell-number">{{ item.deal.summary }}{{ 'amg_euro' | translate }}</td>
+    </ng-container>
+
+    <ng-container cdkColumnDef="actions">
+      <th cdk-header-cell *cdkHeaderCellDef>{{ 'actions' | translate }}</th>
+      <td cdk-cell *cdkCellDef="let item">
+        <button app-button appearance="icon" [attr.aria-label]="'open_zoho' | translate"
+                [appTooltip]="'open_zoho' | translate" (click)="$event.stopPropagation(); openZoho(item.deal)">
+          <app-icon icon="open_in_new" />
+        </button>
+      </td>
+    </ng-container>
+
+    <!-- A deal's details, under its row: its contacts twice over, then its products -->
+    <ng-container cdkColumnDef="detail">
+      <td cdk-cell *cdkCellDef="let item" class="amg-detail-cell" [attr.colspan]="columns.length">
+        <table class="amg-details">
+          <tr>
+            <th scope="col">{{ 'amg_name' | translate }}</th>
+            <th scope="col">{{ 'amg_role' | translate }}</th>
+            <th scope="col">{{ 'amg_email' | translate }}</th>
+            <th scope="col">{{ 'amg_mobile' | translate }}</th>
+            <th scope="col">{{ 'amg_address' | translate }}</th>
+            <th scope="col">{{ 'amg_birthdate' | translate }}</th>
+            <th scope="col">{{ 'nationality' | translate }}</th>
+          </tr>
+          @for (contact of item.contacts; track $index) {
+            <tr>
+              <td>{{ contact.name }}</td>
+              <td>{{ contact.role }}</td>
+              <td><a [href]="'mailto:' + (contact.email ?? '')">{{ contact.email }}</a></td>
+              <td>{{ contact.mobile }}</td>
+              <td>{{ contact.address }}</td>
+              <td>{{ contact.birthdate }}</td>
+              <td>{{ contact.nationality }}</td>
+            </tr>
+          }
+          <tr>
+            <th scope="col">{{ 'amg_language' | translate }}</th>
+            <th scope="col">{{ 'intolerance_allergies' | translate }}</th>
+            <th scope="col">{{ 'amg_sanction_ok' | translate }}</th>
+            <th scope="col">{{ 'amg_sanction_date' | translate }}</th>
+          </tr>
+          @for (contact of item.contacts; track $index) {
+            <tr>
+              <td>{{ contact.language }}</td>
+              <td>{{ contact.allergies }}</td>
+              <td>{{ contact.sanktionsprufung }}</td>
+              <td>{{ contact.sanktionsprufungsdatum }}</td>
+            </tr>
+          }
+          <tr class="amg-details-gap"><td colspan="7"></td></tr>
+          <tr>
+            <th scope="col">{{ 'amg_state' | translate }}</th>
+            <th scope="col">{{ 'amg_name' | translate }}</th>
+            <th scope="col">{{ 'amg_places' | translate }}</th>
+            <th scope="col">{{ 'amg_price' | translate }}</th>
+          </tr>
+          @for (product of item.products; track $index) {
+            <tr>
+              <td class="amg-details-state">
+                @if (item.icon; as state) {
+                  <app-icon [class]="'amg-icon amg-tone-' + state.tone" [icon]="state.icon"
+                            [appTooltip]="item.stateTitle" appTooltipPosition="right" />
+                  <span class="visually-hidden">{{ item.stateTitle }}</span>
+                }
+              </td>
+              <td>{{ product.full_name }}</td>
+              <td>{{ product.places }}</td>
+              <td>{{ product.price }}</td>
+            </tr>
+          }
+        </table>
+      </td>
+    </ng-container>
+
+    <tr cdk-header-row *cdkHeaderRowDef="columns"></tr>
+    <tr cdk-row *cdkRowDef="let item; columns: columns" class="amg-row--clickable" (click)="openDetails(item.deal)"></tr>
+    <tr cdk-row *cdkRowDef="let item; columns: ['detail']; when: isDetail" class="amg-detail-row"></tr>
+    <tr *cdkNoDataRow>
+      <td class="amg-empty" [attr.colspan]="columns.length">{{ 'amg_no_data_to_display' | translate }}</td>
+    </tr>
+  </table>
+</div>
+
+@if (loading()) {
+  <div class="amg-spinner"><app-progress-spinner /></div>
+} @else {
+  <app-paginator class="amg-pager" [length]="listed().length" [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions"
+                 [pageIndex]="page() - 1" (page)="onPage($event)" />
+}

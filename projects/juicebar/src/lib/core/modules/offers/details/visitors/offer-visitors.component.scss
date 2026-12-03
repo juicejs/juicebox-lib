@@ -1,0 +1,10 @@
+:host {
+  display: block;
+}
+
+// In place of the page buttons, as the old spinner stood under the list
+.visitors-spinner {
+  display: flex;
+  justify-content: center;
+  padding: 10vh 0;
+}

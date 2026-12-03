@@ -1,0 +1,97 @@
+---
+aim: juicebar.offers.editarticle
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Edit an offer's article
+
+## Summary
+
+The "Edit article" dialog, opened from an offer's Articles tab: it reads the article as the offers service keeps it and shows it on tabs, Details, Description, Attribute, Media, Stocks, Availability, Schedule, Booking, Package, Visitors, Hardticket and Related Articles, as the article's type, the configuration and the staff member's permissions decide. Its footer has "Close" and "Save", as the open tab allows; Save asks the open tab to save what it shows. The tabs share the article read on opening. Details, Description, Attribute and Media are described by their own intents beside this one; Stocks, Availability, Schedule, Booking, Package, Hardticket, Visitors and Related Articles by `juicebar.offers.articlestocks`, `juicebar.offers.articleavailability`, `juicebar.offers.articleschedule`, `juicebar.offers.articlebooking`, `juicebar.offers.articlepackage`, `juicebar.offers.articlehardticket`, `juicebar.offers.articlevisitors` and `juicebar.offers.relatedarticles`.
+
+## Requirements
+
+- **EDITOPEN** — A click on an article of an offer's Articles tab opens the dialog "Edit article", a large one, near the top of the screen as the old modal was, so its top edge and its tabs stay in place while the tabs change its height (on the owner's ruling of 2026-12-03; on a phone it takes the whole screen). A click outside does not close it; "Close", the × and the Escape key do, and the tab's list is then read again. Closing asks nothing about changes not saved, and the dialog checks no permission. — from: the owner, 2026-12-03
+- **EDITREAD** — The dialog reads the article by its id through the offers service (`getArticle`), as the backend stores it; it gives the article an empty short description and an empty price list where it has none, and the offer's id as `offer_id`. The tabs show once the article is read; an article that cannot be read leaves the dialog without tabs. The dialog also reads the `juicecommerce:articles` configuration's `related_articles` option — from [juicebar.offers#Requirements[OFFARTICLES]]
+- **EDITTABS** — The tabs, in this order: "Details", "Description", "Attribute", "Media", "Stocks", "Availability", hidden from staff without `articles:role#availability`; "Schedule", for an article of type `schedule`; "Booking", for an article of type `calendar`; "Package", for an article of type `package`; "Visitors"; "Hardticket" (written as it stands); and "Related Articles", with the `related_articles` option and for an article of type `event`. "Details" is open at first. A tab's content is made anew each time it is opened — from [juicebar#Requirements[CONFIG]]
+- **EDITSHARED** — The tabs share the article read on opening: what is typed on one tab stays when another tab is opened and the first one again, until the dialog closes, and only Save on its own tab saves it. A tab that saves keeps what it reads back to itself; the Attribute tab merges the attributes it saved into the shared article, its other attributes staying.
+- **EDITFOOT** — The footer shows "Close" and "Save", except on Booking, which shows no footer, and on Media and Schedule, which show "Close" alone. The open tab can turn "Save" off: Hardticket does, while its form is not valid (as `juicebar.offers.articlehardticket` says).
+- **EDITSAVE** — "Save" spins for one second and asks the open tab to save, without waiting for it: Details, Description, Attribute, Stocks, Availability, Hardticket and Related Articles save as their intents say. On Package and Visitors nothing is saved. Save before the article is read saves nothing. Save never fails and never keeps spinning. The dialog itself shows no notice and is not read again after a save.
+
+## Tests
+
+- A click on an article of type `ticket` opens "Edit article" on "Details", with no Schedule, Booking or Package tab.
+- An article of type `calendar` shows a "Booking" tab; one of type `package` a "Package" tab.
+- A staff member without `articles:role#availability` sees no "Availability" tab.
+- With `related_articles`, an article of type `event` shows "Related Articles"; one of type `ticket` does not.
+- Typing a new name on "Details", opening "Description" and then "Details" again shows the name typed.
+- "Media" and "Schedule" show "Close" and no "Save"; "Booking" shows no footer.
+- On "Package", "Save" spins for a second and changes nothing.
+- On "Hardticket", with its switch on and Gross empty, "Save" is off.
+- The Escape key closes the dialog and the offer's list is read again, as "Close" does.
+
+## View: EditArticleDialog
+
+### Summary
+
+The dialog that changes an article of an offer, on tabs.
+
+### Display
+
+- "Edit article", large, closed by "Close", the × or Escape but not by a click outside, the list read again after each — [satisfies](aim:juicebar.offers.editarticle#Requirements[EDITOPEN])
+- The article read through the offers service, with the offer's id, and the `related_articles` option — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.offers.articles#Record:OfferArticlesOptions), [satisfies](aim:juicebar.offers.editarticle#Requirements[EDITREAD]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- The tabs, each shown as the article's type, the option and the staff member's permissions decide — [satisfies](aim:juicebar.offers.editarticle#Requirements[EDITTABS]), [satisfies](aim:juicebar.offers#Requirements[OFFCONFIG]), [satisfies](aim:juicebar#Requirements[CONFIG]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The article the tabs share until the dialog closes — [satisfies](aim:juicebar.offers.editarticle#Requirements[EDITSHARED])
+- "Close" and "Save" in the footer, as each tab allows: no footer on Booking, no "Save" on Media and Schedule, "Save" off while the open tab says so — [satisfies](aim:juicebar.offers.editarticle#Requirements[EDITFOOT])
+
+### Actions
+
+- Details — [navigates](aim:juicebar.offers.articledetails#View:OfferArticleDetailsTab)
+- Description — [navigates](aim:juicebar.offers.articledescription#View:OfferArticleDescriptionTab)
+- Attribute — [navigates](aim:juicebar.offers.articleattributes#View:OfferArticleAttributesTab)
+- Media — [navigates](aim:juicebar.offers.articlemedia#View:OfferArticleMediaTab)
+- Save — [exposes](aim:juicebar.offers.editarticle#Operation:SaveArticleTab)
+- Close — [navigates](aim:juicebar.offers.articles#View:OfferArticlesTab)
+
+### Layout
+
+- The tabs in a row at the top, the open tab under them; "Close" and "Save" in the footer.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/edit-article-dialog.component.ts#EditArticleDialogComponent` — as: component
+- binds: `service:juicecommerce:offers#getArticle` — as: handler
+- binds: `service:juicebox:configuration:service#getByKey` — as: handler
+- provenance: inferred
+
+## Operation: SaveArticleTab
+
+### Summary
+
+A staff member saves what the open tab of "Edit article" shows.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+tab: enum(details, description, attributes, media, stocks, availability, schedule, booking, package, visitors, hardticket, related_articles) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- On Details the tab's save runs — [invokes](aim:juicebar.offers.articledetails#Operation:SaveOfferArticleDetails), [satisfies](aim:juicebar.offers.editarticle#Requirements[EDITSAVE])
+- On Description the tab's save runs — [invokes](aim:juicebar.offers.articledescription#Operation:SaveOfferArticleDescription), [satisfies](aim:juicebar.offers.editarticle#Requirements[EDITSAVE])
+- On Attribute the tab's save runs — [invokes](aim:juicebar.offers.articleattributes#Operation:SaveOfferArticleAttributes), [satisfies](aim:juicebar.offers.editarticle#Requirements[EDITSAVE])
+- On Stocks, Availability, Hardticket and Related Articles the tab's own save runs, as its intent says; on Package and Visitors, and before the article is read, nothing is saved; "Save" spins for one second and never fails — [satisfies](aim:juicebar.offers.editarticle#Requirements[EDITSAVE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/edit-article-dialog.component.ts#EditArticleDialogComponent.save` — as: component
+- provenance: inferred

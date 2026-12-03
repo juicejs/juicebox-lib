@@ -1,0 +1,24 @@
+// A tab's form in a card, as the offer's other tabs show theirs
+.suggested-card {
+  display: block;
+  max-width: 880px;
+}
+
+.suggested-form {
+  padding: 20px 24px 24px;
+}
+
+// "Suggested Events:" over the two lists, as app-label shows a field's name
+.field-title {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}

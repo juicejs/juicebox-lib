@@ -1,0 +1,197 @@
+---
+aim: juicebar.offers.create
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Create an offer
+
+## Summary
+
+The page where staff create an offer: its name and short description in the admin's language, its type, categories, address and regions, its start and end with their times, whether it is archived, public or shown as a preview, and a password. Creating looks up the address's coordinates first, sends the offer and, once it is created, opens the listing.
+
+## Requirements
+
+- **CRTPAGE** — The create page is at `/main/offers/offer-wizard`, reached by the listing's "Add new"; the page itself checks no permission. The breadcrumb reads "Offer" and "Create Offer", "Offer" leading to `/main/offers`. "Create" stands at the foot on the right, off and spinning while the offer is sent. Pressing Enter in one of the page's text fields creates as "Create" does — from [juicebar.offers#Requirements[OFFADDR]]
+- **CRTNAME** — "Name*:" is a text field with the placeholder "Name", required, showing "You must include a name" once touched and empty. "Short description:" is a text field with the placeholder "Short description", at most 100 characters, showing "Text is too long" once touched and longer. Both are the texts of the admin's language — from [juicebar#Requirements[LANG]]
+- **CRTTYPE** — "Type:" offers the six offer types, each in bold by its label ("Service", "Attraction", "Event", "Hospitality", "Training", "Seminar"), with the placeholder "Type"; typing searches the types as stored. No type is chosen at first and none is required; the type chosen is sent by its stored name — from [juicebar.offers#Requirements[OFFTYPES]]
+- **CRTCATEGORY** — "Categories:" is a choice of several, with the placeholder "Categories": the first 100 categories the staff member may read, in the order they were created, followed by the children any of them lists, each category once (a child that is among the first 100 is not listed again; the old page listed it twice, fixed on the owner's ruling of 2026-12-03), each by its name in its first language, typing searching those names. A chosen category shows by its name with a × that removes it, and an × in the field removes them all. None is required. The categories are read on opening the page; staff without `categories:role` get "Missing Permission" with that role and no categories.
+- **CRTADDRESS** — "Street:", "Postcode:" and "City:" are text fields with their label as placeholder ("Street", "Postcode", "City"); the city is kept as the text of the admin's language. "Country:", with the placeholder "Country", is a choice of the admin's fixed list of countries, named in German for an admin working in `de_DE` and in English otherwise, typing searching the names; the country's code is sent. None of them is required.
+- **CRTREGION** — "Select region:", with the placeholder "Location", is a choice of several of all locations of type `region` that are not archived, the newest first, each by its name in the admin's language, else by its name in the first language that has one, after that language's code in brackets (`[DE]`), typing searching those names. A chosen region shows with a × that removes it, and an × in the field removes them all. None is required. The regions are read on opening the page; staff without `locations:role` get "Missing Permission" with that role and no regions.
+- **CRTDATES** — "Start date:" and "End date:" are dates with the placeholder "dd-mm-yyyy", typed as day, month and year (with "-", "." or "/" between) or picked from a calendar opened by the button beside each, and shown as dd-mm-yyyy, with the lib's shared date field; End date's calendar offers no day before the start date. "From time:" and "To time:" give hours and minutes, with arrows, each on its own. Each date is sent with its time as a moment in the browser's time zone, at midnight without a time; a time without a date is not sent; none of them is required. A date picked or typed is always taken, an End date typed before the start date included; text that is no date in that form counts as no date. (Fixed on the owner's rulings of 2026-12-01 and 2026-12-03: the old page read typed dates as day-month-year, against its placeholder "yyyy-mm-dd", and silently refused to create with a date it could not read or an End date before the start date.)
+- **CRTSWITCH** — "Archived:", "Public:" and "Preview:" are switches, off at first. Switching "Public" on while "Preview" is on switches "Preview" off; switching "Preview" on while "Public" is on switches "Public" off. Under "Preview" stands "Previewed offer can be accessed with a direct link. Example:" and, on the next line, the backend's address followed by "/de-de/countrySlug/regionSlug/billboardSlug/offerSlug". A switch never touched is not sent.
+- **CRTPASSWORD** — "Password protection:" is a text field with the placeholder "Password protection", with "Empty field means no password protection" under it. Its text is sent as the `password` attribute, empty where nothing is typed.
+- **CRTVALID** — "Create" marks every field as touched; while Name is empty or Short description is longer than 100 characters, nothing is sent and the messages show.
+- **CRTCOORDS** — Where a street, a city and a country are given, before anything is sent the coordinates are looked up for the address made of the country's code, the city's text in the admin's language and the street; the first match's latitude and longitude are sent as the `coordinates` attribute, nothing where there is no match. Where one of the three is missing no look-up is made and `coordinates` is sent empty. Where the look-up fails, nothing is sent and nothing is shown. (Fixed on the owner's ruling of 2026-12-01: the old page put "[object Object]" in place of the city and looked up without one.)
+- **CRTSEND** — Creating sends: the name and the short description, each under the admin's language (the short description empty where nothing is typed); a slug under the admin's language made from the name, lower case, "ä", "ö", "ü" and "ß" written "ae", "oe", "ue" and "ss", spaces as "-", every character other than the letters a to z, digits, "_" and "-" left out, no "-" twice, first or last; `startDate` and `endDate`, empty where not given; `public`, `preview` and `archived`; the location with the street, the postcode, the city under the admin's language and the country's code; the attributes `location`, the ids of the regions chosen (empty where none was ever chosen), `password` and `coordinates`; the type; and the ids of the categories chosen. (On the owner's ruling of 2026-12-01 `isPrivate`, `owner_id` and a top-level `password`, which the old page sent but never filled, are not sent.)
+- **CRTSTORE** — The backend creates the offer for the staff member's organisation with the name, short description, dates, type, `public`, `preview`, location, archived state and attributes, the regions and any attribute value that is an id stored as ids, the categories as ids and none where none is chosen, with no articles and no media. It ignores the slug sent and makes one from the name in its first language, followed by "-1", "-2" … where an offer already has it. It announces `offer:created`. Creating needs the `create` permission — from [juicebar.offers#Requirements[OFFROLE]]
+- **CRTDONE** — Once the offer is created, the listing opens (`/main/offers`), without a notice. Where the backend refuses the offer or no answer comes, the page stays as it is, "Create" on again: a refusal for want of the permission shows "Missing Permission" with the role, no answer the error's message, any other refusal nothing. (Fixed on the owner's ruling of 2026-12-01: the old page opened the listing after a refusal too.)
+- **CRTUNSAVED** — Leaving the page after a text, a choice, a date or a time was changed by hand asks "Are you sure you want to continue without saving changes?", without a title, with "Cancel" and "Ok"; a click outside does not close it. Ok leaves; Cancel, the × and the Escape key stay. Changing only "Archived", "Public" or "Preview" does not count as a change. Only once the offer is created does the page count as unchanged; after a refusal, a failure or no answer, leaving asks. Nothing is asked where the juicebox options set `unsaved_changes_guard` to false. (Fixed on the owner's ruling of 2026-12-01: the old page counted as unchanged as soon as it sent the offer.) — from [juicebar.offers#Requirements[OFFUNSAVED]]
+
+## Tests
+
+- Opening `/main/offers/offer-wizard` shows the breadcrumb "Offer" and "Create Offer", every switch off and no type chosen.
+- "Create" with an empty Name shows "You must include a name" and sends nothing.
+- A short description of 101 characters shows "Text is too long" and keeps "Create" from sending.
+- Creating "Sommer Fest" sends the slug "sommer-fest" under the admin's language; the listing opens and no notice shows.
+- A Start date of 2026-12-01 with the From time 10:00 is sent as 1 December 2026, 10:00 in the browser's time zone; a Start date without a time is sent at midnight; a To time without an End date sends no `endDate`.
+- Typing "2026-12-01" in Start date sends 1 December 2026; picking 5 December shows "2026-12-05". An End date typed before the start date is sent as typed.
+- Switching "Preview" on while "Public" is on switches "Public" off.
+- With the street "Hauptstraße 1", the city "Berlin" and the country Germany, the look-up is made for "DE, Berlin, Hauptstraße 1" before the offer is sent; without a city no look-up is made and `coordinates` is sent empty.
+- Choosing two regions sends their ids as the `location` attribute; choosing none sends it empty.
+- A staff member without the `create` permission gets "Missing Permission" and stays on the page with what was typed; leaving then asks the unsaved-changes question.
+- Typing a name and then opening the listing asks "Are you sure you want to continue without saving changes?"; Cancel stays on the page. Switching only "Archived" and leaving asks nothing.
+
+## Record: OfferCreateData
+
+### Summary
+
+What the create page sends for the new offer.
+
+### Schema
+
+```schema
+name: map(string) required
+slug: map(string) required
+shortDescription: map(string)
+startDate: datetime
+endDate: datetime
+public: boolean
+preview: boolean
+location: part(juicebar.offers.create#OfferAddress) required
+attributes: part(juicebar.offers.create#OfferCreateAttributes) required
+archived: boolean
+type: enum(service, attraction, event, hospitality, training, seminar)
+categories: list(ref(juicebar.categories#Category.id))
+```
+
+### Constraints
+
+- `name`, `slug` and `shortDescription` hold one text, under the admin's language code.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#OfferCreateData` — as: model
+- binds: `juice-modules:packages/shop/src/services/offers/types/OfferCreateData.ts#OfferCreateData` — as: model
+- provenance: inferred
+
+## Record: OfferAddress
+
+### Summary
+
+The address the create page sends as the offer's location.
+
+### Schema
+
+```schema
+street: string
+postcode: string
+city: map(string)
+country: string
+```
+
+### Constraints
+
+- `city` holds one text, under the admin's language code; `country` is a country's code, such as `DE`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#OfferAddress` — as: model
+- provenance: inferred
+
+## Record: OfferCreateAttributes
+
+### Summary
+
+The attributes the create page sends for the new offer.
+
+### Schema
+
+```schema
+location: list(ref(juicebar.locations#Location.id))
+password: string
+coordinates: part(juicebar.locations#Coordinates)
+```
+
+### Constraints
+
+- `location` holds the chosen regions, and is an empty text where none was ever chosen; `password` is an empty text where none is typed; `coordinates` is an empty text where no look-up was made.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#OfferCreateAttributes` — as: model
+- provenance: inferred
+
+## View: OfferCreatePage
+
+### Summary
+
+The page that creates an offer.
+
+### Display
+
+- The breadcrumb "Offer" and "Create Offer", and "Create" at the foot, off and spinning while sending; Enter in a text field creates — [satisfies](aim:juicebar.offers.create#Requirements[CRTPAGE]), [satisfies](aim:juicebar.offers#Requirements[OFFADDR])
+- "Name*:" and "Short description:" in the admin's language, with their messages — [satisfies](aim:juicebar.offers.create#Requirements[CRTNAME]), [satisfies](aim:juicebar#Requirements[LANG])
+- "Type:" with the six types by their labels — [reads](aim:juicebar.offers#Record:OfferType), [satisfies](aim:juicebar.offers.create#Requirements[CRTTYPE]), [satisfies](aim:juicebar.offers#Requirements[OFFTYPES])
+- "Categories:" with the categories read on opening — [reads](aim:juicebar.categories#Record:Category), [satisfies](aim:juicebar.offers.create#Requirements[CRTCATEGORY])
+- "Street:", "Postcode:", "City:" and "Country:" with the admin's list of countries — [satisfies](aim:juicebar.offers.create#Requirements[CRTADDRESS])
+- "Select region:" with the regions read on opening — [reads](aim:juicebar.locations#Record:Location), [satisfies](aim:juicebar.offers.create#Requirements[CRTREGION])
+- "Start date:", "From time:", "End date:" and "To time:" — [satisfies](aim:juicebar.offers.create#Requirements[CRTDATES])
+- "Archived:", "Public:" and "Preview:", Public and Preview switching each other off, and the preview link example — [satisfies](aim:juicebar.offers.create#Requirements[CRTSWITCH])
+- "Password protection:" and its hint — [satisfies](aim:juicebar.offers.create#Requirements[CRTPASSWORD])
+- The messages shown once "Create" marks the fields touched — [satisfies](aim:juicebar.offers.create#Requirements[CRTVALID])
+- The question before leaving with changes not sent — [satisfies](aim:juicebar.offers.create#Requirements[CRTUNSAVED]), [satisfies](aim:juicebar.offers#Requirements[OFFUNSAVED])
+- The page's labels from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Create — [exposes](aim:juicebar.offers.create#Operation:CreateOffer)
+
+### Layout
+
+- Two columns: Name and Short description; Type and Categories; then Street, Postcode, City and Country in one row of four; Select region in the left half; Start date with From time on the left and End date with To time on the right; Archived and Public in one row, each switch a quarter of the width with its name above it; Preview with its example and Password protection with its hint in the next, a quarter each. "Create" stands at the foot on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/create/offer-create.component.ts#OfferCreateComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/guards/unsaved-changes.guard.ts#unsavedChangesGuard` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/services/Juicebox.service.ts#JuiceboxService.getCountriesByLanguage` — as: handler
+- binds: `projects/juicebar/src/lib/core/modules/categories/categories.service.ts#CategoriesService.fetch` — as: handler
+- binds: `projects/juicebar/src/lib/core/modules/locations/locations.service.ts#LocationsService.fetch` — as: handler
+- binds: `service:juicecommerce:categories#fetch` — as: handler
+- binds: `service:locations:service#fetch` — as: handler
+- provenance: inferred
+
+## Operation: CreateOffer
+
+### Summary
+
+A staff member creates an offer.
+
+### Input
+
+```schema
+offer: part(juicebar.offers.create#OfferCreateData) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- With a street, a city and a country, the coordinates are looked up first, with the city's text in the admin's language — [invokes](aim:juicebar.locations#Capability:Geocoding), [satisfies](aim:juicebar.offers.create#Requirements[CRTCOORDS])
+- The form's name, slug, short description, dates, switches, location, attributes, type and categories are sent — [satisfies](aim:juicebar.offers.create#Requirements[CRTSEND])
+- The offer is created for the staff member's organisation, without articles or media, with a slug of the backend's own — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.create#Requirements[CRTSTORE])
+- Once the offer is created the listing opens without a notice; a refusal, no answer or any other error leaves the page as it is — [satisfies](aim:juicebar.offers.create#Requirements[CRTDONE])
+- The backend refuses it without the `create` permission — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/create/offer-create.component.ts#OfferCreateComponent.create` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.createOffer` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/locations/geocoding.service.ts#GeocodingService.coordinatesOf` — as: handler
+- binds: `service:juicecommerce:offers#createOffer` — as: handler
+- provenance: inferred

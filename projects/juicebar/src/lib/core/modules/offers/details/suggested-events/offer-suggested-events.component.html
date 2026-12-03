@@ -1,0 +1,14 @@
+@if (offer()) {
+  <app-card class="suggested-card">
+    <div class="suggested-form">
+      <span class="field-title">{{ 'suggested_events' | translate }}:</span>
+      <app-amg-pick-lists [(available)]="available" [(chosen)]="chosen" listHeight="500px"
+                          [selectAllLabel]="'select_all' | translate" [deselectAllLabel]="'deselect_all' | translate" />
+
+      <div class="form-actions">
+        <button app-button appearance="raised" color="primary" [disabled]="saveDisabled" [promiseBtn]="savePromise()"
+                (click)="save()">{{ 'save' | translate }}</button>
+      </div>
+    </div>
+  </app-card>
+}

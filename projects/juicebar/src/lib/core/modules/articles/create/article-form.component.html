@@ -119,7 +119,7 @@
     <div class="date-row">
       <app-form-field appearance="outline">
         <app-label>{{ 'from' | translate }}:</app-label>
-        <app-datepicker formControlName="startDate" placeholder="yyyy-mm-dd" />
+        <app-datepicker formControlName="startDate" placeholder="dd-mm-yyyy" />
       </app-form-field>
       <app-form-field appearance="outline">
         <app-label>{{ 'from_time' | translate }}:</app-label>
@@ -130,7 +130,7 @@
     <div class="date-row">
       <app-form-field appearance="outline">
         <app-label>{{ 'end_date' | translate }}:</app-label>
-        <app-datepicker formControlName="endDate" placeholder="yyyy-mm-dd" [minDate]="form.controls.startDate.value" />
+        <app-datepicker formControlName="endDate" placeholder="dd-mm-yyyy" [minDate]="form.controls.startDate.value" />
       </app-form-field>
       <app-form-field appearance="outline">
         <app-label>{{ 'to_time' | translate }}:</app-label>

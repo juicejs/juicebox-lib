@@ -61,3 +61,4 @@ A file store that keeps an uploaded file under a collection and a record, makes 
 - [assets](./assets/juicebar.assets.aim) — the old admin's Assets entry, which opens an empty page
 - [dashboard](./dashboard/juicebar.dashboard.aim) — the widgets the project's modules put on the dashboard
 - [articles](./articles/juicebar.articles.aim) — the articles of the project's shop: listing, creating and editing them on their tabs (prices, stocks, descriptions, files, schedules, packages, hard tickets, and Carl Stahl's channel-shop tabs)
+- [offers](./offers/juicebar.offers.aim) — the offers of the project's shop (events and other offers): listing, creating and editing them on their tabs, their articles in the "Edit article" dialog, and AMG's dashboard and pages

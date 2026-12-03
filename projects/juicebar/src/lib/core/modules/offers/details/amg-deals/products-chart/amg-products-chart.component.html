@@ -1,0 +1,40 @@
+<div class="chart-toolbar">
+  <!-- The old chart library's menu: the chart as an image, or its numbers -->
+  <button app-button appearance="icon" type="button" [cdkMenuTriggerFor]="downloadMenu"
+          [attr.aria-label]="'amg_menu' | translate" [appTooltip]="'amg_menu' | translate">
+    <app-icon [icon]="'menu'" />
+  </button>
+  <ng-template #downloadMenu>
+    <div class="dropdown-panel dropdown-panel--compact" cdkMenu>
+      <div class="dropdown-panel-options">
+        <button class="dropdown-option" cdkMenuItem (click)="downloadSvg()">{{ 'amg_download_svg' | translate }}</button>
+        <button class="dropdown-option" cdkMenuItem (click)="downloadPng()">{{ 'amg_download_png' | translate }}</button>
+        <button class="dropdown-option" cdkMenuItem (click)="downloadCsv()">{{ 'amg_download_csv' | translate }}</button>
+      </div>
+    </div>
+  </ng-template>
+</div>
+
+<div class="chart">
+  <ul class="chart-plot">
+    @for (bar of rows(); track $index) {
+      <li class="chart-row">
+        <span class="chart-category" [title]="bar.name">{{ bar.name }}</span>
+        <span class="chart-track">
+          <span class="chart-bar" [style.width.%]="bar.percent" [appTooltip]="bar.tip">
+            <span class="chart-bar-label" aria-hidden="true">{{ bar.name }}</span>
+          </span>
+          <span class="visually-hidden">{{ bar.count }}</span>
+        </span>
+      </li>
+    }
+  </ul>
+  <div class="chart-axis" aria-hidden="true">
+    <span class="chart-category"></span>
+    <span class="chart-ticks">
+      @for (tick of tickMarks(); track tick.value) {
+        <span class="chart-tick" [style.left.%]="tick.percent">{{ tick.value }}</span>
+      }
+    </span>
+  </div>
+</div>

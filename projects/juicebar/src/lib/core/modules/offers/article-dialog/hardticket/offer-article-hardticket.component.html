@@ -1,0 +1,27 @@
+@if (loaded()) {
+  <form class="hardticket" [formGroup]="form">
+    <app-slide-toggle formControlName="hardticket">{{ 'hardticket' | translate }}:</app-slide-toggle>
+
+    @if (switchedOn()) {
+      <div class="hardticket-fee">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'gross' | translate }}*:</app-label>
+          <input #grossInput appInput type="number" formControlName="gross" [placeholder]="'gross' | translate"
+                 aria-required="true" (input)="grossTyped(grossInput.value)" />
+          @if (form.controls.gross.touched && form.controls.gross.errors?.['required']) {
+            <app-error>{{ 'include_price' | translate }}.</app-error>
+          }
+          @if (form.controls.gross.touched && form.controls.gross.invalid) {
+            <app-error>{{ 'invalid_price_only_numbers_no_special_characters' | translate }}</app-error>
+          }
+        </app-form-field>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'net' | translate }}*:</app-label>
+          <input #netInput appInput type="number" formControlName="net" [placeholder]="'net' | translate"
+                 aria-required="true" (input)="netTyped(netInput.value)" />
+        </app-form-field>
+      </div>
+    }
+  </form>
+}

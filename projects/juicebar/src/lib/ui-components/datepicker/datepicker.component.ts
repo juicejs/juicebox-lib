@@ -9,7 +9,7 @@ import {DateValueFormat, formatDate, parseTypedDate, startOfDay, toDate, toDateV
 import {PickerAutoClose, PickerField} from './picker-field';
 
 /**
- * A date field with a calendar, as the old ngbDatepicker inputs: the date is typed as DD.MM.YYYY or picked in the
+ * A date field with a calendar, as the old ngbDatepicker inputs: the date is typed as DD-MM-YYYY or picked in the
  * calendar opened from the button. The form gets the day in `valueFormat` (the old adapters' shapes); the control reads
  * any of them. Typed text that is no date, or a date outside minDate/maxDate, makes the control invalid with ngb's
  * `ngbDate` error, which old forms check.

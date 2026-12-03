@@ -13,6 +13,7 @@ import {
   LOCATIONS_CUSTOMIZATION,
   USERS_CUSTOMIZATION,
 } from '../../../config/base-app.config';
+import { OFFERS_CUSTOMIZATION } from '../../../config/base-app.config';
 import { ARTICLES_CUSTOMIZATION } from '../../../config/base-app.config';
 import { SidebarService } from '../../shared/services/sidebar.service';
 import { MainTranslationPipe } from './i18n/main.translation';
@@ -78,6 +79,10 @@ export function provideMain(): EnvironmentProviders {
       if (inject(ARTICLES_CUSTOMIZATION, { optional: true }) != null) {
         // As the old juicebox registered it; the main dictionary names it
         sidebarService.registerSidebarItem('article', 'articles', 'articles:role', 'fa-tags', 'article');
+      }
+
+      if (inject(OFFERS_CUSTOMIZATION, { optional: true }) != null) {
+        sidebarService.registerSidebarItem('offers', 'offers', 'offers:role', 'fa-shopping-basket', 'offers');
       }
 
       if (config?.mainRoutes) {

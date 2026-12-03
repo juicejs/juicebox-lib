@@ -1,0 +1,58 @@
+:host {
+  display: block;
+}
+
+// As the old gauge: 190px, a grey track, the value in orange and red from two thirds on
+.gauge {
+  display: block;
+  width: 190px;
+  height: 190px;
+  padding: 10px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.gauge-track,
+.gauge-value {
+  fill: none;
+}
+
+.gauge-track {
+  stroke: var(--color-grey-300);
+}
+
+.gauge-value {
+  stroke: var(--color-secondary);
+  animation: gauge-fill 1s ease-out;
+
+  &--high {
+    stroke: var(--color-error);
+  }
+}
+
+// The arc grows from nothing, as the old one did
+@keyframes gauge-fill {
+  from {
+    stroke-dasharray: 0 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gauge-value {
+    animation: none;
+  }
+}
+
+.gauge-figure,
+.gauge-extra {
+  fill: var(--color-text-secondary);
+  font-family: inherit;
+}
+
+.gauge-figure {
+  font-size: 30px;
+}
+
+.gauge-extra {
+  font-size: 23px;
+}

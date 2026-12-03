@@ -1,0 +1,79 @@
+@if (form(); as form) {
+  <app-card class="offer-card attributes-card">
+    <form class="offer-card-form" [formGroup]="form">
+      @if (switches().length) {
+        <div class="attribute-group">
+          @for (item of switches(); track item.field.property) {
+            <!-- The name beside its switch, on one line, as the old tab showed it -->
+            <div class="attribute-switch">
+              <app-slide-toggle [formControlName]="item.field.property">{{ item.label }}</app-slide-toggle>
+            </div>
+          }
+        </div>
+      }
+
+      @if (inputs().length) {
+        <div class="attribute-group">
+          @for (item of inputs(); track item.field.property) {
+            @switch (item.kind) {
+              @case ('input') {
+                <app-form-field appearance="outline">
+                  <app-label>{{ item.label }}</app-label>
+                  <input appInput [type]="item.field.datatype" [formControlName]="item.field.property" />
+                </app-form-field>
+              }
+              @case ('date') {
+                <app-form-field appearance="outline" class="date-field">
+                  <app-label>{{ item.label }}</app-label>
+                  <app-datepicker [formControlName]="item.field.property" placeholder="dd-mm-yyyy" [minDate]="minDate" />
+                </app-form-field>
+              }
+              @case ('time') {
+                <div class="time-field" role="group" [attr.aria-label]="item.label">
+                  <span class="field-title" aria-hidden="true">{{ item.label }}</span>
+                  <app-timepicker [formControlName]="item.field.property" />
+                </div>
+              }
+              @case ('dropdown') {
+                <app-form-field appearance="outline">
+                  <app-label>{{ item.label }}</app-label>
+                  <app-select [formControlName]="item.field.property" [clearable]="true" [searchable]="true" placeholder="">
+                    @for (choice of item.field.items ?? []; track $index) {
+                      <app-option [value]="choice">{{ choice }}</app-option>
+                    }
+                  </app-select>
+                </app-form-field>
+              }
+              @default {
+                <div class="label-only">
+                  <span class="field-title">{{ item.label }}</span>
+                </div>
+              }
+            }
+          }
+        </div>
+      }
+
+      @if (editors().length) {
+        <div class="attribute-group">
+          @for (item of editors(); track item.field.property) {
+            <div class="editor-field">
+              <span class="field-title" aria-hidden="true">{{ item.label }}</span>
+              <app-rich-text-editor [formControlName]="item.field.property"
+                                    [config]="editorConfig"
+                                    [allowImages]="true"
+                                    [placeholder]="'editor_placeholder' | translate"
+                                    [ariaLabel]="item.label" />
+            </div>
+          }
+        </div>
+      }
+
+      <div class="form-actions">
+        <button app-button appearance="raised" color="primary" type="button" [promiseBtn]="savePromise()" (click)="submit()">
+          {{ 'save' | translate }}
+        </button>
+      </div>
+    </form>
+  </app-card>
+}

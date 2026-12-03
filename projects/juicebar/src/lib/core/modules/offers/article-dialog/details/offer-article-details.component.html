@@ -1,0 +1,89 @@
+<form class="details-form" [formGroup]="form">
+  <app-form-field appearance="outline">
+    <app-label>{{ 'name' | translate }}:</app-label>
+    <input appInput type="text" formControlName="name">
+  </app-form-field>
+
+  <app-form-field appearance="outline">
+    <app-label>{{ 'short_description' | translate }}:</app-label>
+    <input appInput type="text" maxlength="110" formControlName="shortDescription">
+  </app-form-field>
+
+  <div class="price-row">
+    <app-form-field appearance="outline">
+      <app-label>{{ 'gross' | translate }}:</app-label>
+      <input appInput type="number" formControlName="gross" (input)="onGross($any($event.target).value)">
+    </app-form-field>
+
+    <app-form-field appearance="outline">
+      <app-label>{{ 'vat' | translate }}:</app-label>
+      <app-select formControlName="vat" [clearable]="true" [searchable]="true" [externalSearch]="true"
+                  [placeholder]="'vat' | translate" [searchPlaceholder]="'vat' | translate"
+                  (searchChange)="vatSearch.set($event)"
+                  (selectionChange)="onVat($event.value)">
+        @for (rate of vatOptions(); track rate.key) {
+          <app-option [value]="rate.key">{{ rate.name }} - {{ rate.value }}</app-option>
+        }
+      </app-select>
+    </app-form-field>
+
+    <app-form-field appearance="outline">
+      <app-label>{{ 'net' | translate }}:</app-label>
+      <input appInput type="number" formControlName="net" [attr.aria-invalid]="netMissing()"
+             (input)="onNet($any($event.target).value)">
+      @if (netMissing()) {
+        <app-error>{{ 'include_net' | translate }}</app-error>
+      }
+    </app-form-field>
+
+    <app-form-field appearance="outline">
+      <app-label>{{ 'currency' | translate }}:</app-label>
+      <app-select formControlName="currency" [clearable]="true" [searchable]="true" [externalSearch]="true"
+                  [placeholder]="'currency' | translate" [searchPlaceholder]="'currency' | translate"
+                  (searchChange)="currencySearch.set($event)">
+        @for (currency of currencyOptions(); track currency.iso) {
+          <app-option [value]="currency.iso">{{ currency.iso }} - {{ currency.symbol }}</app-option>
+        }
+      </app-select>
+    </app-form-field>
+  </div>
+
+  <div class="date-row">
+    <div class="date-pair">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'from' | translate }}:</app-label>
+        <app-datepicker formControlName="startDate" [placeholder]="'date_placeholder' | translate" />
+      </app-form-field>
+      <div class="time-field" role="group" aria-labelledby="offer-article-from-time">
+        <span class="field-title" id="offer-article-from-time">{{ 'from_time' | translate }}:</span>
+        <app-timepicker formControlName="fromTime" />
+      </div>
+    </div>
+    <div class="date-pair">
+      <app-form-field appearance="outline">
+        <app-label>{{ 'end_date' | translate }}:</app-label>
+        <app-datepicker formControlName="endDate" [placeholder]="'date_placeholder' | translate" [minDate]="startDate()" />
+      </app-form-field>
+      <div class="time-field" role="group" aria-labelledby="offer-article-to-time">
+        <span class="field-title" id="offer-article-to-time">{{ 'to_time' | translate }}:</span>
+        <app-timepicker formControlName="toTime" />
+      </div>
+    </div>
+  </div>
+
+  <div class="switch-field">
+    <span class="field-title" aria-hidden="true">{{ 'archived' | translate }}:</span>
+    <app-slide-toggle formControlName="archived">
+      <span class="visually-hidden">{{ 'archived' | translate }}</span>
+    </app-slide-toggle>
+  </div>
+
+  @if (complete()) {
+    <div class="switch-field">
+      <span class="field-title" aria-hidden="true">{{ 'public' | translate }}:</span>
+      <app-slide-toggle formControlName="public">
+        <span class="visually-hidden">{{ 'public' | translate }}</span>
+      </app-slide-toggle>
+    </div>
+  }
+</form>

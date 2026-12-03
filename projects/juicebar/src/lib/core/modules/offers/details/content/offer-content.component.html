@@ -1,0 +1,44 @@
+@if (loaded()) {
+  <div class="content-columns">
+    <section class="content-column" aria-labelledby="offer-description-title">
+      <span class="field-title" id="offer-description-title">{{ 'description' | translate }}</span>
+      @if (descriptionNote()) {
+        <div class="alert alert-success" role="status"><strong>{{ 'description_saved' | translate }}</strong></div>
+      }
+      <app-rich-text-editor [config]="editorConfig"
+                            [allowImages]="true"
+                            [placeholder]="'editor_placeholder' | translate"
+                            [ariaLabel]="'description' | translate"
+                            [ngModel]="description()"
+                            (ngModelChange)="onDescription($event)" />
+      <div class="form-actions">
+        <!-- Both buttons spin and are off while either text is saving -->
+        <button app-button appearance="raised" color="primary" type="button"
+                [disabled]="!canUpdate || saving()" [class.app-button-loading]="saving()" [attr.aria-busy]="saving()"
+                (click)="changeDescription()">
+          {{ 'save' | translate }}
+        </button>
+      </div>
+    </section>
+
+    <section class="content-column" aria-labelledby="offer-information-title">
+      <span class="field-title" id="offer-information-title">{{ 'additional_information' | translate }}</span>
+      @if (informationNote()) {
+        <div class="alert alert-success" role="status"><strong>{{ 'additional_information_saved' | translate }}</strong></div>
+      }
+      <app-rich-text-editor [config]="editorConfig"
+                            [allowImages]="true"
+                            [placeholder]="'editor_placeholder' | translate"
+                            [ariaLabel]="'additional_information' | translate"
+                            [ngModel]="information()"
+                            (ngModelChange)="onInformation($event)" />
+      <div class="form-actions">
+        <button app-button appearance="raised" color="primary" type="button"
+                [disabled]="!canUpdate || saving()" [class.app-button-loading]="saving()" [attr.aria-busy]="saving()"
+                (click)="changeInformation()">
+          {{ 'save' | translate }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

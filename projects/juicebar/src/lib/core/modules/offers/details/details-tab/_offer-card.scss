@@ -1,0 +1,39 @@
+// An offer's form tab in a card, as the articles' tabs show theirs
+.offer-card {
+  display: block;
+}
+
+.offer-card-form {
+  padding: 20px 24px 24px;
+}
+
+// A field's name where it is not an app-label (switches, times, editors), as app-label shows it
+.field-title {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+// A switch under its name, as much space below it as below a form field
+.switch-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 14px;
+
+  .field-title {
+    margin-bottom: 10px;
+  }
+}
+
+// A time under its name, lined up with the date field beside it
+.time-field {
+  margin-bottom: 14px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+}

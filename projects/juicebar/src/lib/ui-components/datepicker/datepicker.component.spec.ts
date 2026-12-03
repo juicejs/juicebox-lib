@@ -48,10 +48,10 @@ describe('DatepickerComponent', () => {
 
   it('shows the value as DD.MM.YYYY, also the old {year, month, day}', async () => {
     const {fixture, host, input} = await setup(h => h.control.setValue(new Date(2026, 10, 5)));
-    expect(input.value).toBe('05.11.2026');
+    expect(input.value).toBe('05-11-2026');
     host.control.setValue({year: 2020, month: 3, day: 15});
     await fixture.whenStable();
-    expect(input.value).toBe('15.03.2020');
+    expect(input.value).toBe('15-03-2020');
   });
 
   it('takes a typed date as a Date and shows it in the full format', async () => {
@@ -59,7 +59,7 @@ describe('DatepickerComponent', () => {
     await type('5.1.2026');
     expect(host.control.value).toEqual(new Date(2026, 0, 5));
     expect(host.control.valid).toBe(true);
-    expect(input.value).toBe('05.01.2026');
+    expect(input.value).toBe('05-01-2026');
   });
 
   it('gives ngb\'s ngbDate error for text that is no date', async () => {
@@ -93,7 +93,7 @@ describe('DatepickerComponent', () => {
     await fixture.whenStable();
     expect(host.control.value).toEqual(new Date(2026, 10, 20));
     expect(host.picked).toEqual(new Date(2026, 10, 20));
-    expect(input.value).toBe('20.11.2026');
+    expect(input.value).toBe('20-11-2026');
     expect(document.querySelector('.app-picker-panel')).toBeNull();
   });
 
@@ -151,10 +151,10 @@ describe('DatepickerComponent', () => {
 
   it('reads a timestamp and a DD.MM.YYYY string', async () => {
     const {fixture, host, input} = await setup(h => h.control.setValue(new Date(2026, 10, 5).getTime()));
-    expect(input.value).toBe('05.11.2026');
+    expect(input.value).toBe('05-11-2026');
     host.control.setValue('24.12.2025');
     await fixture.whenStable();
-    expect(input.value).toBe('24.12.2025');
+    expect(input.value).toBe('24-12-2025');
   });
 
   it('empties the field with the clear button', async () => {

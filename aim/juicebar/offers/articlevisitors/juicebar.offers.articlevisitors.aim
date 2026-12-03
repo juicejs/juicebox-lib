@@ -1,0 +1,78 @@
+---
+aim: juicebar.offers.articlevisitors
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer article visitors
+
+## Summary
+
+The Visitors tab of the "Edit article" dialog, opened from an offer's Articles tab: the customers who bought the article, read from the offers service when the tab opens, with their quantity. The tab changes nothing; the dialog's "Save" sends nothing for it.
+
+## Requirements
+
+- **AVISREAD** — Opening the tab reads the article's visitors from the offers service, page 0 with 100 a page, a spinner showing until the answer comes. The backend answers the customers of the locked orders that hold the article, one per e-mail address, each with the quantity of the article in their orders added up, and their count; it answers only staff whose role has `offers:role` — from [juicebar.offers#Requirements[OFFROLE]]
+- **AVISLIST** — The visitors answered show in the order answered, 10 a page, with the columns "Name", the first name and the last name; "Asset", the visitor's `title` through the dictionary; "Quantity"; "Details", the content of the visitor's `asset` as an asset's content is shown elsewhere in the admin (every content property but the title, the description, images and booking references, with its label and its value). Without visitors the list shows no text.
+- **AVISPAGER** — Once read, a pager shows under the list, counting pages of 10 from the count answered: the range ("1–10 of 25"), previous and next arrows, and the first page, the last page and the two pages either side of the page chosen, with ellipses between; it has no first or last button. Choosing a page shows that page's visitors. — from: the owner, 2026-12-03
+- **AVISACTIONS** — The list has no "Actions" column: no deactivate and no edit button is shown.
+- **AVISNOSAVE** — The tab changes nothing: the dialog's "Save" sends nothing for it.
+
+## Tests
+
+- An article bought in two locked orders by the same customer, 2 and 3 times, lists that customer once with quantity 5.
+- An article nobody bought shows an empty list without text.
+- With 25 visitors, the first 10 show and the pager under them shows 3 pages; choosing page 3 shows the last 5.
+- No row shows a deactivate or an edit button.
+- Pressing "Save" on the tab sends nothing.
+
+## Record: ArticleVisitor
+
+### Summary
+
+A customer who bought the article, as the offers service answers it.
+
+### Schema
+
+```schema
+id: string required ref(juicebar.entities#Customer.id)
+firstname: string
+lastname: string
+email: string
+quantity: number
+title: string
+asset: map(string)
+```
+
+### Constraints
+
+- `quantity` is the quantity of the article in the customer's locked orders, added up over the customers with the same e-mail address.
+- `title` and `asset` are shown where the answer holds them; `asset` is a ledger asset with its content.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#ArticleVisitor` — as: model
+- provenance: inferred
+
+## View: OfferArticleVisitors
+
+### Summary
+
+The Visitors tab of the "Edit article" dialog.
+
+### Display
+
+- The visitors, read when the tab opens, with a spinner until then — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.offers.articlevisitors#Record:ArticleVisitor), [satisfies](aim:juicebar.offers.articlevisitors#Requirements[AVISREAD]), [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+- Each visitor's name, asset title, quantity and asset content — [reads](aim:juicebar.entities#Record:Customer), [satisfies](aim:juicebar.offers.articlevisitors#Requirements[AVISLIST]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The pager, showing the visitors 10 a page — [satisfies](aim:juicebar.offers.articlevisitors#Requirements[AVISPAGER])
+- No action buttons — [satisfies](aim:juicebar.offers.articlevisitors#Requirements[AVISACTIONS])
+- Nothing for the dialog's "Save" — [satisfies](aim:juicebar.offers.articlevisitors#Requirements[AVISNOSAVE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/visitors/offer-article-visitors.component.ts#OfferArticleVisitorsComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/asset-selector/asset-content.ts#assetContentItems` — as: component
+- binds: `service:juicecommerce:offers#fetchArticleVisitors` — as: handler
+- provenance: inferred

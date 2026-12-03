@@ -1,0 +1,66 @@
+:host {
+  display: block;
+}
+
+.listing-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-bottom: 8px;
+}
+
+// The arrows in the Index column, as compact as the row's action buttons
+.move-buttons {
+  display: inline-flex;
+  gap: 2px;
+  margin-block: -7px;
+  vertical-align: middle;
+}
+
+.name-code {
+  margin-right: 4px;
+  color: var(--color-text-secondary);
+}
+
+// The title of an article that is not public
+.struck {
+  text-decoration: line-through;
+}
+
+// The second "Availability": the bar with its numbers on it
+.availability-bar {
+  position: relative;
+  height: 1.4rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--color-grey-200);
+}
+
+.availability-bar-fill,
+.availability-bar-overlay {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+}
+
+// Light enough for the numbers on it to read in both themes
+.availability-bar-fill {
+  background: color-mix(in srgb, var(--color-warning) 45%, transparent);
+}
+
+// A coupon's available quantity over its balance, striped as the old bar showed it
+.availability-bar-overlay {
+  background: repeating-linear-gradient(45deg, var(--color-grey-400) 0 6px, transparent 6px 12px);
+}
+
+.availability-bar-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}

@@ -1,0 +1,298 @@
+---
+aim: juicebar.offers
+kind: intent
+parent: juicebar
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offers
+
+## Summary
+
+The offers of a project's shop: events, services, attractions, hospitality, trainings and seminars that bundle articles. Each offer has a name, a type, dates, a location, texts, attribute values, media and the articles it sells, and keeps who bought them. Staff with the offers role list the offers, filter them, export an offer's seating, create one, open one on its tabs and change it, archive and delete it. On an offer's Articles tab they add existing articles, create new ones and change an offer's article in its own "Edit article" dialog. The library's offers service is also what the project's other modules (billboards, bookings …) read offers through.
+
+The parts only AMG uses are switched by the presence of the project's `amgshop` configuration: the AMG contents, Vehicles, Suggested events and AMG dashboard tabs, and AMG's deals page at its own address. The article dialog's Carl Stahl and attribute parts are switched by the `juicecommerce:articles` configuration, as in the articles module.
+
+## Requirements
+
+- **OFFROLE** — Staff whose role has `offers:role` see "Offers" in the sidebar, at the address `/main/offers`. Reading offers needs the role on the backend; creating one its `create` permission, changing one or its articles `update`, deleting one `delete`, adding an article to one `create-article`. The screens check `offers:role#create`, `offers:role#update`, `offers:role#updated`, `offers:role#delete`, `offers:role#create-article` and `offers:role#visitors`, and other modules' permissions, where the child intents say so — from [juicebar#Requirements[ROLES]]
+- **OFFADDR** — The module keeps the old admin's addresses: the listing at `/main/offers`, the create page at `/main/offers/offer-wizard`, and an offer at `/main/offers/details/:id`, which opens its Details tab.
+- **OFFTABS** — An offer's tabs, in this order and at these addresses under the offer: Details (`offer-details`), Content (`offer-content`), Attributes (`attributes-offer`), Media (`offer-media`), Articles (`offer-articles`), AMG contents (`amg-contents`, with `amgshop`), Vehicles (`vehicles`, with `amgshop`), Suggested events (`suggested_events`, with `amgshop`), Visitors (`offer-visitors`, shown to staff with `offers:role#visitors`) and AMG dashboard (`amg-dashboard`, with `amgshop`, shown to staff with `offers:role`). The address `offer-amg` opens AMG's deals page, to which no tab leads. A tab not shown still opens by its address. (On the owner's ruling of 2026-12-01 the three AMG pages are tabs, as in AMG's own admin; the old master linked none of them.) — from [juicebar#Requirements[CONFIG]]
+- **OFFUNSAVED** — Leaving the create page, Details, Content or Attributes with changes not saved asks first, unless the project switched that question off (the project option `unsaved_changes_guard` set to false). Media, Articles and Visitors have nothing to leave unsaved and never ask. (The old Content tab never asked, because its question only saw forms and its editors had none; fixed on the owner's ruling of 2026-12-01.)
+- **OFFCONFIG** — The presence of the `amgshop` configuration switches AMG's parts: the AMG dashboard tab and what the child intents name. The `juicecommerce:articles` configuration's options switch the article dialog's parts as the child intents say. Without a configuration its parts are not shown — from [juicebar#Requirements[CONFIG]]
+- **OFFTYPES** — An offer's type is one of `service`, `attraction`, `event`, `hospitality`, `training` and `seminar`. Where a screen offers the types to choose from, each shows by its label; where a screen shows an offer's type, the child intents say how.
+- **OFFARTICLES** — An offer's articles are articles of the articles module. A new one is created with the articles module's article form; an offer's article is read and changed mostly through the offers service's article calls, which the backend checks against the offers role; some tabs of the article dialog change it through the articles service instead, as the child intents say.
+- **OFFSERVICE** — A project's modules read, search and change offers through the library's offers service, with the same calls and arguments as the old admin's `OffersService`.
+
+## Tests
+
+- A staff member without `offers:role` does not see "Offers" in the sidebar and cannot read offers from the backend.
+- Opening `/main/offers` shows the listing, and `/main/offers/details/<id>` an offer on its Details tab.
+- Without the `amgshop` configuration an offer has no AMG contents, Vehicles, Suggested events or AMG dashboard tab; with it, they show after Articles (the dashboard last, to staff with `offers:role`).
+- A staff member without `offers:role#visitors` sees no Visitors tab, and `/main/offers/details/<id>/offer-visitors` still opens it.
+- The types offered to choose from are the six types, each by its label.
+
+## Dependencies
+
+### Requires
+
+- OfferRoutes as Http
+- AmgDashboardReports as Amg
+- SeatingExport as Exports
+
+## Persona: OfferEditor
+
+### Summary
+
+A staff member whose role has `offers:role`.
+
+### Role
+
+- Keeps the shop's offers and their articles — [plays](aim:juicebar.core#Persona:Staff)
+
+### Access
+
+- The offers module — [accesses](aim:juicebar.offers)
+
+## Record: Offer
+
+### Summary
+
+One offer of the shop, as the backend keeps it in its `offers` collection.
+
+### Schema
+
+```schema
+id: string required unique
+type: string
+name: string required
+slug: string
+shortDescription: string
+description: string
+startDate: datetime
+endDate: datetime
+location: map(string)
+attributes: map(string)
+archived: boolean
+public: boolean
+preview: boolean
+hashtags: list(string)
+categories: list(ref(juicebar.categories#Category.id))
+additional_categories: list(ref(juicebar.categories#Category.id))
+isPrivate: boolean
+articles: list(ref(juicebar.articles#Article.id))
+media: list(string)
+images: list(string)
+assets: list(string)
+wallets: map(string)
+billboard: string
+organisation_id: string ref(juicebar.core#Organisation.id)
+publisher_id: string
+owner_id: string
+user_id: string
+created: datetime
+updated: datetime
+```
+
+### Constraints
+
+- `name`, `slug`, `shortDescription` and `description` hold one text per language code, such as `en_GB` or `de_DE`.
+- `location` holds a street, a postcode, a city and a country; a city may hold one text per language code.
+- `attributes` holds the values of the offer's attribute fields and the fields the child intents name (contents, AMG's deals, vehicles and suggested events …), each of any JSON shape.
+- `type` is one of the offer types of OFFTYPES.
+- `assets` holds the ledger assets the offer's articles issue, where the backend sets them; the screens only check whether there are any.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#Offer` — as: model
+- binds: `juice-modules:packages/shop/src/services/offers/models/Offer.ts#Offer` — as: model
+- provenance: inferred
+
+## Record: OfferType
+
+### Summary
+
+A type an offer can have, with its configuration key.
+
+### Schema
+
+```schema
+type: enum(service, attraction, event, hospitality, training, seminar) required unique
+key: string required
+```
+
+### Constraints
+
+- `key` is `offer:` followed by the type, such as `offer:event`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.getOfferTypes` — as: model
+- provenance: inferred
+
+## Record: AmgShopConfiguration
+
+### Summary
+
+AMG's shop configuration, whose presence switches AMG's parts.
+
+### Schema
+
+```schema
+key: string required unique
+options: map(string)
+```
+
+### Bindings
+
+- binds: `configuration:amgshop` — as: model
+- provenance: inferred
+
+## View: OffersModule
+
+### Summary
+
+The offers module: its sidebar entry, its addresses and an opened offer's tabs.
+
+### Display
+
+- The sidebar entry "Offers" for staff with `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+- The listing, the create page and an offer at the old admin's addresses — [satisfies](aim:juicebar.offers#Requirements[OFFADDR])
+- An opened offer's tabs, each shown as the configuration and the staff member's permissions decide, and AMG's pages at their addresses — [reads](aim:juicebar.offers#Record:Offer), [reads](aim:juicebar.offers#Record:AmgShopConfiguration), [satisfies](aim:juicebar.offers#Requirements[OFFTABS]), [satisfies](aim:juicebar.offers#Requirements[OFFCONFIG]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- The question before leaving the create page, Details, Content or Attributes with changes not saved — [satisfies](aim:juicebar.offers#Requirements[OFFUNSAVED])
+- The offer types to choose from, by their labels — [reads](aim:juicebar.offers#Record:OfferType), [satisfies](aim:juicebar.offers#Requirements[OFFTYPES])
+- An offer's articles, created with the articles module's form and changed through the offers service — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- Every label on the module's screens comes from the module's label dictionary, in the admin's language, with every language's texts the old admin had — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Layout
+
+- An opened offer shows its tabs in a row and the open tab under them, beside the listing as a compact list.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.route.ts#buildOffersRoute` — as: route
+- binds: `projects/juicebar/src/lib/core/modules/offers/i18n/offers_dictionary.ts#offersDictionary` — as: component
+- provenance: inferred
+
+## View: OffersService
+
+### Summary
+
+The library's offers service, for the project's own modules.
+
+### Display
+
+- The old admin's offer calls, with their arguments, for other modules — [reads](aim:juicebar.offers#Record:Offer), [invokes](aim:juicebar.offers#Capability:OfferRoutes), [invokes](aim:juicebar.offers#Capability:AmgDashboardReports), [satisfies](aim:juicebar.offers#Requirements[OFFSERVICE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- provenance: inferred
+
+## Capability: OfferRoutes
+
+### Summary
+
+The backend's HTTP routes for offers, besides its `juicecommerce:offers` service: listing, deleting and searching offers, their categories, their articles and an article's availability, images and assets, the calendars of booked articles, and the editor's image upload.
+
+### Operations
+
+- `Fetch(page, pageSize, options) -> offers`
+- `Delete(offerId) -> result`
+- `Search(query, options, page, pageSize) -> offers`
+- `AddCategory(offerId, data) -> result`
+- `DeleteArticle(offerId, articleId) -> result`
+- `GetArticle(articleId) -> article`
+- `CreateArticle(offerId, data) -> article`
+- `SaveAvailability(articleId, availability) -> result`
+- `UploadArticleImage(articleId, image, offerId) -> result`
+- `DeleteAsset(offerId, assetId) -> result`
+- `GetCalendar(calendarId) -> calendar`
+- `UpdateCalendar(calendarId, data) -> result`
+- `UploadEditorImage(offerId, file) -> image`
+
+### Bindings
+
+- binds: `POST /juicebox/offers/fetch/:params` — as: Fetch
+- binds: `DELETE /juicebox/offers/:id` — as: Delete
+- binds: `POST /juicebox/offers/search/:page/:pageSize` — as: Search
+- binds: `PUT /juicebox/offers/categories/:offerId` — as: AddCategory
+- binds: `DELETE /juicebox/offers/articles/:id/:articleId` — as: DeleteArticle
+- binds: `GET /juicebox/offers/article/:articleId` — as: GetArticle
+- binds: `POST /juicebox/offers/article/:offerId` — as: CreateArticle
+- binds: `POST /juicebox/offers/article/:articleId/availability` — as: SaveAvailability
+- binds: `UPLOAD /juicebox/offers/article/:id/image/:offerId` — as: UploadArticleImage
+- binds: `DELETE /juicebox/offers/assets/:id/:assetId` — as: DeleteAsset
+- binds: `GET /juicebox/offers/calendar/:id` — as: GetCalendar
+- binds: `POST /juicebox/offers/calendar/update/:id` — as: UpdateCalendar
+- binds: `POST /juicebox/offers/upload-image/:offerId` — as: UploadEditorImage
+- provenance: inferred
+
+## Capability: AmgDashboardReports
+
+### Summary
+
+AMG's dashboard service: an offer's dashboard report, its waiting list and the bookings filtered by state, project or event code. Only AMG's backend has it; it is called only with `amgshop`.
+
+### Operations
+
+- `GetDashboardReport(offerId, update) -> report`
+- `CalculateWaitingList(offerId, projectId, eventCode) -> waitingList`
+- `FilterStates(bookings, state, projectId, eventCode, offerId) -> bookings`
+- `FilterArticlesByProjectId(bookings, projectId, offerId) -> bookings`
+- `FilterArticlesByEventCode(bookings, eventCode, offerId) -> bookings`
+
+### Bindings
+
+- binds: `service:dashboard-service#getDashboardReport` — as: GetDashboardReport
+- binds: `service:dashboard-service#calculateWaitingList` — as: CalculateWaitingList
+- binds: `service:dashboard-service#filterStates` — as: FilterStates
+- binds: `service:dashboard-service#filterArticlesByProjectId` — as: FilterArticlesByProjectId
+- binds: `service:dashboard-service#filterArticlesByEventCode` — as: FilterArticlesByEventCode
+- provenance: inferred
+
+## Capability: SeatingExport
+
+### Summary
+
+The export of an offer's seating: the owners of its articles' assets with their seats, as an Excel file.
+
+### Operations
+
+- `GetExport(columns, filters) -> file`
+
+### Bindings
+
+- binds: `BLOB /juicebox/exports/owners:excel:export` — as: GetExport
+- provenance: inferred
+
+## Children
+
+- [amgcontents](./amgcontents/juicebar.offers.amgcontents.aim) — the AMG contents tab of an opened offer, with `amgshop`
+- [amgdashboard](./amgdashboard/juicebar.offers.amgdashboard.aim) — the AMG dashboard tab of an opened offer, with `amgshop`
+- [amgdeals](./amgdeals/juicebar.offers.amgdeals.aim) — AMG's deals page of an opened offer and its Deal details dialog, at the address `offer-amg`, with `amgshop`
+- [articleattributes](./articleattributes/juicebar.offers.articleattributes.aim) — the Attributes tab of the "Edit article" dialog
+- [articleavailability](./articleavailability/juicebar.offers.articleavailability.aim) — the Availability tab of the "Edit article" dialog
+- [articlebooking](./articlebooking/juicebar.offers.articlebooking.aim) — the Booking tab of the "Edit article" dialog, for an article of type `calendar`
+- [articledescription](./articledescription/juicebar.offers.articledescription.aim) — the Description tab of the "Edit article" dialog
+- [articledetails](./articledetails/juicebar.offers.articledetails.aim) — the Details tab of the "Edit article" dialog
+- [articlehardticket](./articlehardticket/juicebar.offers.articlehardticket.aim) — the Hardticket tab of the "Edit article" dialog
+- [articlemedia](./articlemedia/juicebar.offers.articlemedia.aim) — the Media tab of the "Edit article" dialog
+- [articlepackage](./articlepackage/juicebar.offers.articlepackage.aim) — the Package tab of the "Edit article" dialog, for an article of type `package`
+- [articles](./articles/juicebar.offers.articles.aim) — the Articles tab of an opened offer: its articles, adding an existing one, creating one, transferring an asset
+- [articleschedule](./articleschedule/juicebar.offers.articleschedule.aim) — the Schedule tab of the "Edit article" dialog, for an article of type `schedule`
+- [articlestocks](./articlestocks/juicebar.offers.articlestocks.aim) — the Stocks tab of the "Edit article" dialog
+- [articlevisitors](./articlevisitors/juicebar.offers.articlevisitors.aim) — the Visitors tab of the "Edit article" dialog
+- [attributes](./attributes/juicebar.offers.attributes.aim) — the Attributes tab of an opened offer
+- [content](./content/juicebar.offers.content.aim) — the Content tab of an opened offer
+- [create](./create/juicebar.offers.create.aim) — the page where staff create an offer
+- [details](./details/juicebar.offers.details.aim) — an opened offer and its Details tab
+- [editarticle](./editarticle/juicebar.offers.editarticle.aim) — the "Edit article" dialog an offer's article opens in, with its tabs, Close and Save
+- [list](./list/juicebar.offers.list.aim) — the offers of the staff member's organisation, page by page, with their filters, copy, delete and the seating export
+- [media](./media/juicebar.offers.media.aim) — the Media tab of an opened offer
+- [relatedarticles](./relatedarticles/juicebar.offers.relatedarticles.aim) — the Related articles tab of the "Edit article" dialog, for an article of type `event`
+- [suggestedevents](./suggestedevents/juicebar.offers.suggestedevents.aim) — the Suggested events tab of an opened offer, with `amgshop`
+- [vehicles](./vehicles/juicebar.offers.vehicles.aim) — the Vehicles tab of an opened offer, with `amgshop`
+- [visitors](./visitors/juicebar.offers.visitors.aim) — the Visitors tab of an opened offer, for staff with `offers:role#visitors`

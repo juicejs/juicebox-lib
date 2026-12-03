@@ -1,0 +1,165 @@
+---
+aim: juicebar.offers.amgcontents
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# AMG contents
+
+## Summary
+
+AMG's page of an offer's website contents, the offer's "AMG Contents" tab, which shows with the `amgshop` configuration: a top, a bottom, an additional top and an additional bottom content, each with a title, a headline, a subline, a content text and a file to download, and a banner with a title and a text. Each is kept in the offer's attributes in the admin's language and saved with its own "Save"; a download is uploaded as soon as it is chosen.
+
+## Requirements
+
+- **AMGCADDR** — The page is the offer's tab "AMG Contents", at `amg-contents` under the offer (`/main/offers/details/<id>/amg-contents`), shown with the `amgshop` configuration. The page itself checks no configuration and opens by its address without it; leaving it with changes not saved asks nothing. The breadcrumb shows "Offer", linking to `/main/offers`, and the offer's name in the admin's language — from [juicebar.offers#Requirements[OFFTABS]]
+- **AMGCFORMS** — The page shows five forms, each under its heading, written as it stands: "Top Content" and "Bottom Content" side by side, under them "Additional Top Content" and "Additional Bottom Content", and under those "Banner Content" on the left. The four content forms ask "Title", "Headline", "Subline" and "Content", each a one-line text field, and "Download", a file choice; "Banner Content" asks "Title" and "Text", one-line text fields. Each form has its "Save". The texts are those of the offer's attributes `top_content`, `bottom_content`, `additional_top_content`, `additional_bottom_content` and `banner_content`, in the admin's language; no field is required — from [juicebar#Requirements[LANG]]
+- **AMGCLOAD** — Opening the page reads the offer. A content the offer's attributes lack starts empty, without a download, and is stored only when a form is saved; an offer without attributes shows all five forms empty.
+- **AMGCDOWNLOAD** — "Download" shows the stored file's name, else the name of the file chosen, else "Select File", cut to 40 characters followed by "..." where it is longer. A click chooses a file of the types .png, .jpg, .jpeg, .svg or .pdf. The file is uploaded at once to the offer's files (collection `offers`, the offer's id) as a PDF, of the media type `standard:pdf` and the kind `pdf`, under the file's name; once it is uploaded, the stored file becomes the content's download, which is kept with the next "Save". Where the upload fails, "Top Content File is not uploaded", "Bottom Content File is not uploaded", "Additional Top Content File is not uploaded" or "Additional Bottom Content File is not uploaded" shows in red above that form for three seconds.
+- **AMGCSAVE** — "Save" is off for staff whose `offers:role` lacks the permission `updated`. It stores the offer's attributes as the page holds them, with the changes made in every form, over the offer's attributes. Then "Top Content Saved", "Bottom Content Saved", "Additional Top Content Saved", "Additional Bottom Content Saved" or "Banner Content Saved" shows in green above that form for three seconds where the backend answers with success; otherwise no notice shows. While it saves, every "Save" shows a spinner. Nothing is read again. The backend refuses the change without the `update` permission of `offers:role` — from [juicebar.offers#Requirements[OFFROLE]]
+
+## Tests
+
+- Saving "Top Content" with the title "Welcome" in English stores `attributes.top_content.title.en_GB` "Welcome" and shows "Top Content Saved".
+- Saving "Banner Content" also stores a "Headline" changed in "Top Content".
+- Choosing a PDF under "Download" of "Bottom Content" uploads it at once and shows its name.
+- A file name of 50 characters shows its first 40 followed by "...".
+- A staff member whose `offers:role` lacks `updated` finds every "Save" off.
+- An offer without `banner_content` shows "Banner Content" empty, and an offer without attributes shows all five forms empty.
+- A PDF chosen under "Download" of "Additional Bottom Content" and saved is stored as `attributes.additional_bottom_content.download`.
+- A save the backend refuses shows no "… Saved".
+- With `amgshop`, the offer shows the tab "AMG Contents"; without it, no such tab.
+
+## Record: AmgContent
+
+### Summary
+
+One of AMG's website contents of an offer: the top, bottom, additional top or additional bottom content.
+
+### Schema
+
+```schema
+title: map(string)
+headline: map(string)
+subline: map(string)
+content: map(string)
+download: part(juicebar.core#Media)
+```
+
+### Constraints
+
+- The texts hold one text per language code; `download` is the file as the media service stored it, or empty.
+- The offer keeps them in its attributes `top_content`, `bottom_content`, `additional_top_content` and `additional_bottom_content`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#AmgContent` — as: model
+- provenance: inferred
+
+## Record: AmgBanner
+
+### Summary
+
+AMG's banner of an offer, kept in its attribute `banner_content`.
+
+### Schema
+
+```schema
+title: map(string)
+text: map(string)
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#AmgBanner` — as: model
+- provenance: inferred
+
+## View: AmgContents
+
+### Summary
+
+The AMG contents page of an offer.
+
+### Display
+
+- The page as the offer's "AMG Contents" tab, with the breadcrumb — [reads](aim:juicebar.offers#Record:Offer), [reads](aim:juicebar.offers#Record:AmgShopConfiguration), [satisfies](aim:juicebar.offers.amgcontents#Requirements[AMGCADDR]), [satisfies](aim:juicebar.offers#Requirements[OFFTABS]), [satisfies](aim:juicebar.offers#Requirements[OFFCONFIG])
+- The five forms with their texts in the admin's language — [reads](aim:juicebar.offers.amgcontents#Record:AmgContent), [reads](aim:juicebar.offers.amgcontents#Record:AmgBanner), [satisfies](aim:juicebar.offers.amgcontents#Requirements[AMGCFORMS]), [satisfies](aim:juicebar#Requirements[LANG])
+- The contents the offer lacks, empty — [satisfies](aim:juicebar.offers.amgcontents#Requirements[AMGCLOAD])
+- Each content's "Download" with the file's name and the upload's error — [reads](aim:juicebar.core#Record:Media), [satisfies](aim:juicebar.offers.amgcontents#Requirements[AMGCDOWNLOAD])
+- Each form's "Save", off without `offers:role#updated`, and its notice — [satisfies](aim:juicebar.offers.amgcontents#Requirements[AMGCSAVE])
+
+### Actions
+
+- Download — [exposes](aim:juicebar.offers.amgcontents#Operation:UploadAmgDownload)
+- Save — [exposes](aim:juicebar.offers.amgcontents#Operation:SaveAmgContent)
+
+### Layout
+
+- Two forms to a row; each form's "Save" at its bottom right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/amg-contents/offer-amg-contents.component.ts#OfferAmgContentsComponent` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- provenance: inferred
+
+## Operation: UploadAmgDownload
+
+### Summary
+
+A staff member chooses a content's file to download.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+content: enum(top, bottom, additional_top, additional_bottom) required
+file: file required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The file is stored under the collection `offers` and the offer's id as a PDF of the media type `standard:pdf`, and the stored file becomes the content's download on the page — [invokes](aim:juicebar#Capability:MediaStorage), [mutates](aim:juicebar.core#Record:Media), [satisfies](aim:juicebar.offers.amgcontents#Requirements[AMGCDOWNLOAD])
+- A failed upload shows the content's upload error for three seconds — [satisfies](aim:juicebar.offers.amgcontents#Requirements[AMGCDOWNLOAD])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/amg-contents/offer-amg-contents.component.ts#OfferAmgContentsComponent.onFileAdd` — as: component
+- binds: `service:media#store` — as: handler
+- provenance: inferred
+
+## Operation: SaveAmgContent
+
+### Summary
+
+A staff member saves one of the forms, and with it the offer's attributes as the page holds them.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+content: enum(top, bottom, additional_top, additional_bottom, banner) required
+attributes: map(string) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The attributes sent replace the offer's attributes, every content's changes included — [mutates](aim:juicebar.offers#Record:Offer), [mutates](aim:juicebar.offers.amgcontents#Record:AmgContent), [mutates](aim:juicebar.offers.amgcontents#Record:AmgBanner), [satisfies](aim:juicebar.offers.amgcontents#Requirements[AMGCSAVE])
+- The form's saved notice shows for three seconds where the answer is a success, and nothing shows otherwise — [satisfies](aim:juicebar.offers.amgcontents#Requirements[AMGCSAVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/amg-contents/offer-amg-contents.component.ts#OfferAmgContentsComponent.saveAmgContent` — as: component
+- binds: `service:juicecommerce:offers#updateOffer` — as: handler
+- provenance: inferred

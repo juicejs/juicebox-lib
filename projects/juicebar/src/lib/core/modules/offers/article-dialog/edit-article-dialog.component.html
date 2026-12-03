@@ -1,0 +1,41 @@
+<app-dialog-title>{{ 'edit_article' | translate }}</app-dialog-title>
+
+<app-dialog-content>
+  @if (article()) {
+    <app-tabs class="app-tabs--wrap" [selectedIndex]="selectedIndex()" (selectedIndexChange)="selectedIndex.set($event)">
+      @for (tab of tabs(); track tab.key) {
+        <app-tab [label]="tab.label" />
+      }
+    </app-tabs>
+
+    <!-- A tab's content is made anew each time it is opened -->
+    <div class="article-tab" role="tabpanel" [attr.aria-label]="activeLabel()">
+      @switch (activeKey()) {
+        @case ('details') { <app-offer-article-details /> }
+        @case ('description') { <app-offer-article-description /> }
+        @case ('attributes') { <app-offer-article-attributes /> }
+        @case ('media') { <app-offer-article-media /> }
+        @case ('stocks') { <app-offer-article-stocks /> }
+        @case ('availability') { <app-offer-article-availability /> }
+        @case ('schedule') { <app-offer-article-schedule /> }
+        @case ('booking') { <app-offer-article-booking /> }
+        @case ('package') { <app-offer-article-package /> }
+        @case ('visitors') { <app-offer-article-visitors /> }
+        @case ('hardticket') { <app-offer-article-hardticket /> }
+        @case ('related_articles') { <app-offer-article-related-articles /> }
+      }
+    </div>
+  }
+</app-dialog-content>
+
+@if (footerShown()) {
+  <app-dialog-actions align="end">
+    <button app-button type="button" (click)="close()">{{ 'close' | translate }}</button>
+    @if (saveShown()) {
+      <button app-button appearance="raised" color="primary" type="button"
+              [disabled]="saveDisabled()" [promiseBtn]="savePromise()" (click)="save()">
+        {{ 'save' | translate }}
+      </button>
+    }
+  </app-dialog-actions>
+}

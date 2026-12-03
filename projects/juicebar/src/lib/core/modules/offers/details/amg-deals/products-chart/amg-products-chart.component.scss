@@ -1,0 +1,90 @@
+:host {
+  display: block;
+}
+
+// The menu at the chart's top right, as the old chart had it
+.chart-toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+// 300px, as the old chart: the bars share the height above the value axis
+.chart {
+  display: flex;
+  flex-direction: column;
+  height: 300px;
+  font-size: 12px;
+}
+
+.chart-plot {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chart-row,
+.chart-axis {
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.chart-row {
+  flex: 1 1 0;
+  align-items: center;
+  min-height: 0;
+}
+
+.chart-category {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The track carries the axis' grid line on its left
+.chart-track {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  border-left: 1px solid var(--color-border);
+}
+
+.chart-bar {
+  display: flex;
+  align-items: center;
+  height: 70%;
+  max-height: 40px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-secondary);
+}
+
+.chart-bar-label {
+  padding: 0 6px;
+  overflow: hidden;
+  color: var(--color-secondary-contrast);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-axis {
+  padding-top: 6px;
+  color: var(--color-text-secondary);
+}
+
+.chart-ticks {
+  position: relative;
+  height: 16px;
+}
+
+.chart-tick {
+  position: absolute;
+  transform: translateX(-50%);
+}

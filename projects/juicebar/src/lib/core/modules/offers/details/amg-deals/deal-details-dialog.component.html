@@ -1,0 +1,18 @@
+<app-dialog-title>{{ deal?.customer?.name }}</app-dialog-title>
+
+<app-dialog-content>
+  <p class="deal-section">{{ 'amg_guests' | translate }}</p>
+  <app-data-table [rows]="sortedContacts()" [columns]="contactColumns" [showPaginator]="false" [emptyMessage]="''"
+                  [sort]="contactSort()" (sortChange)="contactSort.set($event)" />
+
+  <p class="deal-section">{{ 'amg_options' | translate }}</p>
+  <app-data-table [rows]="sortedProducts()" [columns]="productColumns" [showPaginator]="false" [emptyMessage]="''"
+                  [sort]="productSort()" (sortChange)="productSort.set($event)">
+    <ng-template [cellDef]="'state'" let-row>
+      @if (row.icon; as state) {
+        <app-icon [class]="'deal-icon deal-tone-' + state.tone" [icon]="state.icon" />
+        <span class="visually-hidden">{{ row.state }}</span>
+      }
+    </ng-template>
+  </app-data-table>
+</app-dialog-content>

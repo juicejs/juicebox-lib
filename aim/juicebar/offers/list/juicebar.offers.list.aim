@@ -1,0 +1,266 @@
+---
+aim: juicebar.offers.list
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer listing
+
+## Summary
+
+The offers of the staff member's organisation, page by page, newest first, with their type, location, name and dates. Staff filter them by type, by category, by name or city typed in the headers and by the archived switch. From here staff open an offer, go to the create page, copy an offer, delete one and export an offer's seating as an Excel file.
+
+## Requirements
+
+- **LISTPAGE** — The listing shows the organisation's offers that are not archived, 10 to a page (10, 20, 30 or 50 can be chosen; changing the size reads the first page), the most recently created first until a column is sorted. The pagination shows up to as many page numbers as the page size, with ellipses and no first or last button; changing the page reads that page. Where the count shrinks below the page shown, the pagination moves to the last page and reads it. Filtering, sorting and paging happen on the backend. An empty listing says "No data to display". The breadcrumb reads "Offers" and "All Offers", without a link. Where the backend refuses the offers to a staff member without `offers:role`, "Missing Permission" shows with the role and the listing stays empty — from [juicebar.offers#Requirements[OFFROLE]]
+- **LISTCOLS** — The columns, in this order: "Type", the offer's type by its label ("Event", "Seminar" …); "Location" (LISTLOCATION); "Name", the offer's name in the admin's language after its language code in brackets (`[EN]`), else its name in its first language after that language's code, else "Missing name translation"; "Start Date" and "End date", the offer's `startDate` and `endDate` as day, month and year (`01.12.2026`), nothing where it has none; and "Actions". (On the owner's ruling of 2026-12-01 Type shows the label the old listing worked out but never showed.) — from [juicebar.offers#Requirements[OFFTYPES]]
+- **LISTLOCATION** — Location shows the offer's city: a city kept per language by its text in the admin's language, a city kept as plain text as it stands, and a location kept as a list by its first entry. Where there is no such text (no location, no city, an empty or `null` city, or none in the admin's language), it shows "Web". It shows the same for the offers the listing reads and for those found by typing in a header (LISTTEXT), and showing it changes nothing in the offer. (Fixed on the owner's ruling of 2026-12-01: the old listing showed nothing for most cities, failed on a `null` city and on a found offer without a location.)
+- **LISTSORT** — "Type", "Location" and "Name" sort the listing by `type`, `location.city` and `name`, ascending and descending in turn; the name by its text in the admin's language, else in the project's other languages. "Start Date", "End date" and "Actions" do not sort. Sorting sends the column and the direction with the admin's language and reads the listing again on the page it is on; the sort stays for the following reads.
+- **LISTTEXT** — The "Location" and "Name" headers are text fields, with the placeholders "Location" and "Name". Each key typed in one empties the table and lists in its place as many offers as the page size, the most recently created first, whose `location.city` (Location), or whose name in the admin's language or another of the project's languages (Name), contains the text, ignoring case: archived and not archived alike, of the chosen type and category. An emptied field searches with no text. The pagination then shows page 1 and counts the offers found. Changing the page size, the type, the category, the sort or the archived switch afterwards lists the offers without the text, which stays in the field. (On the owner's ruling of 2026-12-01 the count comes from the offers found; the old pagination showed no page numbers.)
+- **LISTTYPE** — "Search type" offers "All" and the six offer types, each in bold by its label ("All", "Service", "Attraction", "Event", "Hospitality", "Training", "Seminar"), typing searching the types as stored; the type chosen shows in bold by its label. Choosing a type lists the offers of that type; choosing "All" or clearing the field lists every type. Either reads the listing on the page it is on. (The options show their labels as the root's OFFTYPES asks; the old listing listed them as stored.) — from [juicebar.offers#Requirements[OFFTYPES]]
+- **LISTCATEGORY** — "Search categories" is shown only to staff with `events:role#additional`. It offers "All" and the first-level categories (those without a parent) among the first 100 categories the staff member may read, in the order they were created, each in bold by its name in its first language. Choosing a category lists the offers in it; choosing "All" or clearing the field lists the offers of every category. Either reads the listing on the page it is on. The categories are read on opening the listing, also where the field is hidden; staff without `categories:role` then get "Missing Permission" with that role. (Fixed on the owner's ruling of 2026-12-01: the old choice never reached the listing.)
+- **LISTARCHIVED** — "Show archived", off at first, lists only the archived offers while on and only the others while off. Switching reads the first page, and the pagination shows page 1. (Fixed on the owner's ruling of 2026-12-01: the old pagination kept showing the page it was on.)
+- **LISTOPEN** — A click on an offer opens it on its Details tab, at `/main/offers/details/<id>/offer-details` — from [juicebar.offers#Requirements[OFFADDR]]
+- **LISTCREATE** — "Add new", above the filters on the right, opens the create page at `/main/offers/offer-wizard`. It is off for staff without `offers:role#create` — from [juicebar.offers#Requirements[OFFROLE]]
+- **LISTCOPY** — Each row has a copy button, "Copy" on hover, off for staff without `offers:role#updated`. A click creates an offer from a copy of the row, the offer as the listing read it, the row itself left as it is: its name in the admin's language followed by "(1)", or, where it has none there, its name in its first language followed by "(1)"; a slug in that language made from the new name, also where the offer had none; and its short description, description, dates, type, `public`, `preview`, archived state, categories, attributes, media and location as stored. The new offer has no articles, and the backend makes its slug from its name in its first language. The listing is then read again on its page and nothing is shown. The backend refuses the copy without the `create` permission, showing "Missing Permission". (Fixed on the owner's ruling of 2026-12-01: the old copy changed the row, sent the location as the listing showed it, named an offer without that language "undefined(1)" and failed without a slug.) — from [juicebar.offers#Requirements[OFFROLE]]
+- **LISTDELETE** — Each row has a delete button, off for staff without `offers:role#delete`. It asks "Delete offer?"; OK deletes the offer, the backend keeping its slug as deleted and taking it out of the billboards that list it, and Cancel deletes nothing. After the deletion the listing is read again on the page it is on, with the type, category, sort and archived switch chosen; nothing is shown. The backend refuses it without the `delete` permission, showing "Missing Permission". (Fixed on the owner's ruling of 2026-12-01: the old listing dropped the filters while still showing them.) — from [juicebar.offers#Requirements[OFFROLE]]
+- **LISTEXPORT** — For an offer that has `assets`, staff with `events:role#export` see an export button, its hover text the label `export_seating`. It asks "Export offer seating?"; Cancel exports nothing. OK asks the backend's `owners:excel:export` export for the columns `firstname`, `lastname`, `asset`, `block`, `seat`, `row` and `quantity`, with the filters `organisation_id`, the staff member's organisation, and `offer`, the offer as the listing read it, and saves the answer as the Excel file `export.xlsx`. A failed export shows nothing; a refusal of the session (403) reloads the page.
+
+## Tests
+
+- 25 offers that are not archived show 10 on the first page, the most recently created first, under the breadcrumb "Offers" and "All Offers".
+- Choosing the page size 20 reads the first page with 20 offers and shows up to 20 page numbers.
+- An offer of type `seminar` shows "Seminar" in the Type column; "Search type" offers "Seminar", and choosing it lists only seminars.
+- Choosing "Event" on the third page of all offers, where there are 12 events, ends on the second page with the last 2 events.
+- An offer whose city is kept as `{en_GB: "Berlin"}` shows "Berlin" for an admin working in English and "Web" for one working in German; an offer without a location, or with a `null` city, shows "Web".
+- Typing "rock" in the Name header lists, in place of the page, up to 10 offers with "rock" in their name, archived ones included; with 3 found, the pagination shows one page, page 1.
+- On the third page, switching "Show archived" on lists only archived offers from the first page, and the pagination shows page 1.
+- A staff member without `events:role#additional` sees no "Search categories"; with it, choosing a category lists only the offers in it, and choosing "All" lists them all again.
+- Clicking "Name" sorts by the name in the admin's language and keeps the page; "Start Date" does not sort.
+- A click on an offer opens `/main/offers/details/<id>/offer-details`.
+- A staff member without `offers:role#create` sees "Add new" off; one without `offers:role#updated` the copy buttons off; one without `offers:role#delete` the delete buttons off.
+- Copying the offer "Summer Fest" creates "Summer Fest(1)" without articles, its city kept in every language, and the listing is read again; the row of "Summer Fest" keeps its name. An offer named only in German, `{de_DE: "Sommerfest"}`, copied by an admin working in English becomes "Sommerfest(1)"; an offer without a slug is copied too.
+- With "Event" chosen and the sort on Name, answering "Delete offer?" with OK deletes the offer and reads the listing again with only events, sorted by name.
+- An offer without `assets` shows no export button; for one with `assets`, OK on "Export offer seating?" downloads `export.xlsx`.
+
+## Record: OfferListFilters
+
+### Summary
+
+What the listing sends with the page and the page size when it reads the offers.
+
+### Schema
+
+```schema
+archived: boolean required
+type: enum(service, attraction, event, hospitality, training, seminar)
+category: string ref(juicebar.categories#Category.id)
+sort: part(juicebar.offers.list#OfferSort)
+language: string
+```
+
+### Constraints
+
+- `archived` is false at first; `type`, `category`, `sort` and `language` are sent only once chosen; "All" or clearing drops `type` or `category`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#OfferListFilters` — as: model
+- provenance: inferred
+
+## Record: OfferSort
+
+### Summary
+
+The column the listing is sorted by.
+
+### Schema
+
+```schema
+prop: string required
+dir: enum(asc, desc) required
+```
+
+### Constraints
+
+- `prop` is `type`, `location.city` or `name`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#OfferSort` — as: model
+- provenance: inferred
+
+## Record: OfferSearchTerm
+
+### Summary
+
+What a header's text field searches for.
+
+### Schema
+
+```schema
+property: string required
+fullText: boolean required
+language: string required
+term: string required
+```
+
+### Constraints
+
+- `property` is `name` or `location.city`; `fullText` is always true; `language` is the admin's language.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#OfferSearchTerm` — as: model
+- provenance: inferred
+
+## Record: SeatingExportFilters
+
+### Summary
+
+The filters the seating export is asked with.
+
+### Schema
+
+```schema
+organisation_id: string required ref(juicebar.core#Organisation.id)
+offer: part(juicebar.offers#Offer) required
+```
+
+### Constraints
+
+- `offer` is the offer as the listing read it.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#SeatingExportFilters` — as: model
+- provenance: inferred
+
+## View: OfferList
+
+### Summary
+
+The listing of offers.
+
+### Display
+
+- The organisation's offers that are not archived, 10 to a page, the most recently created first, under the breadcrumb "Offers" and "All Offers"; "No data to display" when empty — [reads](aim:juicebar.offers#Record:Offer), [invokes](aim:juicebar.offers#Capability:OfferRoutes), [satisfies](aim:juicebar.offers.list#Requirements[LISTPAGE]), [satisfies](aim:juicebar.offers#Requirements[OFFROLE])
+- The columns Type, Location, Name, Start Date, End date and Actions, the type by its label and the name in the admin's language — [reads](aim:juicebar.offers#Record:OfferType), [satisfies](aim:juicebar.offers.list#Requirements[LISTCOLS]), [satisfies](aim:juicebar#Requirements[LANG])
+- Each offer's city in the admin's language, or "Web", for read and for found offers — [satisfies](aim:juicebar.offers.list#Requirements[LISTLOCATION])
+- The sorting columns and the Location and Name header fields — [satisfies](aim:juicebar.offers.list#Requirements[LISTSORT]), [satisfies](aim:juicebar.offers.list#Requirements[LISTTEXT])
+- "Search type" with "All" and the six types — [satisfies](aim:juicebar.offers.list#Requirements[LISTTYPE]), [satisfies](aim:juicebar.offers#Requirements[OFFTYPES])
+- "Search categories" for staff with `events:role#additional`, filtering by the category chosen, and the categories read on opening — [reads](aim:juicebar.categories#Record:Category), [satisfies](aim:juicebar.offers.list#Requirements[LISTCATEGORY])
+- "Show archived" — [satisfies](aim:juicebar.offers.list#Requirements[LISTARCHIVED])
+- A click on an offer opens it on its Details tab — [satisfies](aim:juicebar.offers.list#Requirements[LISTOPEN]), [satisfies](aim:juicebar.offers#Requirements[OFFADDR])
+- "Add new", off without `offers:role#create` — [satisfies](aim:juicebar.offers.list#Requirements[LISTCREATE])
+- The copy button, off without `offers:role#updated`, the delete button, off without `offers:role#delete`, and the export button for offers with `assets` and staff with `events:role#export` — [satisfies](aim:juicebar.offers.list#Requirements[LISTCOPY]), [satisfies](aim:juicebar.offers.list#Requirements[LISTDELETE]), [satisfies](aim:juicebar.offers.list#Requirements[LISTEXPORT])
+- The page's labels from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Add new — [navigates](aim:juicebar.offers.create#View:OfferCreatePage)
+- Open an offer — [navigates](aim:juicebar.offers#View:OffersModule)
+- Copy — [exposes](aim:juicebar.offers.list#Operation:CopyOffer)
+- Delete — [exposes](aim:juicebar.offers.list#Operation:DeleteOffer)
+- Export offer seating — [exposes](aim:juicebar.offers.list#Operation:ExportSeating)
+
+### Layout
+
+- "Add new" stands on the right above the filters; "Search type", "Search categories" and "Show archived" stand in one row above the table, the pagination and, on the right, the page size under it. Copy, delete and export are icons in each row's Actions column.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/listing/offers-listing.component.ts#OffersListingComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/page-size-selector/page-size-selector.component.ts#PageSizeSelectorComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/categories/categories.service.ts#CategoriesService.fetch` — as: handler
+- binds: `service:juicecommerce:offers#fetchOffers` — as: handler
+- binds: `service:juicecommerce:offers#searchOffers` — as: handler
+- binds: `service:juicecommerce:categories#fetch` — as: handler
+- provenance: inferred
+
+## Operation: CopyOffer
+
+### Summary
+
+A staff member copies an offer from the listing.
+
+### Input
+
+```schema
+offer: part(juicebar.offers#Offer) required
+language: string required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- An offer is created from a copy of the row, its name followed by "(1)" in the admin's language or else its first language, its location as stored, without articles, its slug made by the backend; the row stays as it is — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.list#Requirements[LISTCOPY])
+- The listing is read again on its page and no notice shows — [satisfies](aim:juicebar.offers.list#Requirements[LISTCOPY])
+- The backend refuses the copy without the `create` permission — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/listing/offers-listing.component.ts#OffersListingComponent.copy` — as: component
+- binds: `service:juicecommerce:offers#createOffer` — as: handler
+- provenance: inferred
+
+## Operation: DeleteOffer
+
+### Summary
+
+A staff member deletes an offer from the listing, after a question.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- Confirmed, the offer is deleted, its slug kept as deleted and the offer taken out of the billboards that list it; cancelled, nothing is deleted — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.list#Requirements[LISTDELETE])
+- The listing is read again on its page with the filters chosen, and no notice shows — [satisfies](aim:juicebar.offers.list#Requirements[LISTDELETE])
+- The backend refuses it without the `delete` permission — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/listing/offers-listing.component.ts#OffersListingComponent.delete` — as: component
+- binds: `service:juicecommerce:offers#deleteOffer` — as: handler
+- provenance: inferred
+
+## Operation: ExportSeating
+
+### Summary
+
+A staff member exports the seating of an offer with assets as an Excel file, after a question.
+
+### Input
+
+```schema
+columns: list(string) required
+filters: part(juicebar.offers.list#SeatingExportFilters) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- Confirmed, the `owners:excel:export` export is asked for the seven columns with the organisation and the offer, and saved as `export.xlsx`; cancelled, nothing is asked — [invokes](aim:juicebar.offers#Capability:SeatingExport), [satisfies](aim:juicebar.offers.list#Requirements[LISTEXPORT])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/listing/offers-listing.component.ts#OffersListingComponent.exportSeating` — as: component
+- binds: `BLOB /juicebox/exports/owners:excel:export` — as: handler
+- provenance: inferred

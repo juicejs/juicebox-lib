@@ -1,0 +1,30 @@
+<div class="pick-lists" cdkDropListGroup>
+  <div class="pick-list" cdkDropList [cdkDropListData]="available()" [style.height]="listHeight()"
+       (cdkDropListDropped)="onDrop($event)">
+    @for (item of available(); track item.id) {
+      <div class="pick-item" cdkDrag role="button" tabindex="0" [appTooltip]="item.hint ?? ''"
+           (keydown.enter)="move(item, false)" (keydown.space)="$event.preventDefault(); move(item, false)">
+        <span class="pick-label">{{ item.label }}</span>
+      </div>
+    }
+  </div>
+
+  <div class="pick-controls">
+    <button app-button appearance="icon" [attr.aria-label]="selectAllLabel()" [appTooltip]="selectAllLabel()" (click)="selectAll()">
+      <app-icon icon="keyboard_double_arrow_right" />
+    </button>
+    <button app-button appearance="icon" [attr.aria-label]="deselectAllLabel()" [appTooltip]="deselectAllLabel()" (click)="deselectAll()">
+      <app-icon icon="keyboard_double_arrow_left" />
+    </button>
+  </div>
+
+  <div class="pick-list" cdkDropList [cdkDropListData]="chosen()" [style.height]="listHeight()"
+       (cdkDropListDropped)="onDrop($event)">
+    @for (item of chosen(); track item.id) {
+      <div class="pick-item" cdkDrag role="button" tabindex="0" [appTooltip]="item.hint ?? ''"
+           (keydown.enter)="move(item, true)" (keydown.space)="$event.preventDefault(); move(item, true)">
+        <span class="pick-label">{{ item.label }}</span>
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,21 @@
+:host {
+  display: block;
+}
+
+.package-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 12px;
+  margin-bottom: 4px;
+
+  // Level with the field, above the space app-form-field keeps for its messages
+  > button {
+    margin-bottom: 14px;
+  }
+}
+
+.package-choice {
+  flex: 0 1 320px;
+  min-width: 0;
+}

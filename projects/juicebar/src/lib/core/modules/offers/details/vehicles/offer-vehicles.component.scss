@@ -1,0 +1,34 @@
+// A tab's form in a card, as the offer's other tabs show theirs
+.vehicles-card {
+  display: block;
+  max-width: 880px;
+}
+
+.vehicles-form {
+  padding: 20px 24px 24px;
+}
+
+.vehicles-heading {
+  margin: 0 0 16px;
+  color: var(--color-text-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+// "Vehicles:" over the two lists, as app-label shows a field's name
+.vehicles-lists {
+  margin-bottom: 14px;
+}
+
+.field-title {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+}

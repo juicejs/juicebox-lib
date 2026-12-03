@@ -1,0 +1,68 @@
+<app-dialog-title>{{ 'transfer_asset' | translate }}</app-dialog-title>
+
+<app-dialog-content>
+  <form class="transfer-form" [formGroup]="form">
+    <!-- The old dialog named its fields by their placeholders only; the labels are for assistive technology -->
+    <app-form-field appearance="outline">
+      <app-label class="visually-hidden">{{ 'strategy' | translate }}</app-label>
+      <app-select formControlName="strategy" [clearable]="true" [searchable]="true"
+                  [placeholder]="'strategy' | translate" [searchPlaceholder]="'strategy' | translate"
+                  (selectionChange)="selectStrategy()">
+        @for (strategy of strategies(); track strategy.key) {
+          <app-option [value]="strategy.key">{{ strategy.name }}</app-option>
+        }
+      </app-select>
+    </app-form-field>
+
+    <app-form-field appearance="outline">
+      <app-label class="visually-hidden">{{ 'target' | translate }}</app-label>
+      <app-select formControlName="target_id" [clearable]="true" [searchable]="true" [externalSearch]="true"
+                  [placeholder]="'target' | translate" [searchPlaceholder]="'target' | translate"
+                  (searchChange)="searchTargets($event)">
+        @for (target of targets(); track target.id) {
+          <app-option [value]="target.id">{{ target.name }}</app-option>
+        }
+      </app-select>
+    </app-form-field>
+
+    <app-form-field appearance="outline">
+      <app-label class="visually-hidden">{{ 'quantity' | translate }}</app-label>
+      <input appInput type="number" formControlName="amount" [placeholder]="'quantity' | translate">
+      @if (form.controls.amount.touched) {
+        @if (form.controls.amount.errors?.['required']) {
+          <app-error>{{ 'include_amount' | translate }}</app-error>
+        } @else if (form.controls.amount.errors?.['min'] || form.controls.amount.errors?.['max']) {
+          <app-error>{{ 'invalid_quantity' | translate }}</app-error>
+        }
+      }
+    </app-form-field>
+
+    <app-form-field appearance="outline">
+      <app-label class="visually-hidden">{{ 'transfer_reason' | translate }}</app-label>
+      <input appInput type="text" formControlName="reason" [placeholder]="'transfer_reason' | translate">
+    </app-form-field>
+  </form>
+
+  @if (outcome(); as outcome) {
+    @if (outcome.success) {
+      <div class="alert alert-success" role="status">{{ 'transfer_success' | translate }}</div>
+    } @else {
+      <div class="alert alert-danger" role="alert">
+        {{ 'transfer_error' | translate }}
+        <small>{{ outcome.error }}</small>
+      </div>
+    }
+  }
+</app-dialog-content>
+
+<app-dialog-actions align="end">
+  @if (outcome()?.success) {
+    <button app-button type="button" (click)="close()">{{ 'close' | translate }}</button>
+  } @else {
+    <button app-button type="button" (click)="close()">{{ 'cancel' | translate }}</button>
+    <button app-button appearance="raised" color="primary" type="button"
+            [disabled]="formStatus() !== 'VALID'" [promiseBtn]="transferPromise()" (click)="transfer()">
+      {{ 'transfer' | translate }}
+    </button>
+  }
+</app-dialog-actions>

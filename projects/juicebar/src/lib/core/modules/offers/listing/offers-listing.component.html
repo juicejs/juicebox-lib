@@ -1,0 +1,131 @@
+@if (pane) {
+  <!-- The compact list next to an open offer -->
+  <app-data-table compact
+    [rows]="rows()"
+    [columns]="compactColumns"
+    [activeId]="pane.activeId()"
+    [totalCount]="count()"
+    [pageSize]="pageSize()"
+    [pageIndex]="page() - 1"
+    (pageChange)="onPage($event)"
+    (rowClick)="open($event)">
+    <ng-template compactRowDef let-row>
+      <span class="dt-list-title">{{ row.nameLabel }}</span>
+      <span class="dt-list-subtitle">{{ row.typeLabel }}</span>
+    </ng-template>
+  </app-data-table>
+} @else {
+  <div class="parent listing-page">
+    <div class="listing-toolbar">
+      <app-form-field appearance="outline" class="listing-filter">
+        <app-label>{{ 'search_type' | translate }}</app-label>
+        <app-select [value]="typeChoice()" [clearable]="true" [searchable]="true" [externalSearch]="true"
+                    [placeholder]="'search_type' | translate" [searchPlaceholder]="'search_type' | translate"
+                    (searchChange)="typeSearch.set($event)"
+                    (selectionChange)="selectType($event.value)">
+          @for (choice of typeOptions(); track choice.type) {
+            <app-option [value]="choice.type"><b>{{ choice.label }}</b></app-option>
+          }
+        </app-select>
+      </app-form-field>
+
+      @if (showCategories) {
+        <app-form-field appearance="outline" class="listing-filter">
+          <app-label>{{ 'search_categories' | translate }}</app-label>
+          <app-select [value]="categoryChoice()" [clearable]="true" [searchable]="true"
+                      [placeholder]="'search_categories' | translate" [searchPlaceholder]="'search_categories' | translate"
+                      (selectionChange)="selectCategory($event.value)">
+            <app-option [value]="all"><b>{{ 'all_categories' | translate }}</b></app-option>
+            @for (category of categories(); track category.id) {
+              <app-option [value]="category.id"><b>{{ category.name }}</b></app-option>
+            }
+          </app-select>
+        </app-form-field>
+      }
+
+      <app-slide-toggle [checked]="showArchived()" (toggled)="setShowArchived($event)">
+        {{ 'show_archived' | translate }}
+      </app-slide-toggle>
+    </div>
+
+    <app-data-table
+      [rows]="rows()"
+      [columns]="columns"
+      [totalCount]="count()"
+      [pageSize]="pageSize()"
+      [pageIndex]="page() - 1"
+      [pageSizeOptions]="pageSizeOptions"
+      [sort]="sort()"
+      (pageChange)="onPage($event)"
+      (sortChange)="onSort($event)"
+      (rowClick)="open($event)">
+
+      <ng-template [headerDef]="'location.city'">
+        <div class="header-wrap">
+          <input class="filter-input" type="text"
+                 [attr.aria-label]="'location' | translate"
+                 [placeholder]="'location' | translate"
+                 [value]="typedLocation()"
+                 (keyup)="typed('location.city', $any($event.target).value)"
+                 (click)="$event.stopPropagation()"
+                 (keydown)="$event.stopPropagation()">
+        </div>
+      </ng-template>
+
+      <ng-template [headerDef]="'name'">
+        <div class="header-wrap">
+          <input class="filter-input" type="text"
+                 [attr.aria-label]="'name_header' | translate"
+                 [placeholder]="'name_header' | translate"
+                 [value]="typedName()"
+                 (keyup)="typed('name', $any($event.target).value)"
+                 (click)="$event.stopPropagation()"
+                 (keydown)="$event.stopPropagation()">
+        </div>
+      </ng-template>
+
+      <ng-template [cellDef]="'type'" let-row>{{ row.typeLabel }}</ng-template>
+
+      <ng-template [cellDef]="'location.city'" let-row>{{ row.city }}</ng-template>
+
+      <ng-template [cellDef]="'name'" let-row>
+        <a class="dt-row-link" [routerLink]="[detailsUrl, row._id, 'offer-details']" (click)="$event.stopPropagation()">
+          @if (row.nameCode) {
+            <span class="name-code">[{{ row.nameCode }}]</span>
+          }
+          {{ row.nameText }}
+        </a>
+      </ng-template>
+
+      <ng-template [cellDef]="'startDate'" let-row>{{ row.startDate }}</ng-template>
+
+      <ng-template [cellDef]="'endDate'" let-row>{{ row.endDate }}</ng-template>
+
+      <ng-template [cellDef]="'actions'" let-row>
+        <div class="dt-row-actions">
+          <button app-button appearance="icon" type="button"
+                  [disabled]="!canCopy"
+                  [attr.aria-label]="('copy' | translate) + ': ' + row.nameLabel"
+                  [appTooltip]="'copy' | translate"
+                  (click)="$event.stopPropagation(); copy(row)">
+            <app-icon [icon]="'content_copy'" />
+          </button>
+          <button app-button appearance="icon" type="button" class="danger"
+                  [disabled]="!canDelete"
+                  [attr.aria-label]="('delete' | translate) + ': ' + row.nameLabel"
+                  (click)="$event.stopPropagation(); delete(row)">
+            <app-icon [icon]="'delete'" />
+          </button>
+          @if (row.hasAssets && canExport) {
+            <button app-button appearance="icon" type="button"
+                    [attr.aria-label]="('export_seating' | translate) + ': ' + row.nameLabel"
+                    [appTooltip]="'export_seating' | translate"
+                    (click)="$event.stopPropagation(); exportSeating(row)">
+              <app-icon [icon]="'table_view'" />
+            </button>
+          }
+        </div>
+      </ng-template>
+    </app-data-table>
+  </div>
+}

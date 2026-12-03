@@ -32,6 +32,23 @@ describe('DialogService', () => {
     expect(panel().classList).toContain('my-dialog');
   });
 
+  it('opens a dialog in the middle of the screen', () => {
+    dialog.open(PlainDialogComponent);
+    TestBed.tick(); // the overlay is positioned after it is drawn
+
+    expect(panel().parentElement!.style.alignItems).toBe('center');
+    expect(panel().style.marginTop).toBe('');
+  });
+
+  it('opens a dialog near the top when asked, as the old modals sat, so its top edge stays while its height changes', () => {
+    dialog.open(PlainDialogComponent, { position: 'top' });
+    TestBed.tick();
+
+    expect(panel().parentElement!.style.alignItems).toBe('flex-start');
+    expect(panel().style.marginTop).toBe('1.75rem');
+    expect(panel().classList).toContain('app-dialog-panel--top');
+  });
+
   it('keeps the confirmation dialog a card however it is opened', () => {
     dialog.open(ConfirmationDialogComponent, { data: { message: 'delete this' } });
 

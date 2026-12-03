@@ -1,0 +1,47 @@
+<div class="package-toolbar">
+  <app-form-field appearance="outline" class="package-choice">
+    <app-label>{{ 'add_article' | translate }}:</app-label>
+    <app-select
+      [value]="chosen()"
+      [placeholder]="'article' | translate"
+      [searchable]="true"
+      [clearable]="true"
+      [externalSearch]="true"
+      [searchPlaceholder]="'article' | translate"
+      (searchChange)="typed($event)"
+      (selectionChange)="choose($event.value)"
+    >
+      @for (option of options(); track option.id) {
+        <app-option [value]="option.id" [disabled]="option.disabled">{{ option.label }}</app-option>
+      }
+    </app-select>
+  </app-form-field>
+  <button app-button appearance="raised" color="primary" type="button"
+          [disabled]="!chosen()" [promiseBtn]="addPromise()" (click)="add()">
+    {{ 'add' | translate }}
+  </button>
+</div>
+
+<app-data-table
+  [rows]="rows()"
+  [columns]="columns"
+  [totalCount]="rows().length"
+  [pageSize]="rows().length || 1"
+  [showPaginator]="false"
+>
+  <ng-template [cellDef]="'actions'" let-row>
+    <div class="dt-row-actions">
+      <button
+        app-button
+        appearance="icon"
+        type="button"
+        class="danger"
+        [attr.aria-label]="'delete' | translate"
+        [appTooltip]="'delete' | translate"
+        (click)="$event.stopPropagation(); remove(row)"
+      >
+        <app-icon [icon]="'delete'" />
+      </button>
+    </div>
+  </ng-template>
+</app-data-table>

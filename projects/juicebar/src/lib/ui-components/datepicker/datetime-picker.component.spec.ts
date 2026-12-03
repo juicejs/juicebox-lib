@@ -48,7 +48,7 @@ describe('DatetimePickerComponent', () => {
 
   it('keeps the time when another day is picked and the day when the time changes', async () => {
     const {fixture, host, input, open} = await setup(h => h.control.setValue(new Date(2026, 10, 5, 9, 15)));
-    expect(input.value).toBe('05.11.2026 09:15');
+    expect(input.value).toBe('05-11-2026 09:15');
     await open();
     document.querySelector<HTMLButtonElement>('.app-calendar-day[aria-label="20. Nov 2026"]')!.click();
     await fixture.whenStable();

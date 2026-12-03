@@ -1,0 +1,99 @@
+---
+aim: juicebar.offers.relatedarticles
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer related articles
+
+## Summary
+
+The Related Articles tab of the "Edit article" dialog, opened from an offer's Articles tab; the dialog has it only with the `juicecommerce:articles` configuration's `related_articles` option, for an article of type `event`. Staff choose, among the offer's articles, the articles related to this one. The dialog's "Save", pressed on this tab, stores them in the article's attributes through the articles service. The article is the one the dialog read.
+
+## Requirements
+
+- **RELCHOICE** — On the tab, which the dialog has only with the `juicecommerce:articles` configuration's `related_articles` option and for an article of type `event`, "Add Related Articles:" is a choice of several articles, its placeholder "Article", holding the article's related articles (`attributes.related_articles`), each read by its id through the articles service when the tab opens, in that order; an id whose article is not found is left out. Each chosen article shows in the field its name in the admin's language, else in its first language, a space and, where it has a short description in the admin's language, another space and the description, with an "×" that takes it out; a chosen article that is not among the offer's articles shows the name read when the tab opened. A chosen article is not offered again; an × in the field clears them all — from [juicebar#Requirements[CONFIG]]
+- **RELOPTIONS** — It offers the offer's articles that are not archived, newest first, the article itself included and the chosen ones left out, read through the offers service when the tab opens. Each shows as its name in the admin's language, else in its first language, followed, where it has one, by a space and its short description in the admin's language. Typing narrows the offered articles to those whose name, as shown, contains the text, ignoring case.
+- **RELSAVE** — The dialog's "Save", pressed on this tab, stores the chosen articles' ids as the article's `related_articles` attribute, its other attributes staying; an id left out when the tab opened is so removed. Saved, "Related Articles Updated" shows, titled "Success"; refused, the backend's error shows through the dictionary, titled "Error"; with no answer from the backend, the notice titled "Error" shows without a text. The article is not read again.
+- **RELROLE** — Reading the related articles needs `articles:role` on the backend, and storing them its `update` permission; reading the offer's articles needs `offers:role` — from [juicebar.offers#Requirements[OFFROLE]]
+
+## Tests
+
+- An event article whose `related_articles` holds two articles of the offer shows both chosen, by name.
+- The choice offers the offer's other articles that are not archived, newest first, and the article itself, and not those already chosen.
+- Typing "abc" in the choice offers only the offer's articles not chosen whose name contains "abc", in any case.
+- An article of the offer named only in `de_DE` shows its German name for an admin working in `en_GB`.
+- With no answer to "Save", a notice titled "Error" shows.
+- Choosing a third article and pressing "Save" stores the three ids and shows "Related Articles Updated".
+- A related id whose article was deleted is not shown, and the next "Save" stores the list without it.
+
+## Record: RelatedArticles
+
+### Summary
+
+The articles related to an article, as the article keeps them in its attributes.
+
+### Schema
+
+```schema
+related_articles: list(ref(juicebar.articles#Article.id))
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#RelatedArticles` — as: model
+- provenance: inferred
+
+## View: OfferRelatedArticles
+
+### Summary
+
+The Related Articles tab of the "Edit article" dialog.
+
+### Display
+
+- "Add Related Articles" with the related articles chosen, each by name and short description — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.offers.relatedarticles#Record:RelatedArticles), [satisfies](aim:juicebar.offers.relatedarticles#Requirements[RELCHOICE]), [satisfies](aim:juicebar#Requirements[CONFIG]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The offer's articles not archived, newest first, as the choices, narrowed by the text typed — [reads](aim:juicebar.offers#Record:Offer), [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.offers.relatedarticles#Requirements[RELOPTIONS]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- The reads, refused to staff without the roles — [satisfies](aim:juicebar.offers.relatedarticles#Requirements[RELROLE]), [satisfies](aim:juicebar.offers#Requirements[OFFROLE])
+
+### Actions
+
+- Save (the dialog's) — [exposes](aim:juicebar.offers.relatedarticles#Operation:SaveRelatedArticles)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/related-articles/offer-article-related-articles.component.ts#OfferArticleRelatedArticlesComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- binds: `service:juicecommerce:offers#getArticles` — as: handler
+- provenance: inferred
+
+## Operation: SaveRelatedArticles
+
+### Summary
+
+A staff member saves the articles related to an offer's article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+attributes: part(juicebar.offers.relatedarticles#RelatedArticles) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The article's `related_articles` attribute takes the ids sent; its other attributes stay — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.offers.relatedarticles#Record:RelatedArticles), [satisfies](aim:juicebar.offers.relatedarticles#Requirements[RELSAVE])
+- "Related Articles Updated" shows, titled "Success"; a refusal shows the backend's error, titled "Error", and no answer the notice titled "Error" alone — [satisfies](aim:juicebar.offers.relatedarticles#Requirements[RELSAVE])
+- The backend refuses it without the `update` permission of `articles:role` — [satisfies](aim:juicebar.offers.relatedarticles#Requirements[RELROLE]), [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/related-articles/offer-article-related-articles.component.ts#OfferArticleRelatedArticlesComponent.save` — as: component
+- binds: `service:juicecommerce:articles#updateAttributes` — as: handler
+- provenance: inferred

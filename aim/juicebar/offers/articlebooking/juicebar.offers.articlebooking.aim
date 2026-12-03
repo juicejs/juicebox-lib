@@ -1,0 +1,297 @@
+---
+aim: juicebar.offers.articlebooking
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer article booking
+
+## Summary
+
+The Booking tab of the "Edit article" dialog, opened from an offer's Articles tab for an article of type `calendar`: the booking calendar the article names, with its times for each weekday, its slot size and slot volume, and its exceptions. Staff add and change a weekday's times in a small dialog, save the slot size and volume with the tab's own "Save", add an exception in its own dialog and delete one. Every change goes at once to the offers service's calendar calls; the dialog shows no "Close" and no "Save" on this tab.
+
+## Requirements
+
+- **ABOOKREAD** — Opening the tab reads, from the offers service, the calendar whose id the article keeps in `attributes.calendar_id`. Until it is read, and where it is not found, the slot size and the slot volume show 0, no weekday has times and no exception is listed.
+- **ABOOKWEEK** — The tab shows the weekdays "Monday" to "Sunday" side by side. Under each are the calendar's times for that day (`availability.<weekday>`), in the order the calendar keeps them, each with its start and its end in fields that can't be changed and an "Edit" button (written as it stands), and under them an "Add" button.
+- **ABOOKTIME** — "Add" and "Edit" open a dialog titled "Add" or "Edit", the label `time`, " - " and the weekday's label. It shows "Time from:" and "Time to:", each an hour and a minute, at 00:00 for a new time and at the start and the end of the time being changed. "Save" is off while an hour or a minute of either is empty. "Cancel" and the × close it without saving; so do a click outside it and Escape.
+- **ABOOKTIMESAVE** — The time dialog's "Save" sends the start and the end, each as two-digit hours, ":" and two-digit minutes, with the weekday, and for a changed time the time as it was: the backend adds a new time after the day's times, and puts the new start and end in place of each of the day's times with the old start and end. The dialog then closes, whatever the answer, without a notice. Once the dialog has closed by "Save", "Cancel" or the ×, the calendar is read again; after a click outside or Escape it is not.
+- **ABOOKSLOTS** — "Slot size" and "Slot volume" (written as they stand) are text fields holding the calendar's slot size and slot volume. The tab's "Save" (written as it stands) sends both as given, a spinner showing while it is sent; the backend keeps each one that is not empty or 0 and leaves the other as it was. No notice shows and the calendar is not read again.
+- **ABOOKEXCLIST** — "Add exception" is the button of the exceptions; beside it, on the same line, "Add schedule exceptions" titles the calendar's exceptions, listed all on one page in the order the calendar keeps them: "Date", as day.month.year; "Time from"; "Time to"; "Description"; and "Actions", a delete button. The columns can't be sorted. Without exceptions the list shows the label `no_data_to_display`.
+- **ABOOKEXCADD** — "Add exception" opens a dialog titled the label `add_schedule_exception` with "Date:", a calendar showing the current month with no day chosen; "Time from:" and "Time to:", each an hour and a minute at 00:00; and "Description:", a text with the placeholder "Description". "Create" is off until a day is chosen and while an hour or a minute of either time is empty; the description is not required. "Create" sends the exception: the day chosen at midnight, the times as two-digit hours, ":" and two-digit minutes, and the description; the backend adds it after the calendar's exceptions. Saved, a success notice titled "success" shows, the dialog closes and the calendar is read again; refused, a notice titled "error" shows and the dialog stays open. "Cancel" and the × close it and the calendar is read again; a click outside and Escape close it without reading.
+- **ABOOKEXCDEL** — An exception's delete button asks "Are you sure you want to" followed by " Schedule exception?" (written as it stands), without a title, with "Cancel" and "Ok". "Ok" sends the exception; the backend removes the calendar's exceptions with the same date and the same start time. Removed, a success notice titled "success" shows and the calendar is read again; refused, nothing shows and it is not read again. "Cancel", the × and a click outside read the calendar again without removing anything.
+- **ABOOKFOOT** — The tab has nothing for the dialog's footer: the dialog shows neither "Close" nor "Save" on it.
+
+## Tests
+
+- An article whose calendar has the times 09:00 to 12:00 on Monday shows them under "Monday" with an "Edit" button, and an "Add" button under them.
+- An article whose `calendar_id` names no calendar shows slot size 0, slot volume 0 and no times.
+- "Add" under "Tuesday", 14:00 to 16:30, "Save" adds the time 14:00 to 16:30 to Tuesday and shows it after the calendar is read again.
+- Changing a Monday time from 09:00–12:00 to 10:00–12:00 replaces it in the calendar.
+- Typing 30 in "Slot size" and pressing the tab's "Save" stores 30, shows no notice and leaves the slot volume as it was.
+- In the label `add_schedule_exception`, "Create" is off until a day is chosen.
+- Emptying the hour of "Time to:" in the time dialog turns its "Save" off.
+- "Create" in the label `add_schedule_exception` with 24 December 2026, 00:00 to 23:59 and "Christmas" adds the exception, shows a notice titled "success" and lists it as "24.12.2026".
+- Answering "Ok" to the delete question removes the exception and lists the calendar without it.
+
+## Record: CalendarTime
+
+### Summary
+
+A time of a booking calendar: a start and an end within one day.
+
+### Schema
+
+```schema
+from: string required
+to: string required
+```
+
+### Constraints
+
+- `from` and `to` are two-digit hours, ":" and two-digit minutes, such as `09:00`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#CalendarTime` — as: model
+- provenance: inferred
+
+## Record: CalendarException
+
+### Summary
+
+A day and a time of a booking calendar with a description: an exception to its weekly times.
+
+### Schema
+
+```schema
+date: datetime required
+time: part(juicebar.offers.articlebooking#CalendarTime) required
+description: string
+```
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#CalendarException` — as: model
+- provenance: inferred
+
+## Record: BookingCalendar
+
+### Summary
+
+A booking calendar, as the backend keeps it and the offers service answers it.
+
+### Schema
+
+```schema
+id: string required unique
+availability: map(list(part(juicebar.offers.articlebooking#CalendarTime)))
+slotSize: number
+slotVolume: number
+exceptions: list(part(juicebar.offers.articlebooking#CalendarException))
+```
+
+### Constraints
+
+- `availability` holds the times of each weekday under its name in lower case, `monday` to `sunday`.
+- An article of type `calendar` names its calendar in `attributes.calendar_id`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#BookingCalendar` — as: model
+- binds: `juice-modules:packages/shop/src/services/calendar/model/Calendar.ts#Calendar` — as: model
+- provenance: inferred
+
+## View: OfferArticleBooking
+
+### Summary
+
+The Booking tab of the "Edit article" dialog.
+
+### Display
+
+- The calendar named by the article, read when the tab opens, 0 for the slots until then or where it is not found — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.offers.articlebooking#Record:BookingCalendar), [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKREAD]), [satisfies](aim:juicebar.offers#Requirements[OFFROLE])
+- The weekdays with their times, an "Edit" button on each time and an "Add" button under each day — [reads](aim:juicebar.offers.articlebooking#Record:CalendarTime), [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKWEEK]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- "Slot size", "Slot volume" and the tab's "Save" — [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKSLOTS])
+- "Add exception" and the calendar's exceptions, each with a delete button — [reads](aim:juicebar.offers.articlebooking#Record:CalendarException), [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKEXCLIST])
+- The question before an exception is deleted — [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKEXCDEL])
+- No "Close" and no "Save" of the dialog on this tab — [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKFOOT])
+
+### Actions
+
+- Add, Edit — [navigates](aim:juicebar.offers.articlebooking#View:CalendarTimeDialog)
+- Save — [exposes](aim:juicebar.offers.articlebooking#Operation:SaveCalendarSlots)
+- Add exception — [navigates](aim:juicebar.offers.articlebooking#View:AddScheduleExceptionDialog)
+- Delete an exception — [exposes](aim:juicebar.offers.articlebooking#Operation:DeleteCalendarException)
+
+### Layout
+
+- The weekdays in one row, each day's times stacked under its name; the slot fields and "Save" under the row; the exceptions below.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/booking/offer-article-booking.component.ts#OfferArticleBookingComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/confirmation-dialog/confirmation-dialog.component.ts#ConfirmationDialogComponent` — as: component
+- binds: `service:juicecommerce:offers#getCalendar` — as: handler
+- provenance: inferred
+
+## View: CalendarTimeDialog
+
+### Summary
+
+The dialog that adds a time to a weekday of the calendar or changes one.
+
+### Display
+
+- The title with "Add" or "Edit" and the weekday, "Time from:" and "Time to:", at 00:00 or at the time being changed, and "Save" off while a time is incomplete — [reads](aim:juicebar.offers.articlebooking#Record:CalendarTime), [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKTIME])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.offers.articlebooking#Operation:SaveCalendarTime)
+- Cancel — [navigates](aim:juicebar.offers.articlebooking#View:OfferArticleBooking)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/booking/add-time-dialog.component.ts#AddTimeDialogComponent` — as: component
+- provenance: inferred
+
+## View: AddScheduleExceptionDialog
+
+### Summary
+
+The dialog that adds an exception to the calendar.
+
+### Display
+
+- "Date:" as a calendar, "Time from:", "Time to:" and "Description:", and "Create" off until a day and both times are given — [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKEXCADD])
+
+### Actions
+
+- Create — [exposes](aim:juicebar.offers.articlebooking#Operation:AddCalendarException)
+- Cancel — [navigates](aim:juicebar.offers.articlebooking#View:OfferArticleBooking)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/booking/add-schedule-exception-dialog.component.ts#AddScheduleExceptionDialogComponent` — as: component
+- provenance: inferred
+
+## Operation: SaveCalendarTime
+
+### Summary
+
+A staff member adds a time to a weekday of the calendar, or changes one.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.offers.articlebooking#BookingCalendar.id)
+weekday: enum(monday, tuesday, wednesday, thursday, friday, saturday, sunday) required
+newTime: part(juicebar.offers.articlebooking#CalendarTime) required
+time: part(juicebar.offers.articlebooking#CalendarTime)
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- Without `time` the new time is added after the weekday's times; with it, each of the weekday's times with that start and end becomes the new time — [mutates](aim:juicebar.offers.articlebooking#Record:BookingCalendar), [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKTIMESAVE])
+- The dialog closes whatever the answer, without a notice, and the calendar is read again — [reads](aim:juicebar.offers.articlebooking#Record:BookingCalendar), [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKTIMESAVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/booking/add-time-dialog.component.ts#AddTimeDialogComponent.save` — as: component
+- binds: `service:juicecommerce:offers#updateCalendar` — as: handler
+- provenance: inferred
+
+## Operation: SaveCalendarSlots
+
+### Summary
+
+A staff member saves the calendar's slot size and slot volume.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.offers.articlebooking#BookingCalendar.id)
+slotSize: string
+slotVolume: string
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The calendar takes each value sent that is not empty or 0, and keeps the other — [mutates](aim:juicebar.offers.articlebooking#Record:BookingCalendar), [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKSLOTS])
+- No notice shows and the calendar is not read again — [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKSLOTS])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/booking/offer-article-booking.component.ts#OfferArticleBookingComponent.saveSlots` — as: component
+- binds: `service:juicecommerce:offers#updateCalendar` — as: handler
+- provenance: inferred
+
+## Operation: AddCalendarException
+
+### Summary
+
+A staff member adds an exception to the calendar.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.offers.articlebooking#BookingCalendar.id)
+exception: part(juicebar.offers.articlebooking#CalendarException) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The exception is added after the calendar's exceptions — [mutates](aim:juicebar.offers.articlebooking#Record:BookingCalendar), [mutates](aim:juicebar.offers.articlebooking#Record:CalendarException), [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKEXCADD])
+- A notice titled "success" shows, the dialog closes and the calendar is read again; a refusal shows a notice titled "error" and keeps the dialog open — [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKEXCADD])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/booking/add-schedule-exception-dialog.component.ts#AddScheduleExceptionDialogComponent.create` — as: component
+- binds: `service:juicecommerce:offers#updateCalendar` — as: handler
+- provenance: inferred
+
+## Operation: DeleteCalendarException
+
+### Summary
+
+A staff member deletes an exception of the calendar, after a question.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.offers.articlebooking#BookingCalendar.id)
+exceptionToDelete: part(juicebar.offers.articlebooking#CalendarException) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The calendar's exceptions with the date and the start time of the one sent are removed — [mutates](aim:juicebar.offers.articlebooking#Record:BookingCalendar), [mutates](aim:juicebar.offers.articlebooking#Record:CalendarException), [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKEXCDEL])
+- A notice titled "success" shows and the calendar is read again; a refusal shows nothing — [satisfies](aim:juicebar.offers.articlebooking#Requirements[ABOOKEXCDEL])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/booking/offer-article-booking.component.ts#OfferArticleBookingComponent.deleteException` — as: component
+- binds: `service:juicecommerce:offers#updateCalendar` — as: handler
+- provenance: inferred

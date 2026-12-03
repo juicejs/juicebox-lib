@@ -1,0 +1,134 @@
+---
+aim: juicebar.offers.attributes
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer attributes
+
+## Summary
+
+The Attributes tab of an opened offer: the attribute fields the project configures for offers (`juicecommerce:offer:attribute`), as switches, inputs, dates, times, choices and rich text editors holding the offer's values, and saving them. The tab stays as it is after saving.
+
+## Requirements
+
+- **ATTRLOAD** — The tab reads the offer, then the configurations of the schema `juicecommerce:offer:attribute`. Where they cannot be read, the tab shows only "Save". An offer stored without attributes shows every field empty.
+- **ATTRFIELDS** — The fields show in three groups, each in the order of the configurations: first the fields of datatype `checkbox`, as switches, two to a row, each with its name beside it; then every field that is neither `checkbox` nor `html`: `text` and `number` an input of that type, `date` a date written and shown as `dd-mm-yyyy`, with the placeholder "dd-mm-yyyy", a calendar button and no day before 1 January 1960, `time` hours and minutes, `dropdown` a choice of the field's `items`, typing searching them, which can be cleared, and any other datatype its label alone, without an input; last the fields of datatype `html`, each a rich text editor. Each field is labelled by its `name` as it stands, not through the dictionary, followed by ":"; a name kept per language shows the admin's language, else its first language's text.
+- **ATTRVALUES** — A field holds the offer's attribute under its `property`, for a field with `internationalization` the text in the admin's language, and is empty where the offer has none. A date shows its day in local time.
+- **ATTRDROPDOWN** — Each field of datatype `dropdown` holds its own choice: it starts as the offer's attribute under the field's `property`, else empty, and the field is saved with it.
+- **ATTRHTML** — A field of datatype `html` is a rich text editor with the editor setup of the Content tab. Its image button uploads to the offer's own editor image route, `/juicebox/offers/upload-image/<offerId>`, as Content does (CONTUPLOAD of the Content tab), with the same notices.
+- **ATTRSAVE** — "Save" is always on: the tab checks no permission and nothing stops an empty field from being saved. Save sends every configured field: one with `internationalization` with all its languages, the admin's language's text replaced; a date as that day at 00:00 local time, an emptied one as none; a dropdown field its own choice; any other as it stands, a field the offer has no value for and that was not touched as an empty text. Once saved, the label `attributes_updated` shows, titled "Success"; when the backend refuses it, its error shows through the dictionary, titled "Error". Either way the tab stays as it is; only a save the backend accepted makes the form count as saved, so after a refusal or no answer the changes still count as not saved (on the owner's ruling of 2026-12-03) — from [juicebar.offers#Requirements[OFFROLE]]
+- **ATTRCRUMB** — The breadcrumb shows "Offer", linking to `/main/offers`, and the offer's name in the admin's language.
+- **ATTRUNSAVED** — Leaving the tab after a field was changed asks "Are you sure you want to continue without saving changes?", without a title, with "Cancel" and "Ok"; a click outside does not close it. Ok leaves; Cancel, the × and the Escape key stay. Nothing is asked where the juicebox options set `unsaved_changes_guard` to false — from [juicebar.offers#Requirements[OFFUNSAVED]]
+
+## Tests
+
+- A field `{"name": "Dress code", "property": "dresscode", "datatype": "text"}` shows "Dress code:" and an input holding the offer's `attributes.dresscode`.
+- Fields of datatype `checkbox` show as switches above every other field, whatever their place among the configurations.
+- A field `{"name": "Notes", "property": "notes", "datatype": "textarea"}` shows "Notes:" alone, without an input.
+- A field whose name is `{"de_DE": "Kleidung"}` shows "Kleidung:" to an admin working in `en_GB`.
+- A field with `internationalization` holding `{"de_DE": "Rot", "en_GB": "Red"}`, changed to "Blue" by an admin working in `en_GB`, is saved as `{"de_DE": "Rot", "en_GB": "Blue"}`.
+- A date field set to 24-12-2026 is saved as 24 December 2026, 00:00 local time.
+- Two dropdown fields, `category` and `level`, each show the offer's own value and save their own choice.
+- An offer stored without attributes shows the configured fields, empty, and saving stores them.
+- Saving shows the label `attributes_updated` titled "Success", and a staff member without `offers:role#update` has "Save" on but is refused by the backend.
+- The breadcrumb shows "Offer" and leads to `/main/offers`.
+- Inserting an image in an `html` field posts it to `/juicebox/offers/upload-image/<offerId>` and shows "Image uploaded".
+- Switching a field and opening the Media tab asks "Are you sure you want to continue without saving changes?".
+
+## Record: OfferAttributeField
+
+### Summary
+
+One attribute field the project keeps for its offers: a configuration of the schema `juicecommerce:offer:attribute`.
+
+### Schema
+
+```schema
+key: string required unique
+name: string required
+property: string required
+datatype: string
+internationalization: boolean
+items: list(string)
+```
+
+### Constraints
+
+- `name` is one text, or one text per language code.
+- `property` is the key the value is kept under in the offer's `attributes`.
+- `datatype` is `checkbox`, `text`, `number`, `date`, `time`, `dropdown` or `html`; any other shows no input.
+- `items` are the choices of a `dropdown` field.
+- A field with `internationalization` keeps one text per language code.
+
+### Bindings
+
+- binds: `configuration:juicecommerce:offer:attribute` — as: model
+- provenance: inferred
+
+## View: AttributesTab
+
+### Summary
+
+The Attributes tab of an opened offer.
+
+### Display
+
+- The offer and the configured fields; only "Save" where they cannot be read, empty fields for an offer without attributes — [reads](aim:juicebar.offers#Record:Offer), [reads](aim:juicebar.offers.attributes#Record:OfferAttributeField), [satisfies](aim:juicebar.offers.attributes#Requirements[ATTRLOAD])
+- The switches, the other fields and the editors in three groups, each with its label — [satisfies](aim:juicebar.offers.attributes#Requirements[ATTRFIELDS])
+- Each field with the offer's value, in the admin's language where kept per language — [satisfies](aim:juicebar.offers.attributes#Requirements[ATTRVALUES]), [satisfies](aim:juicebar#Requirements[LANG])
+- Each dropdown field's own choice — [satisfies](aim:juicebar.offers.attributes#Requirements[ATTRDROPDOWN])
+- The rich text editors of `html` fields, their images uploaded to the offer's editor image route — [invokes](aim:juicebar.offers#Capability:OfferRoutes), [reads](aim:juicebar.offers.content#Record:EditorImageUpload), [satisfies](aim:juicebar.offers.attributes#Requirements[ATTRHTML]), [satisfies](aim:juicebar.offers.content#Requirements[CONTUPLOAD])
+- "Save", always on — [satisfies](aim:juicebar.offers.attributes#Requirements[ATTRSAVE])
+- The breadcrumb "Offer" and the offer's name — [satisfies](aim:juicebar.offers.attributes#Requirements[ATTRCRUMB])
+- The question before leaving with changes not saved — [satisfies](aim:juicebar.offers.attributes#Requirements[ATTRUNSAVED]), [satisfies](aim:juicebar.offers#Requirements[OFFUNSAVED])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.offers.attributes#Operation:UpdateOfferAttributes)
+- Insert image — [exposes](aim:juicebar.offers.content#Operation:UploadOfferEditorImage)
+
+### Layout
+
+- The fields in two columns, each label above its field and a switch's name beside it, on two thirds of the width on a wide screen; "Save" under them, on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/attributes/offer-attributes.component.ts#OfferAttributesComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/rich-text-editor/rich-text-editor.component.ts#RichTextEditorComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/guards/unsaved-changes.guard.ts#unsavedChangesGuard` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- binds: `service:juicebox:configuration:service#getBySchema` — as: handler
+- provenance: inferred
+
+## Operation: UpdateOfferAttributes
+
+### Summary
+
+A staff member saves an offer's attribute fields.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+attributes: map(string) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- Each attribute sent replaces the offer's attribute of the same name and the others stay; a text in ISO 8601 form is stored as a date. Without attributes nothing changes and the answer is "Missing data"; for an offer not found, "Can not find offer" — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.attributes#Requirements[ATTRSAVE])
+- the label `attributes_updated` shows, or the backend's error through the dictionary; the tab stays as it is — [satisfies](aim:juicebar.offers.attributes#Requirements[ATTRSAVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/attributes/offer-attributes.component.ts#OfferAttributesComponent.submit` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.updateAttributes` — as: component
+- binds: `service:juicecommerce:offers#updateAttributes` — as: handler
+- provenance: inferred

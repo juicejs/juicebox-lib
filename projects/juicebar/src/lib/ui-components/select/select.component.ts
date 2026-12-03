@@ -68,6 +68,11 @@ export class SelectComponent implements AfterContentInit, OnDestroy, ControlValu
   externalSearch = input<boolean>(false);
   /** Shows a × that empties a single selection, like ng-select's clear button */
   clearable = input<boolean>(false);
+  /**
+   * With `multiple`, the chosen options leave the list (they show as chips only), as ng-select's `hideSelected` did.
+   * Off by default.
+   */
+  hideSelected = input<boolean>(false);
   clearLabel = input<string>('Clear');
   /** "Select all" and "Clear all" above a multiple select's options; `false` leaves them out (ng-select had none) */
   bulkActions = input<boolean>(true);
@@ -124,9 +129,12 @@ export class SelectComponent implements AfterContentInit, OnDestroy, ControlValu
 
   protected readonly selectedValue = computed(() => this.value());
 
+  /** The × that empties the choice: one value, or all chosen ones of a multiple select, as ng-select's clear did */
   protected readonly showClear = computed(() => {
+    if (!this.clearable() || this.isDisabled()) return false;
+    if (this.multiple()) return this.selectedArray().length > 0;
     const val = this.value();
-    return this.clearable() && !this.multiple() && !this.isDisabled() && val !== null && val !== undefined && val !== '';
+    return val !== null && val !== undefined && val !== '';
   });
 
   protected readonly selectedArray = computed<any[]>(() => {
@@ -159,8 +167,10 @@ export class SelectComponent implements AfterContentInit, OnDestroy, ControlValu
 
   protected readonly filteredOptions = computed(() => {
     const query = this.searchQuery().toLowerCase();
-    if (!query || this.externalSearch()) return this.options();
-    return this.options().filter(o =>
+    const hidden = this.multiple() && this.hideSelected() ? this.selectedArray() : [];
+    const shown = hidden.length ? this.options().filter(o => !hidden.some(v => this.equals(v, o.value()))) : this.options();
+    if (!query || this.externalSearch()) return shown;
+    return shown.filter(o =>
       o.getLabel().toLowerCase().includes(query)
     );
   });
@@ -405,13 +415,14 @@ export class SelectComponent implements AfterContentInit, OnDestroy, ControlValu
     this.selectionChange.emit({ value: next });
   }
 
-  /** Empties the selection; the value becomes null, as with ng-select's clear button */
+  /** Empties the selection, as with ng-select's clear button: null, or no value at all for a multiple select */
   clear() {
+    const empty = this.multiple() ? [] : null;
     this.storedLabel.set('');
-    this.value.set(null);
-    this.onChange(null);
+    this.value.set(empty);
+    this.onChange(empty);
     this.onTouched();
-    this.selectionChange.emit({ value: null });
+    this.selectionChange.emit({ value: empty });
     this.close();
     // The × goes away once the value is empty, so focus moves to the select itself
     this.triggerButton()?.nativeElement.focus();

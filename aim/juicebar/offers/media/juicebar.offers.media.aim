@@ -1,0 +1,185 @@
+---
+aim: juicebar.offers.media
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer media
+
+## Summary
+
+The Media tab of an opened offer: the offer's files under the media collection `offers`, shown with the shared media component. Staff upload a file, change a file's details, move a file up or down and remove a file; after each change the offer is read again.
+
+## Requirements
+
+- **MEDIAFILES** — The tab reads the offer and shows its files (`media`) in the shared media component, under the collection `offers` with the offer as the record. It takes PNG, JPG, JPEG and SVG files, under the media types of the `offers` collection, with no limit on their number. It has no "Copy image URL to clipboard".
+- **MEDIASORT** — Each file has an up and a down arrow, in a first column. Up moves the file one place up, the first to the end; down moves it one place down, the last to the start. The files are then sent, in their new order, as the offer's files, without a notice, and the offer is read again.
+- **MEDIAADD** — An uploaded file is added to the offer's files; then "Image was added" (written as it stands) shows as a success, whatever the backend answered, and the offer is read again.
+- **MEDIAEDIT** — A file's changed details are saved on the offer. Saved, "Media was updated" (written as it stands) shows and the offer is read again; refused, the backend's error shows as it is, such as `media_not_found`, and the offer is not read again.
+- **MEDIAREMOVE** — A file whose removal the staff member confirmed is taken off the offer's files without a notice, and the offer is read again.
+- **MEDIACRUMB** — The breadcrumb shows "Offer", linking to `/main/offers`, and the offer's name in the admin's language.
+- **MEDIALEAVE** — Leaving the tab never asks about changes not saved: every change is stored at once, so there is nothing to leave unsaved — from [juicebar.offers#Requirements[OFFUNSAVED]]
+
+## Tests
+
+- The file picker of the upload offers PNG, JPG, JPEG and SVG files.
+- Uploading a JPG under one of the `offers` media types adds it to the offer's files and shows "Image was added".
+- Moving the first of three files up makes it the third, saves that order and shows no notice.
+- Moving the last file down makes it the first.
+- Changing a file's title shows "Media was updated" and the new title in the list.
+- Removing a file, confirmed, takes it off the offer and shows no notice.
+- No file has a "Copy image URL to clipboard" button.
+
+## View: MediaTab
+
+### Summary
+
+The Media tab of an opened offer.
+
+### Display
+
+- The offer's files with their title and media type, images and videos previewed and other files downloaded, under the collection `offers` — [reads](aim:juicebar.offers#Record:Offer), [reads](aim:juicebar.core#Record:Media), [satisfies](aim:juicebar.offers.media#Requirements[MEDIAFILES]), [satisfies](aim:juicebar.core#Requirements[MEDIALIST]), [satisfies](aim:juicebar.core#Requirements[MEDIATYPES])
+- The up and down arrows on each file — [satisfies](aim:juicebar.offers.media#Requirements[MEDIASORT])
+- The breadcrumb "Offer" and the offer's name — [satisfies](aim:juicebar.offers.media#Requirements[MEDIACRUMB])
+- No question on leaving — [satisfies](aim:juicebar.offers.media#Requirements[MEDIALEAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFUNSAVED])
+
+### Actions
+
+- Add media — [exposes](aim:juicebar.offers.media#Operation:AddOfferMedia)
+- Edit — [exposes](aim:juicebar.offers.media#Operation:UpdateOfferMedia)
+- Delete — [exposes](aim:juicebar.offers.media#Operation:RemoveOfferMedia)
+- Move up or down — [exposes](aim:juicebar.offers.media#Operation:SortOfferMedia)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/media/offer-media.component.ts#OfferMediaComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/media/media.component.ts#MediaComponent` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- provenance: inferred
+
+## Operation: AddOfferMedia
+
+### Summary
+
+A staff member uploads a file to an offer under one of the collection's media types.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+media: part(juicebar.core#Media) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The file is kept in the file store under the offer and added at the end of the offer's files; where nothing was added the answer is `media_not_added` — [invokes](aim:juicebar#Capability:MediaStorage), [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.media#Requirements[MEDIAFILES]), [satisfies](aim:juicebar.core#Requirements[MEDIATYPES]), [satisfies](aim:juicebar.core#Requirements[MEDIASIZE])
+- "Image was added" shows without regard to the answer, and the offer is read again — [satisfies](aim:juicebar.offers.media#Requirements[MEDIAADD])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/media/offer-media.component.ts#OfferMediaComponent.mediaAdded` — as: component
+- binds: `service:juicecommerce:offers#addMedia` — as: handler
+- provenance: inferred
+
+## Operation: UpdateOfferMedia
+
+### Summary
+
+A staff member changes a file's details: its name, title, description, alternative text and media type.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+mediaId: string required ref(juicebar.core#Media.id)
+key: string
+mediaType: map(string)
+name: map(string)
+title: map(string)
+description: map(string)
+alt_text: map(string)
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The file's details are replaced with the ones given; without them the answer is `missing_params`, for an offer not found `offer_not_found` and for a file not on the offer `media_not_found` — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.core#Requirements[MEDIALIST])
+- "Media was updated" shows and the offer is read again; a refusal shows the backend's error as it is — [satisfies](aim:juicebar.offers.media#Requirements[MEDIAEDIT])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/media/offer-media.component.ts#OfferMediaComponent.mediaUpdated` — as: component
+- binds: `service:juicecommerce:offers#updateMedia` — as: handler
+- provenance: inferred
+
+## Operation: RemoveOfferMedia
+
+### Summary
+
+A staff member removes a file from an offer.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+media: part(juicebar.core#Media) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Expects
+
+- The staff member confirmed the removal.
+
+### Ensures
+
+- The offer's files equal to the one sent are taken off, no notice shows, and the offer is read again — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.core#Requirements[MEDIALIST]), [satisfies](aim:juicebar.offers.media#Requirements[MEDIAREMOVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/media/offer-media.component.ts#OfferMediaComponent.mediaRemoved` — as: component
+- binds: `service:juicecommerce:offers#removeMedia` — as: handler
+- provenance: inferred
+
+## Operation: SortOfferMedia
+
+### Summary
+
+A staff member moves one of an offer's files up or down.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+media: list(part(juicebar.core#Media)) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The offer's files are replaced by the list sent, in its order, their ids stored as ids — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.media#Requirements[MEDIASORT])
+- No notice shows and the offer is read again — [satisfies](aim:juicebar.offers.media#Requirements[MEDIASORT])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/media/offer-media.component.ts#OfferMediaComponent.mediaSorted` — as: component
+- binds: `service:juicecommerce:offers#updateOffer` — as: handler
+- provenance: inferred

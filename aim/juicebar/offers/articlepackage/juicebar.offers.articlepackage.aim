@@ -1,0 +1,115 @@
+---
+aim: juicebar.offers.articlepackage
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer article package
+
+## Summary
+
+The Package tab of the "Edit article" dialog, opened from an offer's Articles tab for an article of type `package`: the articles the package holds, by name. Staff search the shop's articles, add one to the package and take one out; each change is sent at once through the offers service's article call. The package is the article the dialog read; the dialog's "Save" saves nothing of this tab.
+
+## Requirements
+
+- **APACKLIST** — The tab lists the articles the package holds (`attributes.articles`), each read by its id through the articles service, all on one page in the order their reads answer, with "Name", the article's name in the admin's language, and "Action", a delete button. An id whose article is not found is left out of the rows.
+- **APACKSEARCH** — "Add article:" is a select, its placeholder "Article", offering articles by their name in the admin's language after its language code in brackets (`[EN]`), else by the name in their first language after that language's code. When the tab opens it offers the 10 articles not archived that were created first, oldest first; typing searches the names in the admin's language for the text, in full text, and offers the first 10 found, in the same order. An article the package already holds is offered but can't be chosen. Reading and searching the articles needs `articles:role` on the backend — from [juicebar.offers#Requirements[OFFROLE]]
+- **APACKADD** — "Add" is off until an article is chosen. It adds the chosen article's id to the tab's copy of the package's articles and sends it to the backend, which adds it to the package's articles; the article is then read and listed, the choice is cleared and the select searches again with no text.
+- **APACKREMOVE** — The delete button takes the article out at once, without a question: its row goes, that article's id is dropped from the tab's copy of the package's articles, so the select lets it be chosen again, the backend removes the article's id from the package's articles, and the select searches again with no text.
+- **APACKSAVE** — Each change sends only the article's id, and `delete` when it is taken out, through the offers service's article call. No notice shows and a refusal is not reported. The dialog's "Save" sends nothing for this tab.
+
+## Tests
+
+- A package holding two articles lists both by name.
+- In "Add article", an article the package already holds is shown but can't be chosen.
+- Choosing an article and pressing "Add" lists it and makes it unselectable in "Add article".
+- Pressing a row's delete button asks nothing, takes that article out of the package and makes it selectable again in "Add article".
+- Typing "shirt" in "Add article" offers at most 10 articles whose name in the admin's language matches it.
+- "Add" is off until an article is chosen in "Add article".
+- A package holding an id whose article was deleted lists only its other articles.
+
+## View: OfferArticlePackage
+
+### Summary
+
+The Package tab of the "Edit article" dialog.
+
+### Display
+
+- The articles of the package by name, each with a delete button — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles.package#Record:PackageContents), [satisfies](aim:juicebar.offers.articlepackage#Requirements[APACKLIST]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- "Add article", with the articles found and those already held marked unselectable — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.offers.articlepackage#Requirements[APACKSEARCH]), [satisfies](aim:juicebar.offers#Requirements[OFFROLE])
+- "Add", off until an article is chosen — [satisfies](aim:juicebar.offers.articlepackage#Requirements[APACKADD])
+- Nothing for the dialog's "Save" — [satisfies](aim:juicebar.offers.articlepackage#Requirements[APACKSAVE])
+
+### Actions
+
+- Add — [exposes](aim:juicebar.offers.articlepackage#Operation:AddOfferPackageArticle)
+- Delete — [exposes](aim:juicebar.offers.articlepackage#Operation:RemoveOfferPackageArticle)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/package/offer-article-package.component.ts#OfferArticlePackageComponent` — as: component
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- binds: `service:juicecommerce:articles#fetch` — as: handler
+- provenance: inferred
+
+## Operation: AddOfferPackageArticle
+
+### Summary
+
+A staff member adds an article to a package that is an offer's article.
+
+### Input
+
+```schema
+packageId: string required ref(juicebar.articles#Article.id)
+article: string required ref(juicebar.articles#Article.id)
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The article's id is added after the package's articles — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.package#Record:PackageContents), [satisfies](aim:juicebar.offers.articlepackage#Requirements[APACKADD]), [satisfies](aim:juicebar.offers.articlepackage#Requirements[APACKSAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- The article is read and listed, the choice cleared and the select searched again, without a notice — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.offers.articlepackage#Requirements[APACKADD])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/package/offer-article-package.component.ts#OfferArticlePackageComponent.add` — as: component
+- binds: `service:juicecommerce:offers#updateArticle` — as: handler
+- provenance: inferred
+
+## Operation: RemoveOfferPackageArticle
+
+### Summary
+
+A staff member takes an article out of a package that is an offer's article.
+
+### Input
+
+```schema
+packageId: string required ref(juicebar.articles#Article.id)
+article: string required ref(juicebar.articles#Article.id)
+delete: boolean required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The first of the package's articles with that id is taken out — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.package#Record:PackageContents), [satisfies](aim:juicebar.offers.articlepackage#Requirements[APACKREMOVE]), [satisfies](aim:juicebar.offers.articlepackage#Requirements[APACKSAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- The row goes at once, the tab's copy drops the article's id and the select searches again, without a question or a notice — [satisfies](aim:juicebar.offers.articlepackage#Requirements[APACKREMOVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/package/offer-article-package.component.ts#OfferArticlePackageComponent.remove` — as: component
+- binds: `service:juicecommerce:offers#updateArticle` — as: handler
+- provenance: inferred

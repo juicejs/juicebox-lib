@@ -1,0 +1,99 @@
+---
+aim: juicebar.offers.articledetails
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer article details
+
+## Summary
+
+The Details tab of the "Edit article" dialog: the article's name and short description in the admin's language, its first price as gross, VAT, net and currency, its start and end with their times, and the Archived and Public switches. Gross and net are worked out from each other with the price's VAT rate. Where the project checks Stripe, an article with a price cannot be made public while the organisation's Stripe account is not finished. The dialog's Save stores the tab through the offers service.
+
+## Requirements
+
+- **ADETFORM** — The tab shows, in this order: "Name:", a text holding the article's name in the admin's language; "Short description:", its short description in the admin's language, at most 110 characters; in one row "Gross:", a number, "VAT:", a choice of the `pricing:vat` rates with the placeholder "VAT", each shown as its name, " - " and its value, typing searching the names, which can be cleared, "Net:", a number holding the first price's net, and "Currency:", a choice of the old admin's 119 currencies with the placeholder "Currency", each shown as its code, " - " and its symbol ("EUR - €"), typing searching the codes, holding the first price's currency; "Start date:", a date with the placeholder "dd-mm-yyyy", typed as day, month and year and shown as dd-mm-yyyy, or picked from a calendar opened by the button beside it (the old field's placeholder read "yyyy-mm-dd" against the dates' form; it follows the form on the owner's ruling of 2026-12-03), and "From time:", hours and minutes; "End date:", the same, its calendar offering no day before the start date, and "To time:"; "Archived:", a switch for the article's `archived`; and "Public:", a switch for its `public`, shown once the `juicecommerce:articles` configuration and, with `checkStripe`, what ADETSTRIPE reads are read. The dates and times are those of `attributes.startDate` and `attributes.endDate` in the browser's time zone. An article without prices is shown with one price of net 0, and one without a short description with an empty one; an article without attributes shows empty dates and the rest of the form. Only Net is required, when saving.
+- **ADETPRICE** — Gross starts at 0; once the rates are read it is the first price's net times one plus its rate, to two decimals, where the net is not 0 and the price's VAT key is a configured rate. Typing a gross sets Net to the gross divided by one plus the price's rate, to five decimals; typing a net sets Gross to the net times one plus the rate, to two decimals; with a rate of 0 the two are equal, and where the price's VAT key is no configured rate nothing is worked out. Choosing a VAT sets Gross from Net with the chosen rate where a net is given, else Net from Gross; clearing it works nothing out — from [juicebar.articles#Requirements[ARTVAT]]
+- **ADETSTRIPE** — With the `juicecommerce:articles` configuration's `checkStripe`, the tab reads, for a voucher, the asset of its first stock from the ledger, then the staff member's organisation and, where the organisation has a Stripe account (`attributes.account_id`), whether Stripe has the account's details submitted. Each time "Public" is switched on, where the organisation has no Stripe account or its details are not submitted, an article whose first price's net is not 0, and a voucher whose asset has a minimum or a maximum price, is switched back to not public a moment later, with the error "For selling articles in VisitorApp you need to set up your payment account first in your company profile" titled the label `attention`. Switching "Public" off checks nothing. Without `checkStripe` nothing is checked — from [juicebar#Requirements[CONFIG]]
+- **ADETSAVE** — The dialog's "Save" on this tab sends through the offers service (`updateArticle`): the article's name and short description in every language it holds, the admin's language as typed; its prices, the first one's net rounded to five decimals and no gross; Archived; Public; and the article's attributes as the tab holds them, with `startDate` set to the start date with its time and `endDate` to the end date with its time, each in the browser's time zone, a date without a time at midnight and no date as empty. The backend replaces the article's attributes with those sent, so its other attributes stay; it stores the prices and then has each price stored again by the articles service, one without a term getting the term `pricing:term:sales`. Once saved, "Article updated" shows, titled "Success"; when the backend refuses it, its error shows through the articles dictionary, titled "Error". Then the tab reads the article again through the articles service and keeps it for itself. With Net empty, Save sends nothing and Net shows "Please enter a net value".
+
+## Tests
+
+- An article with a net of 10 and a VAT rate of 19 opens with Gross 11.9.
+- Typing a gross of 119 with a VAT rate of 19 sets Net to 100; typing a net of 100 sets Gross to 119.
+- With a net of 100, choosing a VAT rate of 7 sets Gross to 107.
+- An article with `attributes.startDate` 1 December 2026, 10:30 local time shows "Start date:" 01-12-2026 and "From time:" 10:30.
+- Saving with "Start date:" 01-12-2026 and no time stores `attributes.startDate` as 1 December 2026 at midnight local time, and the article keeps its other attributes, such as `projectId`.
+- Saving with a net of 10.123456 stores 10.12346 and shows "Article updated".
+- Emptying Net and saving sends nothing and shows "Please enter a net value".
+- An article without attributes shows empty dates and "Public:".
+- With `checkStripe` and an organisation without `account_id`, switching "Public" on for an article with a net of 10 switches it back and shows the error; switching it off shows nothing.
+- Without `checkStripe`, switching "Public" on for any article keeps it on.
+
+## View: OfferArticleDetailsTab
+
+### Summary
+
+The Details tab of "Edit article".
+
+### Display
+
+- Name, short description, the first price's gross, VAT, net and currency, the dates and times, Archived and Public — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles#Record:ArticlePrice), [reads](aim:juicebar.articles#Record:VatRate), [reads](aim:juicebar.articles.prices#Record:Currency), [satisfies](aim:juicebar.offers.articledetails#Requirements[ADETFORM]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- Gross and Net worked out from each other with the price's rate — [satisfies](aim:juicebar.offers.articledetails#Requirements[ADETPRICE]), [satisfies](aim:juicebar.articles#Requirements[ARTVAT])
+- "Public" switched back where the Stripe account is not finished, with `checkStripe` — [reads](aim:juicebar.articles#Record:ArticlesConfiguration), [reads](aim:juicebar.core#Record:Organisation), [reads](aim:juicebar.articles.assets#Record:LedgerAsset), [invokes](aim:juicebar.articles.details#Capability:StripeCheck), [satisfies](aim:juicebar.offers.articledetails#Requirements[ADETSTRIPE]), [satisfies](aim:juicebar#Requirements[CONFIG])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.offers.articledetails#Operation:SaveOfferArticleDetails)
+
+### Layout
+
+- Name and Short description one under another; Gross, VAT, Net and Currency in one row; Start date with From time on the left and End date with To time on the right; Archived and Public under them.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/details/offer-article-details.component.ts#OfferArticleDetailsComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/currencies.ts#currencies` — as: component
+- binds: `service:juicebox:configuration:service#getBySchema` — as: handler
+- binds: `service:juicebox:configuration:service#getByKey` — as: handler
+- binds: `service:juicechain:assets#get` — as: handler
+- binds: `service:stripe#checkAccountDetailsSubmitted` — as: handler
+- provenance: inferred
+
+## Operation: SaveOfferArticleDetails
+
+### Summary
+
+A staff member saves the Details tab of an offer's article.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+name: map(string)
+shortDescription: map(string)
+prices: list(part(juicebar.articles#ArticlePrice))
+archived: boolean
+public: boolean
+attributes: map(string)
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The name, short description, prices, Archived and Public sent are stored; the article's attributes become those sent, its others with the dates set; each price is stored again by the articles service, with `pricing:term:sales` where it has no term — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles#Record:ArticlePrice), [satisfies](aim:juicebar.offers.articledetails#Requirements[ADETSAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- "Article updated" shows, or the backend's error under "Error"; the tab reads the article again; with Net empty nothing is sent and Net shows "Please enter a net value" — [satisfies](aim:juicebar.offers.articledetails#Requirements[ADETSAVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/details/offer-article-details.component.ts#OfferArticleDetailsComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.updateArticle` — as: component
+- binds: `service:juicecommerce:offers#updateArticle` — as: handler
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred

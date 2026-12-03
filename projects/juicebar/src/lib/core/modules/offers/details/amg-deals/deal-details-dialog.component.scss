@@ -1,0 +1,20 @@
+// "Guests" and "Options" over their tables, as the old dialog's labels
+.deal-section {
+  margin: 16px 0 8px;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.deal-icon {
+  vertical-align: middle;
+}
+
+// The product states' colours, as the old dialog drew them
+.deal-tone-red { color: var(--color-error); }
+.deal-tone-orangered { color: #ff4500; }
+.deal-tone-amber { color: #ffa500; }

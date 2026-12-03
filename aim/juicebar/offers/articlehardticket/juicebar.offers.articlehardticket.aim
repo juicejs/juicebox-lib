@@ -1,0 +1,85 @@
+---
+aim: juicebar.offers.articlehardticket
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer article hard ticket
+
+## Summary
+
+The Hardticket tab of the "Edit article" dialog, opened from an offer's Articles tab: whether the article is sent as a printed ticket, and the shipping fee for it, as a gross and a net amount at the VAT rate of the article's first price. The dialog's "Save", pressed on this tab, stores both in the article's attributes through the offers service. The article is the one the dialog read.
+
+## Requirements
+
+- **AHTSWITCH** — The tab shows "Hardticket:" (written as it stands) with a switch, on where the article's attributes set `hardticket`.
+- **AHTFEE** — While the switch is on, "Gross*:" and "Net*:" show, numbers with the placeholders "Gross" and "Net", without a heading. Net holds the article's `shipping` attribute and Gross the gross amount worked out from it. Typing a gross fee sets Net to it divided by one plus the rate, to five decimals; typing a net fee sets Gross to it times one plus the rate, to two decimals; an emptied field works out nothing. The rate is that of the `pricing:vat` configuration whose key is the VAT of the article's first price, read when the tab opens. For an article without prices, or whose first price's VAT is not configured, the tab shows as usual and nothing is worked out, Gross staying empty.
+- **AHTREQUIRED** — Gross and Net are required whenever the switch is on, also for an article opened with the switch on; turning it off drops that. A touched, empty Gross, while required, shows the label `include_price` followed by "." and the label `invalid_price_only_numbers_no_special_characters`. Net shows no message. While the form is invalid the dialog's "Save" is off on this tab.
+- **AHTSAVE** — The dialog's "Save", pressed on this tab, stores in the article's attributes `hardticket`, the switch, and `shipping`, the net fee, whether the switch is on or off; the article's other attributes stay. Saved, "Success" (written as it stands) shows; refused, only "Error while saving article attributes" (written as it stands) shows, without a title. The article is not read again.
+
+## Tests
+
+- An article with `hardticket` on, `shipping` 10 and a first price at a VAT rate of 19 shows Net 10 and Gross 11.9.
+- Typing a gross fee of 11.9 at a rate of 19 sets Net to 10.
+- Turning the switch on and emptying Gross shows the label `include_price` followed by "." and turns the dialog's "Save" off; an article opened with the switch on and no `shipping` has "Save" off.
+- A refused save shows only "Error while saving article attributes", no "Success".
+- Turning the switch off on an article with `shipping` 5 and pressing "Save" stores `hardticket` false and `shipping` 5, and shows "Success".
+- An article whose first price's VAT is not configured shows Net and an empty Gross, and typing a fee works out nothing.
+
+## View: OfferArticleHardticket
+
+### Summary
+
+The Hardticket tab of the "Edit article" dialog.
+
+### Display
+
+- "Hardticket:" with its switch — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.articles.hardticket#Record:HardTicket), [satisfies](aim:juicebar.offers.articlehardticket#Requirements[AHTSWITCH])
+- Gross and Net while the switch is on, each worked out from the other at the first price's VAT rate — [reads](aim:juicebar.articles#Record:VatRate), [reads](aim:juicebar.articles#Record:ArticlePrice), [satisfies](aim:juicebar.offers.articlehardticket#Requirements[AHTFEE])
+- Gross and Net required whenever the switch is on, with Gross's messages, and the dialog's "Save" off while the form is invalid — [satisfies](aim:juicebar.offers.articlehardticket#Requirements[AHTREQUIRED]), [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Save (the dialog's) — [exposes](aim:juicebar.offers.articlehardticket#Operation:SaveOfferHardTicket)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/hardticket/offer-article-hardticket.component.ts#OfferArticleHardticketComponent` — as: component
+- binds: `service:juicebox:configuration:service#getBySchema` — as: handler
+- provenance: inferred
+
+## Operation: SaveOfferHardTicket
+
+### Summary
+
+A staff member saves whether an offer's article is sent as a printed ticket, and its shipping fee.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+hardticket: boolean
+shipping: number
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Expects
+
+- While the switch is on, Gross and Net are given.
+
+### Ensures
+
+- The article's attributes take `hardticket` and `shipping`; its other attributes stay — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.articles.hardticket#Record:HardTicket), [satisfies](aim:juicebar.offers.articlehardticket#Requirements[AHTSAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- "Success" shows; a refusal shows only "Error while saving article attributes" — [satisfies](aim:juicebar.offers.articlehardticket#Requirements[AHTSAVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/hardticket/offer-article-hardticket.component.ts#OfferArticleHardticketComponent.save` — as: component
+- binds: `service:juicecommerce:offers#updateArticleAttributes` — as: handler
+- provenance: inferred

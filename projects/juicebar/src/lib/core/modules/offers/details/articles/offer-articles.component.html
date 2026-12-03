@@ -1,0 +1,95 @@
+<div class="listing-toolbar">
+  <app-slide-toggle [checked]="showArchived()" (toggled)="setShowArchived($event)">
+    {{ 'show_archived' | translate }}
+  </app-slide-toggle>
+</div>
+
+<app-data-table
+  [rows]="rows()"
+  [columns]="columns()"
+  [totalCount]="rows().length"
+  [showPaginator]="false"
+  [sort]="sort()"
+  (sortChange)="onSort($event)"
+  (rowClick)="open($event)">
+
+  <ng-template [cellDef]="'index'" let-row>
+    <div class="move-buttons" (click)="$event.stopPropagation()">
+      <button app-button appearance="icon" type="button"
+              [attr.aria-label]="('move_up' | translate) + ': ' + row.nameText"
+              (click)="move(row, 'up')">
+        <app-icon [icon]="'arrow_upward'" />
+      </button>
+      <button app-button appearance="icon" type="button"
+              [attr.aria-label]="('move_down' | translate) + ': ' + row.nameText"
+              (click)="move(row, 'down')">
+        <app-icon [icon]="'arrow_downward'" />
+      </button>
+    </div>
+  </ng-template>
+
+  <ng-template [cellDef]="'type'" let-row>{{ row.type }}</ng-template>
+
+  <ng-template [cellDef]="'title'" let-row>
+    <span [class.struck]="row.struck">
+      @if (row.nameCode) {
+        <span class="name-code">[{{ row.nameCode }}]</span>
+      }
+      {{ row.nameText }}
+    </span>
+  </ng-template>
+
+  <ng-template [cellDef]="'available'" let-row>{{ row.available }}</ng-template>
+
+  <ng-template [cellDef]="'withdrawn'" let-row>{{ row.withdrawn }}</ng-template>
+
+  <ng-template [cellDef]="'purchaseLimit'" let-row>{{ row.purchaseLimit }}</ng-template>
+
+  <ng-template [cellDef]="'projectId'" let-row>{{ row.projectId }}</ng-template>
+
+  <ng-template [cellDef]="'bar'" let-row>
+    <div class="availability-bar" role="progressbar" aria-valuemin="0"
+         [attr.aria-label]="'balance' | translate"
+         [attr.aria-valuenow]="row.bar.value" [attr.aria-valuemax]="row.bar.max"
+         [attr.aria-valuetext]="row.bar.text || null"
+         [appTooltip]="row.coupon ? ('coupon_quantities' | translate) : ''">
+      <div class="availability-bar-fill" [style.width.%]="row.bar.fill"></div>
+      @if (row.bar.overlay) {
+        <div class="availability-bar-overlay" [style.width.%]="row.bar.overlay"></div>
+      }
+      <span class="availability-bar-text">{{ row.bar.text }}</span>
+    </div>
+  </ng-template>
+
+  <ng-template [cellDef]="'price'" let-row>{{ row.price }}</ng-template>
+
+  <ng-template [cellDef]="'shortDescription'" let-row>
+    <span [appTooltip]="row.shortDescription">{{ row.shortDescription }}</span>
+  </ng-template>
+
+  <ng-template [cellDef]="'actions'" let-row>
+    <div class="dt-row-actions" (click)="$event.stopPropagation()">
+      <button app-button appearance="icon" type="button"
+              [disabled]="!canCopy"
+              [attr.aria-label]="('copy' | translate) + ': ' + row.nameText"
+              [appTooltip]="'copy' | translate"
+              (click)="copy(row)">
+        <app-icon [icon]="'content_copy'" />
+      </button>
+      <button app-button appearance="icon" type="button"
+              [disabled]="!canTransfer"
+              [attr.aria-label]="('transfer' | translate) + ': ' + row.nameText"
+              [appTooltip]="'transfer' | translate"
+              (click)="transfer(row)">
+        <app-icon [icon]="'swap_horiz'" />
+      </button>
+      <button app-button appearance="icon" type="button"
+              [disabled]="!canRemove"
+              [attr.aria-label]="('remove' | translate) + ': ' + row.nameText"
+              [appTooltip]="'remove' | translate"
+              (click)="remove(row)">
+        <app-icon [icon]="'delete'" />
+      </button>
+    </div>
+  </ng-template>
+</app-data-table>

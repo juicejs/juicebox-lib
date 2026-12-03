@@ -1,0 +1,604 @@
+---
+aim: juicebar.offers.articles
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer articles
+
+## Summary
+
+The Articles tab of an opened offer: the offer's articles in the offer's order, or sorted by price or short description, with their type, title, today's availability, price and short description. Staff move an article up or down, open it in its "Edit article" dialog, create a new article with the articles module's form and add it to the offer, add existing articles, copy an article into the offer, transfer an article's asset and remove an article from the offer. The offers service also keeps the old article calls no screen uses. AMG's projects, with the `amg_articles` option, see the project id in place of the availability columns.
+
+## Requirements
+
+- **ARTLOAD** — Opening the tab reads the offer, the `pricing:vat` rates and the offer's articles that are not archived, as the offers service lists them (`getArticles`). The breadcrumb then shows "Offer" and the offer's name in the admin's language, leading to `/main/offers`, and the tab reads the `juicecommerce:articles` configuration. Where the backend answers without an offer, the offer's name counts as empty — from [juicebar.offers#Requirements[OFFARTICLES]]
+- **ARTCOLS** — The list shows all the articles on one page, with these columns in this order: "Index" (written as it stands), an up and a down arrow; "Type", the article's type as stored; "Title", the article's name in the admin's language after its language code in brackets ("[EN]"), else its name in the first language it has after that language's code, else "Missing name translation", struck through where the article is not public; "Availability"; "Withdrawn"; "Purchase Limit (max.)"; "Project ID", the article's `projectId` attribute; a second "Availability", a bar; "Price"; "Short description", the short description in the admin's language, the same text shown on hover; and "Action", with the buttons "Copy", "Transfer" and "Remove", each named on hover.
+- **ARTAMGCOLS** — Without the `juicecommerce:articles` configuration's `amg_articles` option the tab shows "Availability", "Withdrawn" and "Purchase Limit (max.)" and no "Project ID"; with it, no "Availability" (the first), no "Withdrawn" and "Project ID" in place of "Purchase Limit (max.)" — from [juicebar#Requirements[CONFIG]]
+- **ARTFIGURES** — Once the list shows, each article's availability for today is read, from and to today's date at midnight UTC. The first "Availability" shows, for a ticket or a package with time slots, the free quantity of the first slot (the lower of its `quantity` and `quantityInSlot`, whichever it has, else 0), at most the available quantity; for any other article, or one without slots, the available quantity; 0 where none is given. For a package the slots are the calendar of what is read. "Withdrawn" and "Purchase Limit (max.)" show the availability's `withdrawn` and `purchaseLimit`. The bar shows its numbers on it: for a coupon, the available quantity, the coupon's balance and its total, as "available / balance / total", over the total, with "Available in shop / Coupon quantity / Total quantity" (written as it stands) on hover; for a product, a package or an article of type `calendar`, the available quantity over the availability's `total`; for any other, the available quantity over the available plus the withdrawn. An article without stocks, or whose availability cannot be read, shows 0 under the first "Availability", nothing under "Withdrawn" and "Purchase Limit (max.)" and an empty bar, and the rows after it show as usual. "Price" shows the gross of the first price, the net times one plus the rate of its VAT key, rounded to two decimals and shown without trailing zeros (11.9); nothing where the key is no configured rate or the price list is empty; 0 for an article without a price list.
+- **ARTORDER** — The articles are shown in the order the offer keeps them in its `articles` until a column is sorted. "Price" and "Short description" can be clicked to sort, ascending and then descending: the list is read again sorted on the backend by the first price's net, or by the short description in the admin's language, and shown in that order. Later readings of the list keep the sort until the tab is read again as on opening. The other columns, "Action" among them, do not sort.
+- **ARTARCHIVED** — "Show archived", a switch above the list, is off at first. Switching it reads the list again as any reading does, with each article's availability and price and in the order ARTORDER says: while it is on, the offer's articles that are archived; while it is off, those that are not. Every later reading of the list keeps the switch's filter.
+- **ARTMOVE** — The up arrow moves an article one place up, the first one to the end; the down arrow moves it one place down, the last one to the top. While the list is sorted by a column, a move first drops the sort and moves the article in the offer's order, so a sorted order never becomes the offer's (on the owner's ruling of 2026-12-03). Each move stores the offer's `articles` with the articles listed, in their new order, in the places the listed articles held there; the offer's articles that are not listed (the archived ones, while "Show archived" is off) stay in it, in their places. Then the offer is read again. Nothing shows. The arrows check no permission; the backend needs the `update` permission of `offers:role`. — from: the owner, 2026-12-03
+- **ARTOPEN** — A click on a row, not on its arrows or buttons, opens the "Edit article" dialog for that article. Closing it, with "Close", the × or the Escape key, reads the list again.
+- **ARTCREATE** — "Create", above the list, is off without `offers:role#create-article`. It opens the dialog "Create article"; a click outside and the Escape key do not close it. The dialog shows the articles module's article form, which sets the breadcrumb to "Articles" and "Create article" as it does on the create page, and at its foot "Cancel" and "Create", off while the form is not valid and spinning while the article is created. "Create" creates the article with the form; a refusal shows as the form shows it, and the dialog stays. Once created, that article is added to the offer: where the adding succeeds, "Article created" shows with "Success"; where the backend refuses it, its error shows through the articles dictionary, under "Error", instead. Either way "Create" goes away, "Cancel" becomes "Close" and the form keeps its values. "Cancel", "Close" and the × close the dialog, and the list is read again, whether or not an article was created — from [juicebar.offers#Requirements[OFFARTICLES]]
+- **ARTCREATEENTER** — Enter in one of the form's text fields does what "Create" does: where the form is valid, the article is created once and that article is added to the offer, with the notices of ARTCREATE; where the form is not valid, nothing is created or added and no notice shows.
+- **ARTADD** — "Add", above the list, is off without `offers:role#create-article`. It opens the dialog "Add article"; a click outside and the Escape key do not close it. It asks for several articles in one field with the placeholder "Article": it offers the first 20 of the organisation's articles that are not archived, the oldest first, whose name in the admin's language contains the text typed, ignoring case, each shown by its name like the Title column; each key typed reads them again with the field's text. An article already in the offer's `articles`, archived or not, cannot be chosen; such an article that is not archived is offered, off (archived articles are never offered). A chosen article shows in the field by its name in the admin's language with a × that unchooses it, and is not offered again; an × in the field unchooses them all. "Cancel" and the × close the dialog without adding. "Add" is off until at least one article is chosen. It adds the chosen articles to the offer one after another, in the order chosen, spinning meanwhile, with no notice and without checking the answers; then the list is read again and the dialog closes. — from [juicebar.offers#Requirements[OFFARTICLES]]
+- **ARTCOPY** — "Copy", off without `offers:role#create-article`, copies the row's article into the offer. It creates a new article in the admin's language, named as the article's name in the admin's language followed by "(1)" (such as "Summer Ticket(1)"), with the slug made from that name, the article's type, its first price, its first stock (for the strategies `ticketstock`, `voucherstock` and `couponstock` with the stock's asset as the parameter `ticket`, `voucher` or `coupon`) and its attributes as listed, the worked-out `totalQuantity` among them. Then it changes the new article with what it sent, its short description and description in the admin's language, where it has them, and its `public`. Then it adds it to the offer, "Article copied." (written as it stands) shows and the list is read again. A refusal at creating or at adding shows the backend's error as it stands, as an error; a refusal at the change shows that error as it stands. After a refusal the row is not read again. Copying leaves the row as it was listed, so it can be copied again in the same way.
+- **ARTTRANSFER** — "Transfer", on every row, is off without `assets:role#transfer`. It opens the dialog "Transfer"; a click outside does not close it, the Escape key does. The dialog reads the ledger's transfer methods. It asks "Transfer Method", a choice of the methods by name; choosing or clearing one reads the targets for an empty text. "Target" is a choice of the targets by name, and typing reads them again with the text. "Quantity" is a number, 0 at first, required, at least 1 and at most the quantity of the article's first stock, where it has one: once touched, empty it shows "Quantity is required", below 1 or above that quantity "Please enter a valid quantity". "Transfer reason" is an optional text. "Transfer" is off until a method, a target and a valid quantity are given, and spins while it transfers; it transfers the quantity of the article's asset, the id kept in the article's `attributes.asset`, none where the article has no asset there, from the offer's first wallet's address to the target by the method, with the reason, empty where none, as the payload. Done, "You transaction was successful" shows and the footer offers only "Close"; refused, "Error performing transaction" shows with the ledger's error under it. "Cancel", "Close", the × and the Escape key close the dialog, and the list is read again.
+- **ARTREMOVE** — "Remove", off without `offers:role#updated`, asks "Are you sure you want to remove from offer" followed by the article's name in the admin's language, else its name in the first language that has one after that language's code in brackets ("[DE]"), and "?", with "Cancel" and "Ok". "Ok" takes the article out of the offer's `articles`; then "Article has been removed" shows and the tab is read again as on opening, with "Show archived" as it stands. Where the backend refuses it, its error shows through the dictionary as a warning (the label `article_not_removed`). "Cancel", the ×, a click outside and the Escape key remove nothing.
+- **ARTNOUNSAVED** — Leaving the tab never asks about changes not saved: it holds no form of its own — from [juicebar.offers#Requirements[OFFUNSAVED]]
+- **ARTCALLS** — The offers service keeps the old article calls no screen uses, for the project's other modules: `deleteArticle(offerId, articleId)`, sent as `DELETE /juicebox/offers/articles/:id/:articleId`; `deleteAsset(offerId, assetId)`, sent as `DELETE /juicebox/offers/assets/:id/:assetId`; `getArticle(articleId)`, sent as `GET /juicebox/offers/article/:articleId`; and `createArticle(offerId, data)`, which posts the data as given to `POST /juicebox/offers/article/:offerId`. Each returns the backend's answer — from [juicebar.offers#Requirements[OFFSERVICE]]
+
+## Tests
+
+- An offer whose `articles` are B, A, C lists B, A and C in that order; clicking "Price" lists them by the first price's net, lowest first, and clicking it again highest first.
+- An article without stocks shows 0 under the first "Availability", and the articles after it show their figures.
+- A ticket whose first slot today has `quantity` 8 and `quantityInSlot` 5, with 20 available, shows 5 under the first "Availability".
+- An article with a net of 10 and a VAT rate of 19 shows 11.9 under "Price".
+- With `amg_articles` the list shows "Project ID" and no "Withdrawn" or "Purchase Limit (max.)".
+- An article that is not public shows its title struck through.
+- The down arrow on the last article moves it to the top and stores the new order as the offer's `articles`.
+- With the offer's `articles` A, X, B, C, X archived and "Show archived" off, moving C up stores A, X, C, B.
+- A staff member without `offers:role#create-article` has "Create", "Add" and "Copy" off.
+- In "Add article", an article already in the offer is shown but cannot be chosen; "Add" is off until an article is chosen; adding two articles adds both and reads the list again.
+- Creating an article in "Create article" adds it to the offer, shows "Article created" and turns "Cancel" into "Close"; closing reads the list again.
+- Where the backend refuses adding the created article, its error shows under "Error" and "Article created" does not.
+- Pressing Enter in the valid form's Name field creates one article and adds it to the offer; in a form that is not valid it creates and shows nothing.
+- Copying "Summer Ticket" adds "Summer Ticket(1)" to the offer and shows "Article copied.".
+- Where the change of the copy is refused, its error shows, and copying the row again copies it the same way.
+- Removing an article asks "Are you sure you want to remove from offer Summer Ticket?"; "Ok" shows "Article has been removed".
+- Switching "Show archived" on lists the offer's archived articles with their availability and price; closing "Edit article" afterwards still lists only archived ones.
+- A transfer of quantity 0 keeps "Transfer" off and, once touched, shows "Please enter a valid quantity"; for an article whose first stock has a quantity of 5, a quantity of 6 does too.
+- A transfer sends the asset id kept in the article's `attributes.asset`; the Escape key closes the dialog and the list is read again.
+
+## Dependencies
+
+### Requires
+
+- AssetTransfer as Transfer
+
+## Record: OfferArticle
+
+### Summary
+
+One article of an offer as the offers service lists it for the tab.
+
+### Schema
+
+```schema
+id: string required ref(juicebar.articles#Article.id)
+title: map(string)
+type: string
+attributes: map(string)
+stocks: list(part(juicebar.articles#ArticleStock))
+shortDescription: map(string)
+description: map(string)
+price: list(part(juicebar.articles#ArticlePrice))
+public: boolean
+asset: string
+```
+
+### Constraints
+
+- `title` is the article's `name`, `price` its `prices`; `asset` is always empty.
+- The backend lists only articles in the offer's `articles`: those not archived, or with the archived filter only the archived ones, the most recently created first unless a sort is sent.
+
+### Bindings
+
+- binds: `service:juicecommerce:offers#getArticles` — as: model
+- provenance: inferred
+
+## Record: StockAvailability
+
+### Summary
+
+An article's availability for a period, as its stock strategy answers it.
+
+### Schema
+
+```schema
+quantity: number
+withdrawn: number
+purchaseLimit: number
+total: number
+volume: map(string)
+```
+
+### Constraints
+
+- For a coupon `volume` holds its `balance` and `total`; for a ticket it is a list of time slots, each with a `volume` whose first entry has a `start` and an `end`, and a `quantity` and a `quantityInSlot`; for a package the slots are under `calendar`.
+
+### Bindings
+
+- binds: `service:juicecommerce:offers#getArticleAvailability` — as: model
+- provenance: inferred
+
+## Record: OfferArticlesOptions
+
+### Summary
+
+The options of the `juicecommerce:articles` configuration that the offer's article screens read, besides those of the articles module.
+
+### Schema
+
+```schema
+key: string required unique
+amg_articles: boolean
+related_articles: boolean
+checkZoho: boolean
+```
+
+### Constraints
+
+- `amg_articles` switches the Articles tab's columns, `related_articles` the "Edit article" dialog's Related Articles tab, `checkZoho` the Zoho check of its Attribute tab.
+
+### Bindings
+
+- binds: `configuration:juicecommerce:articles` — as: model
+- provenance: inferred
+
+## Record: TransferStrategy
+
+### Summary
+
+A way the ledger can transfer an asset, as it lists its transfer strategies.
+
+### Schema
+
+```schema
+key: string required unique
+name: string
+```
+
+### Bindings
+
+- binds: `service:juicechain#getTransferStrategies` — as: model
+- provenance: inferred
+
+## Record: TransferTarget
+
+### Summary
+
+Someone or something an asset can be transferred to by a transfer strategy.
+
+### Schema
+
+```schema
+id: string required
+name: string
+```
+
+### Bindings
+
+- binds: `service:juicechain#getTransferStrategyTargets` — as: model
+- provenance: inferred
+
+## View: OfferArticlesTab
+
+### Summary
+
+The Articles tab of an opened offer.
+
+### Display
+
+- The offer, the rates and the offer's articles read on opening, and the breadcrumb "Offer" with the offer's name — [reads](aim:juicebar.offers#Record:Offer), [reads](aim:juicebar.articles#Record:VatRate), [reads](aim:juicebar.offers.articles#Record:OfferArticle), [satisfies](aim:juicebar.offers.articles#Requirements[ARTLOAD]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- The columns, all articles on one page — [reads](aim:juicebar.offers.articles#Record:OfferArticle), [satisfies](aim:juicebar.offers.articles#Requirements[ARTCOLS]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The availability columns or "Project ID", as `amg_articles` decides — [reads](aim:juicebar.offers.articles#Record:OfferArticlesOptions), [satisfies](aim:juicebar.offers.articles#Requirements[ARTAMGCOLS]), [satisfies](aim:juicebar.offers#Requirements[OFFCONFIG]), [satisfies](aim:juicebar#Requirements[CONFIG])
+- Today's availability, withdrawn, purchase limit, the bar and the gross price of each article — [reads](aim:juicebar.offers.articles#Record:StockAvailability), [reads](aim:juicebar.articles#Record:ArticlePrice), [satisfies](aim:juicebar.offers.articles#Requirements[ARTFIGURES]), [satisfies](aim:juicebar.articles#Requirements[ARTVAT])
+- The articles in the offer's order until a column is sorted, then in the sorted order — [satisfies](aim:juicebar.offers.articles#Requirements[ARTORDER])
+- "Show archived" and the list it reads, kept for every later reading — [satisfies](aim:juicebar.offers.articles#Requirements[ARTARCHIVED])
+- A click on a row opens "Edit article"; closing it in any way reads the list again — [satisfies](aim:juicebar.offers.articles#Requirements[ARTOPEN])
+- "Create", "Add", "Copy", "Transfer" and "Remove", each off without its permission — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+- No question about changes not saved when the tab is left — [satisfies](aim:juicebar.offers.articles#Requirements[ARTNOUNSAVED]), [satisfies](aim:juicebar.offers#Requirements[OFFUNSAVED])
+
+### Actions
+
+- Create — [navigates](aim:juicebar.offers.articles#View:CreateArticleDialog)
+- Add — [navigates](aim:juicebar.offers.articles#View:AddArticleDialog)
+- Edit article — [navigates](aim:juicebar.offers.editarticle#View:EditArticleDialog)
+- Move up or down — [exposes](aim:juicebar.offers.articles#Operation:MoveOfferArticle)
+- Copy — [exposes](aim:juicebar.offers.articles#Operation:CopyOfferArticle)
+- Transfer — [navigates](aim:juicebar.offers.articles#View:TransferAssetDialog)
+- Remove — [exposes](aim:juicebar.offers.articles#Operation:RemoveArticleFromOffer)
+
+### Layout
+
+- "Create" and "Add" above the list, "Show archived" under them. "Copy", "Transfer" and "Remove" are icon buttons in each row's Action column; the arrows are in its Index column.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/articles/offer-articles.component.ts#OfferArticlesComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.fetchArticles` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- binds: `service:juicecommerce:offers#getArticles` — as: handler
+- binds: `service:juicecommerce:offers#getArticleAvailability` — as: handler
+- binds: `service:juicebox:configuration:service#getBySchema` — as: handler
+- binds: `service:juicebox:configuration:service#getByKey` — as: handler
+- provenance: inferred
+
+## View: CreateArticleDialog
+
+### Summary
+
+The dialog that creates an article with the articles module's form and adds it to the offer.
+
+### Display
+
+- "Create article" with the article form, "Cancel" and "Create", off while the form is not valid; after creating, "Close" alone — [reads](aim:juicebar.articles#Record:ArticlesConfiguration), [satisfies](aim:juicebar.offers.articles#Requirements[ARTCREATE]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- Enter in a text field of the form, doing what "Create" does — [satisfies](aim:juicebar.offers.articles#Requirements[ARTCREATEENTER])
+
+### Actions
+
+- Create — [exposes](aim:juicebar.offers.articles#Operation:CreateOfferArticle)
+- Cancel — [navigates](aim:juicebar.offers.articles#View:OfferArticlesTab)
+
+### Layout
+
+- The form fills the dialog; "Cancel" and "Create" at its foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/articles/create-article-dialog.component.ts#CreateArticleDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/create/article-form.component.ts#ArticleFormComponent` — as: component
+- provenance: inferred
+
+## View: AddArticleDialog
+
+### Summary
+
+The dialog that adds existing articles to the offer.
+
+### Display
+
+- "Add article" with the choice of articles, those of the offer not to be chosen, "Cancel" and "Add" — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.offers.articles#Record:OfferArticle), [satisfies](aim:juicebar.offers.articles#Requirements[ARTADD])
+
+### Actions
+
+- Add — [exposes](aim:juicebar.offers.articles#Operation:AddArticlesToOffer)
+- Cancel — [navigates](aim:juicebar.offers.articles#View:OfferArticlesTab)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/articles/add-article-dialog.component.ts#AddArticleDialogComponent` — as: component
+- binds: `service:juicecommerce:articles#fetch` — as: handler
+- binds: `service:juicecommerce:offers#getArticles` — as: handler
+- provenance: inferred
+
+## View: TransferAssetDialog
+
+### Summary
+
+The dialog that transfers some of an article's asset from the offer's wallet.
+
+### Display
+
+- "Transfer" with "Transfer Method", "Target", "Quantity" and "Transfer reason", the quantity's messages, and the outcome of the transfer — [reads](aim:juicebar.articles.assets#Record:ArticleAssetLink), [reads](aim:juicebar.articles#Record:ArticleStock), [invokes](aim:juicebar.offers.articles#Capability:AssetTransfer), [reads](aim:juicebar.offers.articles#Record:TransferStrategy), [reads](aim:juicebar.offers.articles#Record:TransferTarget), [satisfies](aim:juicebar.offers.articles#Requirements[ARTTRANSFER])
+
+### Actions
+
+- Transfer — [exposes](aim:juicebar.offers.articles#Operation:TransferArticleAsset)
+- Cancel — [navigates](aim:juicebar.offers.articles#View:OfferArticlesTab)
+
+### Layout
+
+- The fields one under another; the outcome under them; "Cancel" and "Transfer", or "Close" alone, at the foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/articles/transfer-asset-dialog.component.ts#TransferAssetDialogComponent` — as: component
+- binds: `service:juicechain#getTransferStrategies` — as: handler
+- binds: `service:juicechain#getTransferStrategyTargets` — as: handler
+- provenance: inferred
+
+## Operation: CreateOfferArticle
+
+### Summary
+
+A staff member creates an article with the articles module's form and adds it to the offer.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+article: part(juicebar.articles#Article) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The article is created as the articles module's form creates it; a refusal shows as the form shows it and the dialog stays — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.offers.articles#Requirements[ARTCREATE]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- That created article is added after the offer's `articles`; "Article created" shows with "Success" where the adding succeeded, the backend's error under "Error" where it was refused; "Create" goes away and "Cancel" becomes "Close" — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.articles#Requirements[ARTCREATE])
+- Enter in a valid form creates the article once and adds that article, as "Create" does; in a form that is not valid it does nothing — [satisfies](aim:juicebar.offers.articles#Requirements[ARTCREATEENTER])
+- The backend refuses the article without the `create` permission of `articles:role`, and the adding without `offers:role#create-article` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/articles/create-article-dialog.component.ts#CreateArticleDialogComponent.create` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/create/article-form.component.ts#ArticleFormComponent.submit` — as: component
+- binds: `service:juicecommerce:articles#createArticle` — as: handler
+- binds: `service:juicecommerce:offers#addArticle` — as: handler
+- provenance: inferred
+
+## Operation: AddArticlesToOffer
+
+### Summary
+
+A staff member adds existing articles to the offer.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+articleIds: list(ref(juicebar.articles#Article.id)) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- Each chosen article is added after the offer's `articles`, one after another in the order chosen, without a notice; the list is read again and the dialog closes — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.articles#Requirements[ARTADD]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- The backend refuses each without `offers:role#create-article` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/articles/add-article-dialog.component.ts#AddArticleDialogComponent.add` — as: component
+- binds: `service:juicecommerce:offers#addArticle` — as: handler
+- provenance: inferred
+
+## Operation: CopyOfferArticle
+
+### Summary
+
+A staff member copies an article of the offer into a new article of the same offer.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+article: part(juicebar.offers.articles#OfferArticle) required
+language: string required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- A new article is created from the row with the name followed by "(1)", changed with its texts and `public`, and added to the offer; "Article copied." shows and the list is read again — [mutates](aim:juicebar.articles#Record:Article), [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.articles#Requirements[ARTCOPY])
+- A refusal at creating or adding shows the backend's error as it stands; one at the change shows that error as it stands; the row is left as listed — [satisfies](aim:juicebar.offers.articles#Requirements[ARTCOPY])
+- The backend refuses the article without the `create` and `update` permissions of `articles:role`, and the adding without `offers:role#create-article` — [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/articles/offer-articles.component.ts#OfferArticlesComponent.copy` — as: component
+- binds: `service:juicecommerce:articles#createArticle` — as: handler
+- binds: `service:juicecommerce:articles#update` — as: handler
+- binds: `service:juicecommerce:offers#addArticle` — as: handler
+- provenance: inferred
+
+## Operation: MoveOfferArticle
+
+### Summary
+
+A staff member moves an article of the offer one place up or down.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+articleId: string required ref(juicebar.articles#Article.id)
+direction: enum(up, down) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The articles listed take, in their new order, the places they held in the offer's `articles`, the first moved up going to the end and the last moved down to the top; the articles not listed keep theirs; the offer is read again and nothing shows — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.articles#Requirements[ARTMOVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/articles/offer-articles.component.ts#OfferArticlesComponent.move` — as: component
+- binds: `service:juicecommerce:offers#updateOffer` — as: handler
+- provenance: inferred
+
+## Operation: RemoveArticleFromOffer
+
+### Summary
+
+A staff member takes an article out of the offer.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+articleId: string required ref(juicebar.articles#Article.id)
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Expects
+
+- The staff member answered the question with "Ok".
+
+### Ensures
+
+- The article is taken out of the offer's `articles` and stays an article; "Article has been removed" shows and the tab is read again; where nothing was taken out, the backend's error shows as a warning — [mutates](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.offers.articles#Requirements[ARTREMOVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/articles/offer-articles.component.ts#OfferArticlesComponent.remove` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/confirmation-dialog/confirmation-dialog.component.ts#ConfirmationDialogComponent` — as: component
+- binds: `service:juicecommerce:offers#removeArticleFromOffer` — as: handler
+- provenance: inferred
+
+## Operation: TransferArticleAsset
+
+### Summary
+
+A staff member transfers some of an article's asset from the offer's wallet to a target.
+
+### Input
+
+```schema
+strategy: string required ref(juicebar.offers.articles#TransferStrategy.key)
+target: string required ref(juicebar.offers.articles#TransferTarget.id)
+asset: string
+amount: integer required
+originAddress: string
+payload: string
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The ledger is asked to transfer the amount of the asset from the offer's first wallet's address to the target by the method, with the reason as the payload; its success or its error shows in the dialog — [invokes](aim:juicebar.offers.articles#Capability:AssetTransfer), [satisfies](aim:juicebar.offers.articles#Requirements[ARTTRANSFER])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/articles/transfer-asset-dialog.component.ts#TransferAssetDialogComponent.transfer` — as: component
+- binds: `service:juicechain#performTargetTransfer` — as: handler
+- provenance: inferred
+
+## Operation: DeleteArticleByRoute
+
+### Summary
+
+A module of the project deletes an article of an offer through the backend's HTTP route, with the offers service.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+articleId: string required ref(juicebar.articles#Article.id)
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- `DELETE /juicebox/offers/articles/:id/:articleId` is sent for the offer and the article, and the backend's answer is returned — [invokes](aim:juicebar.offers#Capability:OfferRoutes), [satisfies](aim:juicebar.offers.articles#Requirements[ARTCALLS]), [satisfies](aim:juicebar.offers#Requirements[OFFSERVICE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.deleteArticle` — as: component
+- binds: `DELETE /juicebox/offers/articles/:id/:articleId` — as: handler
+- provenance: inferred
+
+## Operation: DeleteAssetByRoute
+
+### Summary
+
+A module of the project deletes an asset of an offer through the backend's HTTP route, with the offers service.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+assetId: string required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- `DELETE /juicebox/offers/assets/:id/:assetId` is sent for the offer and the asset, and the backend's answer is returned — [invokes](aim:juicebar.offers#Capability:OfferRoutes), [satisfies](aim:juicebar.offers.articles#Requirements[ARTCALLS]), [satisfies](aim:juicebar.offers#Requirements[OFFSERVICE])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.deleteAsset` — as: component
+- binds: `DELETE /juicebox/offers/assets/:id/:assetId` — as: handler
+- provenance: inferred
+
+## Operation: GetArticleByRoute
+
+### Summary
+
+A module of the project reads an article through the backend's offers HTTP route, with the offers service.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- `GET /juicebox/offers/article/:articleId` is sent and the backend's answer is returned — [invokes](aim:juicebar.offers#Capability:OfferRoutes), [satisfies](aim:juicebar.offers.articles#Requirements[ARTCALLS])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.getArticle` — as: component
+- binds: `GET /juicebox/offers/article/:articleId` — as: handler
+- provenance: inferred
+
+## Operation: CreateArticleByRoute
+
+### Summary
+
+A module of the project creates an article for an offer through the backend's HTTP route, with the offers service.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+data: map(string) required
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The data is posted as given to `POST /juicebox/offers/article/:offerId` and the backend's answer is returned — [invokes](aim:juicebar.offers#Capability:OfferRoutes), [satisfies](aim:juicebar.offers.articles#Requirements[ARTCALLS])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.createArticle` — as: component
+- binds: `POST /juicebox/offers/article/:offerId` — as: handler
+- provenance: inferred
+
+## Capability: AssetTransfer
+
+### Summary
+
+The ledger's (JuiceChain's) transfers of an asset: its transfer strategies, the targets of a strategy and a transfer to a target.
+
+### Operations
+
+- `GetTransferStrategies() -> strategies`
+- `GetTransferStrategyTargets(strategy, token) -> targets`
+- `PerformTargetTransfer(strategy, target, asset, amount, originAddress, payload) -> result`
+
+### Bindings
+
+- binds: `service:juicechain#getTransferStrategies` — as: GetTransferStrategies
+- binds: `service:juicechain#getTransferStrategyTargets` — as: GetTransferStrategyTargets
+- binds: `service:juicechain#performTargetTransfer` — as: PerformTargetTransfer
+- provenance: inferred

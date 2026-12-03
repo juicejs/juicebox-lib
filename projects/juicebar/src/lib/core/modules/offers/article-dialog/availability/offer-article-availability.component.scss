@@ -1,0 +1,41 @@
+:host {
+  display: block;
+}
+
+.availability {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.availability-general {
+  font-weight: 600;
+}
+
+.availability-ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.availability-end {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  app-form-field {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+// Below the date field's label (15px) and its gap (6px), so the time lines up with the date
+.availability-time {
+  padding-top: 21px;
+}
+
+@media (max-width: 768px) {
+  .availability-ends {
+    grid-template-columns: 1fr;
+  }
+}

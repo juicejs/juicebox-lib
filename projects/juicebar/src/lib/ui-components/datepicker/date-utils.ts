@@ -95,8 +95,13 @@ function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-/** DD.MM.YYYY, the format the old juicebox showed and typed */
+/** DD-MM-YYYY, the format the old juicebox's date fields showed (its global date parser-formatter) */
 export function formatDate(date: Date): string {
+  return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`;
+}
+
+/** DD.MM.YYYY, the `string` value format (the old lottery adapter's), kept as the backend stores it */
+function formatDottedDate(date: Date): string {
   return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`;
 }
 
@@ -122,7 +127,7 @@ function validDate(year: number, month: number, day: number, hour = 0, minute = 
 }
 
 /**
- * Typed text: DD.MM.YYYY (also with `-` or `/`, the old global DD-MM-YYYY), optionally followed by HH:mm or HH:mm:ss.
+ * Typed text: DD-MM-YYYY, the old global format (also with `.` or `/`), optionally followed by HH:mm or HH:mm:ss.
  * Days or times that don't exist (31.02., 25:00) are invalid, as with ngb.
  */
 export function parseTypedDate(text: string): Date | null {
@@ -163,7 +168,7 @@ export function toDateValue(date: Date | null, format: DateValueFormat): unknown
   if (!date) return null;
   switch (format) {
     case 'struct': return {year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate()} satisfies DateStruct;
-    case 'string': return formatDate(date);
+    case 'string': return formatDottedDate(date);
     case 'timestamp': return date.getTime();
     default: return date;
   }

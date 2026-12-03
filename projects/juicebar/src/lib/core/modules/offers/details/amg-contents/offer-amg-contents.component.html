@@ -1,0 +1,41 @@
+@if (offer()) {
+  <div class="amg-forms">
+    @for (section of sections(); track section.key) {
+      <app-card class="amg-form-card">
+        <form class="amg-form" [formGroup]="section.group">
+          <h3 class="amg-form-heading">{{ section.heading | translate }}</h3>
+          @if (section.savedShown) {
+            <div class="alert alert-success" role="status"><strong>{{ section.saved | translate }}</strong></div>
+          }
+          @if (section.uploadFailed && section.uploadError) {
+            <div class="alert alert-danger" role="alert"><strong>{{ section.uploadError | translate }}</strong></div>
+          }
+
+          @for (field of section.fields; track field) {
+            <app-form-field appearance="outline">
+              <app-label>{{ field | translate }}</app-label>
+              <input appInput type="text" [formControlName]="field" />
+            </app-form-field>
+          }
+
+          @if (section.download !== null) {
+            <div class="download-field">
+              <span class="download-title" [id]="'amg-download-title-' + section.key">{{ 'download' | translate }}</span>
+              <label class="download-box">
+                <span class="download-name" [id]="'amg-download-file-' + section.key">{{ section.download }}</span>
+                <input class="visually-hidden" type="file" [accept]="downloadTypes"
+                       [attr.aria-labelledby]="'amg-download-title-' + section.key + ' amg-download-file-' + section.key"
+                       (change)="onFileChosen($event, section.key)" />
+              </label>
+            </div>
+          }
+
+          <div class="form-actions">
+            <button app-button appearance="raised" color="primary" [hasPermissions]="'offers:role#updated'"
+                    [promiseBtn]="savePromise()" (click)="saveAmgContent(section.key)">{{ 'save' | translate }}</button>
+          </div>
+        </form>
+      </app-card>
+    }
+  </div>
+}

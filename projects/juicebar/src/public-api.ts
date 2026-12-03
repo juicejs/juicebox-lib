@@ -38,6 +38,10 @@ export * from './lib/core/modules/commerce/commerce.providers';
 export * from './lib/core/modules/assets/assets.providers';
 export * from './lib/core/modules/dashboard/dashboard.providers';
 export * from './lib/core/modules/articles/articles.providers';
+export * from './lib/core/modules/offers/offers.providers';
+// The project's own modules (billboards, bookings …) read offers through it, as in the old juicebox
+export * from './lib/core/modules/offers/offers.service';
+export * from './lib/core/modules/offers/offers.types';
 // A project's own modules add their widgets to the dashboard, as in the old juicebox
 export * from './lib/core/modules/dashboard/dashboard.service';
 // The project's own modules (offers, billboards, marketing …) read and change articles through it, as in the old juicebox

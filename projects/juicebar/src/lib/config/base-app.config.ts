@@ -255,6 +255,11 @@ export type ArticlesCustomization = ModuleCustomization;
 
 export const ARTICLES_CUSTOMIZATION = new InjectionToken<ArticlesCustomization>('ARTICLES_CUSTOMIZATION');
 
+/** The Offers module has no options of its own yet */
+export type OffersCustomization = ModuleCustomization;
+
+export const OFFERS_CUSTOMIZATION = new InjectionToken<OffersCustomization>('OFFERS_CUSTOMIZATION');
+
 export interface JuicebarFeature {
   routes: Routes;
   providers: EnvironmentProviders;

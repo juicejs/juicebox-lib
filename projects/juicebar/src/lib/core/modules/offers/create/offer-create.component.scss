@@ -1,0 +1,80 @@
+@use '../../../../breakpoints' as *;
+@use '../../articles/article-card';
+
+:host {
+  display: block;
+}
+
+.offer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+// Two columns, as the old page's rows; the address in one row of four
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+  align-items: start;
+
+  &--address {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0 16px;
+  }
+}
+
+// A date and its time, the date wider, as the old 8 and 4 columns
+.date-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0 16px;
+  align-items: start;
+}
+
+// Four to a row: the switches and Password, a quarter each
+.form-row--quarters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+// A switch under its name, as much space below it as below a form field
+.switch-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+// A switch's name, as app-label shows a field's name
+.field-title {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.preview-example {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+
+.form-hint {
+  margin-top: 0;
+}
+
+// Create under the form, on the right, as on the articles' create page
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+@include phone {
+  .form-row,
+  .form-row--address,
+  .form-row--quarters,
+  .date-row {
+    grid-template-columns: 1fr;
+  }
+}

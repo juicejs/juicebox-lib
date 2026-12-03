@@ -1,0 +1,71 @@
+:host {
+  display: block;
+}
+
+// The two lists share the width with the buttons between, as the export template editor's
+.pick-lists {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.pick-list {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 120px;
+  padding: 4px 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.pick-item {
+  display: flex;
+  align-items: center;
+  margin: 0.2rem var(--spacing-xs);
+  padding: 0.2rem var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background-secondary);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  cursor: grab;
+
+  &:hover {
+    border-color: var(--color-border-dark);
+    background: var(--color-grey-100);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 1px;
+  }
+
+  &.cdk-drag-animating {
+    transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+  }
+}
+
+.pick-label {
+  flex-grow: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-controls {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  gap: var(--spacing-sm);
+}

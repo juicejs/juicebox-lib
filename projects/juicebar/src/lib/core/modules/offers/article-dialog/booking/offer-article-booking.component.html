@@ -1,0 +1,77 @@
+<div class="booking">
+  <div class="booking-week">
+    @for (weekday of days(); track weekday.day) {
+      <section class="booking-day" [attr.aria-label]="weekday.day | translate">
+        <span class="booking-day-name">{{ weekday.day | translate }}</span>
+        @for (time of weekday.times; track $index) {
+          <div class="booking-time">
+            <div class="booking-time-range">
+              <input appInput type="text" readonly [value]="time.from" [attr.aria-label]="'time_from' | translate" />
+              <input appInput type="text" readonly [value]="time.to" [attr.aria-label]="'time_to' | translate" />
+            </div>
+            <button app-button appearance="raised" color="primary" type="button" (click)="addTime(weekday.day, time)">
+              {{ 'booking_edit' | translate }}
+            </button>
+          </div>
+        }
+        <button app-button appearance="raised" color="primary" type="button" class="booking-add"
+                (click)="addTime(weekday.day)">
+          {{ 'add' | translate }}
+        </button>
+      </section>
+    }
+  </div>
+
+  <div class="booking-slots">
+    <app-form-field appearance="outline">
+      <app-label>{{ 'booking_slot_size' | translate }}</app-label>
+      <input appInput type="text" [value]="slotSize() ?? ''" (input)="setSlotSize($event)" />
+    </app-form-field>
+    <app-form-field appearance="outline">
+      <app-label>{{ 'booking_slot_volume' | translate }}</app-label>
+      <input appInput type="text" [value]="slotVolume() ?? ''" (input)="setSlotVolume($event)" />
+    </app-form-field>
+  </div>
+
+  <div class="booking-actions">
+    <button app-button appearance="raised" color="primary" type="button"
+            [promiseBtn]="slotsPromise()" (click)="saveSlots()">
+      {{ 'booking_save' | translate }}
+    </button>
+  </div>
+</div>
+
+<div class="booking-exceptions">
+  <div class="booking-exceptions-toolbar">
+    <button app-button appearance="raised" color="primary" type="button" (click)="addException()">
+      {{ 'add_exception' | translate }}
+    </button>
+    <h3 class="booking-exceptions-title">{{ 'add_schedule_exceptions' | translate }}</h3>
+  </div>
+
+  <app-data-table
+    [rows]="exceptions()"
+    [columns]="columns"
+    [totalCount]="exceptions().length"
+    [pageSize]="exceptions().length || 1"
+    [showPaginator]="false"
+    [emptyMessage]="'no_data_to_display' | translate"
+  >
+    <ng-template [cellDef]="'date'" let-row>{{ row.date | date: 'dd.MM.y' }}</ng-template>
+    <ng-template [cellDef]="'actions'" let-row>
+      <div class="dt-row-actions">
+        <button
+          app-button
+          appearance="icon"
+          type="button"
+          class="danger"
+          [attr.aria-label]="'delete' | translate"
+          [appTooltip]="'delete' | translate"
+          (click)="$event.stopPropagation(); deleteException(row)"
+        >
+          <app-icon [icon]="'delete'" />
+        </button>
+      </div>
+    </ng-template>
+  </app-data-table>
+</div>

@@ -1,0 +1,13 @@
+@use 'amg-report';
+
+// The articles' table: at most 305px high, scrolling, the box its only border
+app-card.amg-articles {
+  max-height: 305px;
+  overflow: auto;
+
+  ::ng-deep .data-table-wrapper {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

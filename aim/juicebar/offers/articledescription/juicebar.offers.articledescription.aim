@@ -1,0 +1,81 @@
+---
+aim: juicebar.offers.articledescription
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer article description
+
+## Summary
+
+The Description tab of the "Edit article" dialog: the article's description in the admin's language, written in a rich text editor. The dialog's Save stores it through the offers service, the other languages' descriptions staying.
+
+## Requirements
+
+- **ADESCEDIT** — The tab is a rich text editor holding the article's description in the admin's language, empty where the article has none. The editor has the admin's shared editor settings: its toolbar on top, spell checking on, the placeholder "Enter text here...", the fonts Arial, Times New Roman, Calibri and Comic Sans MS and the styles `quote`, `redText` and `titleText` (a heading); what is written is kept as HTML. The editor shows and keeps it without what could run code (scripts, event attributes, `javascript:` links); styles, classes and tables stay. The tab sets no breadcrumb.
+- **ADESCIMAGE** — The editor's toolbar has no insert-image button, as in the articles module; the tab sets no image upload.
+- **ADESCSAVE** — The dialog's "Save" on this tab sends through the offers service (`updateArticle`) the description in the admin's language: the editor's text as it stands, changed or not. The backend keeps the article's descriptions in the other languages. Once saved, "Description saved" shows, titled "Success"; when the backend refuses it, its error shows through the articles dictionary, titled "Error". The tab is not read again.
+
+## Tests
+
+- An article whose description is `{"en_GB": "<p>Hello</p>"}` opens, for an admin working in `en_GB`, with "Hello" in the editor.
+- Typing "World" and saving stores the editor's text with "World" as the description in `en_GB` and keeps the `de_DE` description.
+- Opening the tab and saving without typing sends the description as it is and shows "Description saved".
+- The editor's toolbar has no insert-image button.
+
+## View: OfferArticleDescriptionTab
+
+### Summary
+
+The Description tab of "Edit article".
+
+### Display
+
+- The rich text editor with the description in the admin's language and the shared settings — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.offers.articledescription#Requirements[ADESCEDIT]), [satisfies](aim:juicebar#Requirements[LANG])
+- No insert-image button — [satisfies](aim:juicebar.offers.articledescription#Requirements[ADESCIMAGE])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.offers.articledescription#Operation:SaveOfferArticleDescription)
+
+### Layout
+
+- The editor fills the tab.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/description/offer-article-description.component.ts#OfferArticleDescriptionComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/rich-text-editor/rich-text-editor.component.ts#RichTextEditorComponent` — as: component
+- provenance: inferred
+
+## Operation: SaveOfferArticleDescription
+
+### Summary
+
+A staff member saves an offer's article's description in the admin's language.
+
+### Input
+
+```schema
+articleId: string required ref(juicebar.articles#Article.id)
+language: string required
+description: string
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The description sent is stored in the admin's language, the other languages' descriptions staying; "Description saved" shows, or the backend's error under "Error", and the tab is not read again — [mutates](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.offers.articledescription#Requirements[ADESCSAVE]), [satisfies](aim:juicebar.offers#Requirements[OFFARTICLES])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/article-dialog/description/offer-article-description.component.ts#OfferArticleDescriptionComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.updateArticle` — as: component
+- binds: `service:juicecommerce:offers#updateArticle` — as: handler
+- provenance: inferred

@@ -1,0 +1,45 @@
+@use '../../../../../breakpoints' as *;
+@use '../details-tab/offer-card';
+
+:host {
+  display: block;
+}
+
+// Two thirds of the width on a wide screen, as the old tab's col-xl-8
+@media (min-width: 1200px) {
+  .attributes-card {
+    width: 66.667%;
+  }
+}
+
+// Each group's fields in two columns, each label above its field
+.attribute-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0 24px;
+  margin-bottom: 10px;
+}
+
+// A switch with its name beside it, as tall as a form field's row
+.attribute-switch {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  margin-bottom: 8px;
+}
+
+.date-field {
+  max-width: 14rem;
+}
+
+.label-only,
+.editor-field {
+  margin-bottom: 14px;
+}
+
+@include phone {
+  .attribute-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,27 @@
+@use '../../../../breakpoints' as *;
+
+:host {
+  display: block;
+}
+
+// The filters in one row above the table, as the articles listing has them
+.listing-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-bottom: 8px;
+}
+
+.listing-filter {
+  width: 260px;
+
+  @include phone {
+    width: 100%;
+  }
+}
+
+.name-code {
+  margin-right: 4px;
+  color: var(--color-text-secondary);
+}

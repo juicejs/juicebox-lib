@@ -52,7 +52,7 @@
       @if (filterChannel()) {
         <app-form-field appearance="outline" class="listing-filter">
           <app-label>{{ 'channel' | translate }}</app-label>
-          <app-select [value]="selectedChannelKeys()" [multiple]="true" [bulkActions]="false"
+          <app-select [value]="selectedChannelKeys()" [multiple]="true" [clearable]="true" [bulkActions]="false"
                       [placeholder]="'channel' | translate"
                       (selectionChange)="selectChannels($event.value)">
             @for (channel of channels(); track channel.key) {

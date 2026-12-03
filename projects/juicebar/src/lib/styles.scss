@@ -250,6 +250,11 @@
     border: none;
   }
 
+  // A dialog opened at the top (`position: 'top'`) takes the whole screen too: no gap above it
+  .app-dialog-panel--top:not(.app-dialog-panel--card) {
+    margin-top: 0 !important;
+  }
+
   // A dialog without the dialog parts scrolls as a whole (the padding is here, so a focus ring at the edge shows)
   .app-dialog-panel > .cdk-dialog-container {
     flex: 1 1 auto;

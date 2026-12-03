@@ -1,0 +1,115 @@
+---
+aim: juicebar.offers.vehicles
+kind: intent
+parent: juicebar.offers
+approved_by: Mario
+approved_at: 2026-12-02
+---
+
+# Offer vehicles
+
+## Summary
+
+AMG's page of the vehicles an offer's website page shows, the offer's "Vehicles" tab, which shows with the `amgshop` configuration: a title, a headline and a subline in the admin's language, and the vehicles chosen from the shop's vehicle articles, in the order staff drag them to. It is kept in the offer's attribute `vehicles_content`.
+
+## Requirements
+
+- **VEHADDR** — The page is the offer's tab "Vehicles", at `vehicles` under the offer (`/main/offers/details/<id>/vehicles`), shown with the `amgshop` configuration. The page itself checks no configuration and opens by its address without it; leaving it with changes not saved asks nothing. The breadcrumb shows "Offer", linking to `/main/offers`, and the offer's name in the admin's language — from [juicebar.offers#Requirements[OFFTABS]]
+- **VEHFORM** — Once the offer and the vehicles are read, the page shows, under "Vehicles Content: (every offer page)" (written as it stands), "Title", "Headline" and "Subline", each followed by "*:", one-line text fields filled with the offer's `vehicles_content` texts in the admin's language, all three required; no message shows for an empty one — from [juicebar#Requirements[LANG]]
+- **VEHLIST** — Under "Vehicles" followed by ":" two lists stand side by side with two buttons between them: on the left the vehicles not chosen, on the right those chosen. The vehicles are all articles of type `vehicle` that are not archived, the earliest created first; the chosen ones are those of them in the offer's `selected_vehicles`, in the order stored there. A stored vehicle that is no longer among them is not shown. Each shows its name in the admin's language, else its first name after that language's code in brackets ("[DE]"), and, on hover, its short description the same way where it has one. A vehicle is dragged from one list to the other, or to another place in its list. The first button, "Select all" on hover, moves every vehicle on the left to the end of the right list; the second, "Deselect all" on hover, moves every vehicle on the right to the start of the left list.
+- **VEHSAVE** — "Save" is off for staff without `offers:role#updated` and while "Title", "Headline" or "Subline" is empty. It stores in the offer's `vehicles_content` the three texts in the admin's language, keeping its other languages and fields, and the ids of the vehicles in the right list, in its order, and sends the offer's attributes with it. Once the backend answers, "Vehicles saved successfully!" shows as a success notice where the answer is a success, and "Vehicles not saved!" as an error notice otherwise. Nothing is read again. The backend refuses the change without the `update` permission of `offers:role` — from [juicebar.offers#Requirements[OFFROLE]]
+
+## Tests
+
+- An offer whose `vehicles_content.selected_vehicles` holds the vehicle `v1` shows `v1` in the right list and not in the left.
+- With "Subline" empty, "Save" is off.
+- "Select all" moves every vehicle of the left list to the end of the right list.
+- Saving a title in German keeps the English title of `vehicles_content`.
+- Saving with `v2` above `v1` in the right list stores `selected_vehicles` as `v2`, `v1`, and opening the page again shows `v2` above `v1`.
+- With 12 vehicle articles, all 12 are offered.
+- A save the backend refuses shows only "Vehicles not saved!".
+- With `amgshop`, the offer shows the tab "Vehicles"; without it, no such tab.
+
+## Record: VehiclesContent
+
+### Summary
+
+The vehicles content of an offer, kept in its attribute `vehicles_content`.
+
+### Schema
+
+```schema
+title: map(string)
+headline: map(string)
+subline: map(string)
+selected_vehicles: list(ref(juicebar.articles#Article.id))
+```
+
+### Constraints
+
+- The texts hold one text per language code.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.types.ts#VehiclesContent` — as: model
+- provenance: inferred
+
+## View: OfferVehicles
+
+### Summary
+
+The vehicles page of an offer.
+
+### Display
+
+- The page as the offer's "Vehicles" tab, with the breadcrumb — [reads](aim:juicebar.offers#Record:Offer), [reads](aim:juicebar.offers#Record:AmgShopConfiguration), [satisfies](aim:juicebar.offers.vehicles#Requirements[VEHADDR]), [satisfies](aim:juicebar.offers#Requirements[OFFTABS]), [satisfies](aim:juicebar.offers#Requirements[OFFCONFIG])
+- "Title", "Headline" and "Subline" in the admin's language — [reads](aim:juicebar.offers.vehicles#Record:VehiclesContent), [satisfies](aim:juicebar.offers.vehicles#Requirements[VEHFORM]), [satisfies](aim:juicebar#Requirements[LANG])
+- The vehicles not chosen and those chosen, with the buttons that move them all — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.offers.vehicles#Requirements[VEHLIST])
+- "Save", off without `offers:role#updated` or with a text missing — [satisfies](aim:juicebar.offers.vehicles#Requirements[VEHSAVE])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.offers.vehicles#Operation:SaveVehicles)
+
+### Layout
+
+- The fields one under the other, the two lists side by side under them with the buttons between, and "Save" at the bottom right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/vehicles/offer-vehicles.component.ts#OfferVehiclesComponent` — as: component
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- binds: `service:juicecommerce:articles#fetch` — as: handler
+- provenance: inferred
+
+## Operation: SaveVehicles
+
+### Summary
+
+A staff member saves the offer's vehicles content.
+
+### Input
+
+```schema
+offerId: string required ref(juicebar.offers#Offer.id)
+title: string required
+headline: string required
+subline: string required
+selected_vehicles: list(ref(juicebar.articles#Article.id))
+```
+
+### Authz
+
+- `juicebar.offers#Persona:OfferEditor`
+
+### Ensures
+
+- The offer's `vehicles_content` holds the three texts in the admin's language, its other languages and fields kept, and the chosen vehicles in the order given; the offer's attributes are sent with it — [mutates](aim:juicebar.offers#Record:Offer), [mutates](aim:juicebar.offers.vehicles#Record:VehiclesContent), [satisfies](aim:juicebar.offers.vehicles#Requirements[VEHSAVE])
+- "Vehicles saved successfully!" shows for an answer with success, "Vehicles not saved!" for any other — [satisfies](aim:juicebar.offers.vehicles#Requirements[VEHSAVE])
+- The backend refuses it without the `update` permission of `offers:role` — [satisfies](aim:juicebar.offers#Requirements[OFFROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/offers/details/vehicles/offer-vehicles.component.ts#OfferVehiclesComponent.save` — as: component
+- binds: `service:juicecommerce:offers#updateOffer` — as: handler
+- provenance: inferred
