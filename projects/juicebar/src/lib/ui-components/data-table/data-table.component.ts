@@ -22,6 +22,7 @@ import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { CdkTableModule } from '@angular/cdk/table';
 import { PaginatorComponent, PageEvent } from '../paginator/paginator.component';
 import { IconComponent } from '../icon/icon.component';
+import { ProgressSpinnerComponent } from '../progress-spinner/progress-spinner.component';
 import { CellDefDirective, CompactRowDefDirective, HeaderDefDirective, SelectionDetailDefDirective } from './cell-def.directive';
 import { ColumnConfig, SortDir, SortState } from './data-table.types';
 import { DATA_TABLE_LABELS, DataTableLabels } from './data-table.labels';
@@ -33,7 +34,7 @@ import { ViewportService } from '../viewport/viewport.service';
   styleUrls: ['./data-table.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  imports: [NgTemplateOutlet, CdkTableModule, CdkMenu, CdkMenuItem, CdkMenuTrigger, PaginatorComponent, IconComponent]
+  imports: [NgTemplateOutlet, CdkTableModule, CdkMenu, CdkMenuItem, CdkMenuTrigger, PaginatorComponent, IconComponent, ProgressSpinnerComponent]
 })
 export class DataTableComponent {
   /** The table's texts as provided for every table (DATA_TABLE_LABELS) */
@@ -55,6 +56,8 @@ export class DataTableComponent {
   rowsPerPageLabel = input(this.labels.rowsPerPage, { transform: this.orProvided('rowsPerPage') });
   /** Shown when there are no rows, as ngx-datatable's "No data to display" was */
   emptyMessage = input(this.labels.noData, { transform: this.orProvided('noData') });
+  /** The rows are being read: a spinner shows in place of the empty message until they come */
+  loading = input<boolean>(false);
   idKey = input<string>('_id');
   clearAriaLabel = input(this.labels.clearSelection, { transform: this.orProvided('clearSelection') });
   /** Label of a row's checkbox (`selectable`) */

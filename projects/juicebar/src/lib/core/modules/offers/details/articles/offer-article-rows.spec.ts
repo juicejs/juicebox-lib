@@ -48,6 +48,8 @@ describe('offer article rows', () => {
     // A, X, B, C with X archived and not listed: moving C up lists A, C, B
     expect(storedOrder(['A', 'X', 'B', 'C'], ['A', 'C', 'B'])).toEqual(['A', 'X', 'C', 'B']);
     expect(storedOrder(['A', 'B', 'C'], ['C', 'A', 'B'])).toEqual(['C', 'A', 'B']);
+    // An id held twice keeps two places and gets no third
+    expect(storedOrder(['A', 'B', 'A'], ['B', 'A', 'A'])).toEqual(['B', 'A', 'A']);
   });
 
   it('a coupon\'s bar shows "available / balance / total" over its total', () => {

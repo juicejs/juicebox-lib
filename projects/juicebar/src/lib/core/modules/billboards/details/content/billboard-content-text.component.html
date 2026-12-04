@@ -1,0 +1,20 @@
+@if (field() === 'openingTimes') {
+  <app-billboard-opening-times />
+} @else {
+  <div class="content-text">
+    <span class="field-title">{{ field() | translate }}:</span>
+    <app-rich-text-editor [config]="editorConfig"
+                          [allowImages]="true"
+                          [placeholder]="'editor_placeholder' | translate"
+                          [ariaLabel]="field() | translate"
+                          [ngModel]="text()"
+                          (ngModelChange)="text.set($event)" />
+  </div>
+  <div class="form-actions">
+    <!-- On for every staff member: the old sub-tab checked no permission -->
+    <button app-button appearance="raised" color="primary" type="button"
+            [promiseBtn]="savePromise()" (click)="save()">
+      {{ 'save' | translate }}
+    </button>
+  </div>
+}

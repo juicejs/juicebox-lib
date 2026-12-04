@@ -265,7 +265,12 @@ export class OfferDetailsTabComponent implements OnInit {
       const city = controls.city.value;
       const country = sent(controls.country);
       if (street && city && country) {
-        attributes['coordinates'] = await this.geocoding.coordinatesOf(street, city, country);
+        // The first match, none where nothing is found; a failed look-up keeps the coordinates as read
+        try {
+          attributes['coordinates'] = await this.geocoding.findCoordinates(street, city, country);
+        } catch {
+          // kept as read
+        }
       }
       data['location'] = {
         street,

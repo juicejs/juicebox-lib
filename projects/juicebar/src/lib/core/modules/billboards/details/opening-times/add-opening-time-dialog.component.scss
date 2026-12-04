@@ -1,0 +1,23 @@
+@use '../../../../../breakpoints' as *;
+
+// "Time from:" on the left half and "Time to:" on the right, as the old dialog's two columns
+.time-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+// As app-label shows a field's name
+.field-title {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+@include phone {
+  .time-fields {
+    grid-template-columns: 1fr;
+  }
+}

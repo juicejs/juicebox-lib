@@ -1,0 +1,55 @@
+<div class="days">
+  @for (day of days(); track day.key) {
+    <section class="day" [attr.aria-label]="day.label">
+      <span class="day-name">{{ day.label }}</span>
+      @for (time of day.times; track $index) {
+        <div class="entry">
+          <div class="entry-times">
+            <span class="entry-time">{{ time.from }}</span>
+            <span class="entry-time">{{ time.to }}</span>
+          </div>
+          <!-- While a time is being removed, every pencil and bin spins and is off -->
+          <div class="entry-actions">
+            <button app-button appearance="icon" type="button"
+                    [disabled]="removing()" [class.app-button-loading]="removing()" [attr.aria-busy]="removing()"
+                    [attr.aria-label]="('edit' | translate) + ': ' + time.from + ' - ' + time.to"
+                    (click)="openTime(day.key, time)">
+              <app-icon [icon]="'edit'" />
+            </button>
+            <button app-button appearance="icon" type="button"
+                    [disabled]="removing()" [class.app-button-loading]="removing()" [attr.aria-busy]="removing()"
+                    [attr.aria-label]="('remove' | translate) + ': ' + time.from + ' - ' + time.to"
+                    (click)="removeTime(day.key, time)">
+              <app-icon [icon]="'delete'" />
+            </button>
+          </div>
+        </div>
+      }
+      <button app-button appearance="raised" color="primary" type="button" class="add-button"
+              (click)="openTime(day.key)">
+        {{ 'add' | translate }}
+      </button>
+    </section>
+  }
+</div>
+
+@if (answered()) {
+  <div class="additional-text">
+    <span class="field-title">{{ 'opening-times-editor' | translate }}</span>
+    <app-rich-text-editor [config]="editorConfig"
+                          [allowImages]="true"
+                          [placeholder]="'editor_placeholder' | translate"
+                          [ariaLabel]="'opening-times-editor' | translate"
+                          [ngModel]="text()"
+                          (ngModelChange)="text.set($event)" />
+    @if (tooLong()) {
+      <div class="alert alert-danger" role="alert">{{ 'too_many_characters' | translate }}</div>
+    }
+    <div class="form-actions">
+      <button app-button appearance="raised" color="primary" type="button"
+              [promiseBtn]="savePromise()" (click)="saveText()">
+        {{ 'save' | translate }}
+      </button>
+    </div>
+  </div>
+}

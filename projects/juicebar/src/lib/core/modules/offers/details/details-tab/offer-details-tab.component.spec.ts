@@ -55,7 +55,7 @@ describe('OfferDetailsTabComponent', () => {
       {_id: 'v1', name: {en_GB: 'Arena', de_DE: 'Halle'}}, {_id: 'v2', name: {de_DE: 'Stadion'}},
     ]}});
     vi.spyOn(TestBed.inject(ConfigurationService), 'getByKey').mockResolvedValue(amg ? {success: true, payload: {}} : {success: false});
-    const coordinates = vi.spyOn(TestBed.inject(GeocodingService), 'coordinatesOf').mockResolvedValue({latitude: 48.1, longitude: 11.5});
+    const coordinates = vi.spyOn(TestBed.inject(GeocodingService), 'findCoordinates').mockResolvedValue({latitude: 48.1, longitude: 11.5});
     const toast = vi.spyOn(juicebox, 'showToast').mockReturnValue(undefined as never);
     const crumb = vi.spyOn(juicebox, 'navigationEvent');
     const fixture = TestBed.createComponent(OfferDetailsTabComponent);
@@ -129,6 +129,17 @@ describe('OfferDetailsTabComponent', () => {
     expect(sentData()['attributes']['coordinates']).toEqual({latitude: 48.1, longitude: 11.5});
     expect(toast).not.toHaveBeenCalled();
     expect(reload).toHaveBeenCalled();
+  });
+
+  it('a failed address look-up keeps the coordinates as read; nothing found sends none', async () => {
+    const stored = {latitude: 1, longitude: 2};
+    const {save, sentData, coordinates} = await setup({offer: {attributes: {location: 'r1', coordinates: stored}}});
+    coordinates.mockRejectedValueOnce(new Error('The address search failed'));
+    await save();
+    expect(sentData()['attributes']['coordinates']).toEqual(stored);
+    coordinates.mockResolvedValueOnce(null);
+    await save();
+    expect(sentData()['attributes']['coordinates']).toBeNull();
   });
 
   it('an offer without a location shows no address fields and is saved without one', async () => {

@@ -1,0 +1,143 @@
+---
+aim: juicebar.billboards.list
+kind: intent
+parent: juicebar.billboards
+approved_by: Mario
+approved_at: 2026-12-03
+---
+
+# Billboard listing
+
+## Summary
+
+The billboards, page by page, by their title. From here staff open a billboard, go to the create page and delete a billboard after a question.
+
+## Requirements
+
+- **BBLISTPAGE** — The listing shows the billboards the backend answers, 10 to a page (10, 20, 30 or 50 can be chosen; changing the size reads the first page), in the order answered; no sort is sent until a column is sorted. The pagination shows up to as many page numbers as the page size, with ellipses and no first or last button; changing the page reads that page. Where the count shrinks below the page shown, the pagination moves to the last page and reads it. Each read sends the page, the page size and the sort chosen. An empty listing says "No data to display". The breadcrumb reads "Billboards" and "List of all billboards", without a link. Where the backend refuses the billboards for want of a permission, "Missing Permission" shows with the role and the listing stays empty — from [juicebar.billboards#Requirements[BBROLE]]
+- **BBLISTCOLS** — The columns, in this order: "Title", the billboard's title in the admin's language after its language code in brackets (`[EN]`), else its title in its first language after that language's code, else "Missing name translation" where the title holds no language, and nothing where the billboard has no title; and "Actions", holding the row's delete button.
+- **BBLISTSORT** — Clicking the "Title" header reads the listing again on the page it is on, sending a sort by `title`, with no language, ascending and descending in turn; the sort is sent with every later read, also after a deletion, until the listing is opened again. The "Actions" header does not sort. (Fixed on the owner's ruling of 2026-12-03: the old "Actions" header sent a sort by its label written as a field name, `actions` or `aktionen`.)
+- **BBLISTOPEN** — A click on a billboard's row opens it on its Details tab, at `/main/billboards/details/<id>/details-billboards` — from [juicebar.billboards#Requirements[BBADDR]]
+- **BBLISTCREATE** — "Add new", above the table on the right, opens the create page at `/main/billboards/billboard-wizard`. It is shown and on for every staff member who sees the listing — from [juicebar.billboards#Requirements[BBADDR]]
+- **BBLISTDELETE** — Each row has a delete button, shown and on for every staff member; clicking it does not open the billboard. It asks "Delete billboard?" in the lib's confirmation dialog, as the lib's other delete questions do (the old admin used the browser's own dialog); Cancel, the × and the Escape key delete nothing. Its confirm button sends `juicecommerce:billboards#deleteBillboard` with the billboard's id. Whatever the backend answers, the listing is then read again on the page it is on, with the sort chosen, and no notice shows. A refusal for want of a permission shows "Missing Permission" with the role. (Fixed on the owner's ruling of 2026-12-03: the old listing dropped the sort after a deletion while its header still showed it.) — from [juicebar.billboards#Requirements[BBROLE]]
+
+## Tests
+
+- Opening the listing reads the first page of 10, with no sort, and shows the billboards answered under the breadcrumb "Billboards" and "List of all billboards".
+- Choosing the page size 20 reads the first page with 20 billboards and shows up to 20 page numbers.
+- A billboard titled `{"en_GB": "Market"}` shows "[EN] Market" to an admin working in `en_GB` and to one working in `de_DE`; a billboard titled `{}` shows "Missing name translation".
+- On the second page, clicking "Title" reads the second page with the sort by `title` ascending; clicking it again sends descending; moving to the third page keeps sending the sort.
+- Clicking the "Actions" header sends no sort and reads nothing.
+- A click on a billboard opens `/main/billboards/details/<id>/details-billboards`; a click on its delete button does not.
+- "Add new" opens `/main/billboards/billboard-wizard`, also for a staff member without the `create` permission.
+- Answering "Delete billboard?" with Cancel deletes nothing; with OK `deleteBillboard` is sent with the billboard's id and the listing is read again on its page, with the sort chosen.
+- Where the backend refuses the delete for want of a permission, "Missing Permission" shows with the role and the listing is read again.
+
+## Record: BillboardListOptions
+
+### Summary
+
+What the listing sends with the page and the page size when it reads the billboards.
+
+### Schema
+
+```schema
+sort: part(juicebar.billboards.list#BillboardSort)
+```
+
+### Constraints
+
+- `sort` is sent only once "Title" was sorted, also after a deletion. No language is sent.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.types.ts#BillboardListOptions` — as: model
+- provenance: inferred
+
+## Record: BillboardSort
+
+### Summary
+
+The column the listing is sorted by.
+
+### Schema
+
+```schema
+prop: string required
+dir: enum(asc, desc) required
+```
+
+### Constraints
+
+- `prop` is `title`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.types.ts#BillboardSort` — as: model
+- provenance: inferred
+
+## View: BillboardList
+
+### Summary
+
+The listing of billboards.
+
+### Display
+
+- The billboards the backend answers, 10 to a page, under the breadcrumb "Billboards" and "List of all billboards"; "No data to display" when empty — [reads](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.list#Requirements[BBLISTPAGE]), [satisfies](aim:juicebar.billboards#Requirements[BBROLE])
+- The columns Title and Actions, the title in the admin's language after its language code — [satisfies](aim:juicebar.billboards.list#Requirements[BBLISTCOLS]), [satisfies](aim:juicebar#Requirements[LANG])
+- The "Title" header sending a sort with the read; the "Actions" header sorting nothing — [satisfies](aim:juicebar.billboards.list#Requirements[BBLISTSORT])
+- A click on a billboard opens its Details tab — [satisfies](aim:juicebar.billboards.list#Requirements[BBLISTOPEN]), [satisfies](aim:juicebar.billboards#Requirements[BBADDR])
+- "Add new", on for every staff member — [satisfies](aim:juicebar.billboards.list#Requirements[BBLISTCREATE])
+- The delete button on each row — [satisfies](aim:juicebar.billboards.list#Requirements[BBLISTDELETE])
+- The page's labels from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Add new — [navigates](aim:juicebar.billboards.create#View:BillboardCreatePage)
+- Open a billboard — [navigates](aim:juicebar.billboards.details#View:BillboardPage)
+- Delete — [exposes](aim:juicebar.billboards.list#Operation:DeleteBillboard)
+
+### Layout
+
+- "Add new" stands on the right above the table; the pagination under the table and, on the right, the page size under it. Delete is an icon in each row's Actions column.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/listing/billboards-listing.component.ts#BillboardsListingComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/page-size-selector/page-size-selector.component.ts#PageSizeSelectorComponent` — as: component
+- binds: `service:juicecommerce:billboards#fetch` — as: handler
+- provenance: inferred
+
+## Operation: DeleteBillboard
+
+### Summary
+
+A staff member deletes a billboard from the listing, after a question.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Expects
+
+- The staff member answered "Delete billboard?" with OK.
+
+### Ensures
+
+- `deleteBillboard` is sent with the billboard's id — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.list#Requirements[BBLISTDELETE])
+- Whatever the answer, the listing is read again on its page with the sort chosen, and no notice shows — [satisfies](aim:juicebar.billboards.list#Requirements[BBLISTDELETE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/listing/billboards-listing.component.ts#BillboardsListingComponent.delete` — as: component
+- binds: `service:juicecommerce:billboards#deleteBillboard` — as: handler
+- provenance: inferred

@@ -39,7 +39,8 @@ export class CategoriesService {
     return this.request('fetchById', [categoryId, null]);
   }
 
-  fetch(query: unknown[], page: number, pageSize: number, options?: {skipMiddleware?: boolean}): Promise<Result<{items: Category[]; count: number}>> {
+  /** `options` goes to the backend as given, such as the `filters` other modules' screens send */
+  fetch(query: unknown[], page: number, pageSize: number, options?: {skipMiddleware?: boolean; filters?: Record<string, unknown>}): Promise<Result<{items: Category[]; count: number}>> {
     return this.request('fetch', [query, page, pageSize, options]);
   }
 

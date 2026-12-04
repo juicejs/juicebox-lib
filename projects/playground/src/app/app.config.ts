@@ -12,6 +12,7 @@ import {
   provideLocations,
   provideUsers,
 } from '@juicejs/juicebar';
+import { provideBillboards } from '@juicejs/juicebar';
 import { provideOffers } from '@juicejs/juicebar';
 import { provideArticles } from '@juicejs/juicebar';
 import { environment } from '../environments/environment';
@@ -54,6 +55,7 @@ export const appConfig: ApplicationConfig = {
       provideDashboard(),
       provideArticles(),
       provideOffers(),
+      provideBillboards(),
     ),
   ],
 };

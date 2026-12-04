@@ -1,0 +1,191 @@
+---
+aim: juicebar.billboards.details
+kind: intent
+parent: juicebar.billboards
+approved_by: Mario
+approved_at: 2026-12-03
+---
+
+# Billboard details
+
+## Summary
+
+An opened billboard and its Details tab. The billboard's page shows its title as the header and its tabs; each tab reads the billboard for itself. The Details tab edits the billboard's title in the admin's language, its categories, its switches (front page, show title, public, preview), its password and its contact with address and regions, and shows its preview link. Saving checks the form, looks up the address's coordinates and sends the changes; once the backend accepts them the billboard is read again, without a notice.
+
+## Requirements
+
+- **BBDETPAGE** — Opening a billboard at `/main/billboards/details/:id` opens its Details tab. The page shows the tabs "Details", "Content", "Articles", "Offers" and "Media", in that order and as BBTABS says, above every page under the billboard, the Header and Opening times pages included; the open tab is marked. The page reads the billboard and, over the tabs, shows as the page's header the billboard's title in the admin's language, else in its first language, as the lib's other record pages do (the old page read nothing and had no header; added on the owner's ruling of 2026-12-03); no header shows where the billboard cannot be read. Each tab reads the billboard itself and sets the breadcrumb — from [juicebar.billboards#Requirements[BBTABS]]
+- **BBDETLOAD** — The tab reads the billboard, asking for its preview link in `de_DE` (`generatePreviewUrl` true and `language` `de_DE`), as offers' Details reads its own, the locations of type `region` and the categories, and takes the countries from the admin's fixed list. It reads the billboard again when the address changes to another billboard. A billboard without a title or a slug starts with an empty one in the admin's language; one without attributes or a contact with empty ones; one without `selected` with it off; one without categories with none. Each contact field the billboard lacks or keeps empty (name, first and last name, street, postcode, city, country, phone, fax, e-mail, VAT ID and regions) starts as empty text. Where the billboard cannot be read, the form shows empty and no breadcrumb is set. (Fixed on the owner's ruling of 2026-12-03: the old tab asked for the link in the admin's language but showed it under "/de-de/".)
+- **BBDETFORM** — The tab shows, in this order: "Title:", the title in the admin's language, with the placeholder "Title", required, showing "You must include a title." (written as it stands) once touched and empty; "Categories:"; "Put on frontpage:", "Show title:", "Public:" and "Preview:", each a switch, with the preview text under "Preview"; "Password protection:" with its hint; the contact fields "Name:", "VAT identification number:", "Phone:", "Email:", "Firstname:", "Lastname:", "Street:", "Postcode:", "City:", "Country:", "Fax:" and "Choose your region:"; and "Save". Each text field has its label as placeholder — from [juicebar#Requirements[LANG]]
+- **BBDETCATS** — "Categories:", a choice of several with the placeholder "Categories", offers the categories the backend answers for the first 100, asked for with the filter `parents` set to true, in the order answered, each by its name as the backend gives it. Typing searches the names. A chosen category shows by its name with a × that removes it, and an × in the field removes them all. The billboard's `categories` are the ones chosen.
+- **BBDETSWITCH** — "Put on frontpage", "Show title", "Public" and "Preview" are switches for the billboard's `selected`, `show_title`, `public` and `preview`. Switching "Public" on while "Preview" is on switches "Preview" off; switching "Preview" on while "Public" is on switches "Public" off; switching either off changes nothing else.
+- **BBDETPREVIEW** — Under "Preview" stands "Previewed billboard can be accessed with a direct link. Example:" and, on the next line, where the billboard read has `attributes.previewLink`, the backend's address followed by "/de-de/" and that link, opening in a new window; otherwise the backend's address followed by "/de-de/countrySlug/regionSlug/billboardSlug" as text.
+- **BBDETPASSWORD** — "Password protection:", a text with the placeholder "Password protection", holds the billboard's `attributes.password`, with "Empty field means no password protection" under it.
+- **BBDETCONTACT** — The contact fields edit the billboard's `attributes.contact`: "Name:" its `name`, "VAT identification number:" its `vatid`, and "Phone:", "Email:", "Firstname:", "Lastname:", "Street:", "Postcode:", "City:" and "Fax:" the fields of those names, each one text. "Email:" is marked once touched while its text is not like an e-mail address (letters, digits, "_", ".", "+" or "-", then "@" and a domain), and "Choose your region:" once touched while empty, and both when Save is clicked; neither mark shows a message, and while either field is marked Save sends nothing (BBDETSAVE). "Country:", with the placeholder "Country", is a choice of the admin's fixed list of countries, named in German for an admin working in `de_DE` and in English otherwise, typing searching the names, which can be cleared; it holds the country's code.
+- **BBDETREGION** — "Choose your region:", with the placeholder "Choose your region", is a choice of several of the locations the backend answers for the filter `type` `region`, in the order answered, each by its name in the admin's language, else by its name in the first language that has one after that language's code in brackets (`[DE]`); typing searches those names. A chosen region shows with a × that removes it, and an × in the field removes them all. The regions chosen are the contact's `location`.
+- **BBDETSAVE** — "Save", at the foot on the right, is on for every staff member and spins while the billboard is sent. Save marks every field as touched; while the title in the admin's language is empty, an e-mail is given that is not like an e-mail address, or no region is chosen, nothing is sent and the fields show their marks: "Title:" its message "You must include a title.", "Email:" and "Choose your region:" their red mark, without a message. Otherwise, the slug in the admin's language is first made from the title, as on the create page. Where street, city and country are all given, the coordinates are then looked up for the address made of the country's code, the city and the street: the first match's latitude and longitude, or none where nothing is found; a failed look-up, or an address without one of the three, keeps the coordinates as read. Save sends the title and the slug with every language; `selected`, `show_title`, `public` and `preview`; the categories; the coordinates as `attributes.coordinates`; the contact as `attributes.contact`, holding only its name, VAT ID, phone, e-mail, first and last name, street, postcode, city, country, regions and fax; and the password as `attributes.password`. Where the answer is a success, the billboard is read again and the tab counts as unchanged; no notice shows. Where the backend refuses it, or no answer comes, the error shows as an error (for want of a permission, "Missing Permission" with the role), and the tab stays as it is with its changes, which still count as not saved. (Fixed on the owner's ruling of 2026-12-03: the old Save sent the form unchecked and did not look at the answer.) — from [juicebar.billboards#Requirements[BBROLE]]
+- **BBDETCRUMB** — Once the billboard is read, the breadcrumb shows "Billboards", linking to `/main/billboards`, and the billboard's title in the admin's language.
+- **BBDETUNSAVED** — Leaving the tab after a field was changed by hand asks "Are you sure you want to continue without saving changes?", without a title, with "Cancel" and "Ok"; a click outside does not close it. Ok leaves; Cancel, the × and the Escape key stay. Switching any of the four switches counts as a change. Only a save the backend accepted makes the tab count as unchanged; after a refusal or no answer, leaving asks. Nothing is asked where the juicebox options set `unsaved_changes_guard` to false. (Fixed on the owner's ruling of 2026-12-03: switching "Public" or "Preview" made the old tab count as unchanged, earlier changes included, and the old Save made it count as unchanged as soon as it sent, before any answer.) — from [juicebar.billboards#Requirements[BBUNSAVED]]
+
+## Tests
+
+- Opening `/main/billboards/details/<id>` shows the Details tab under the tabs "Details", "Content", "Articles", "Offers" and "Media", and over them the billboard's title as the page's header.
+- A billboard titled only in `de_DE` shows its German title as the header to an admin working in `en_GB`; a billboard that cannot be read shows no header.
+- A billboard read without `attributes` shows every contact field empty; with a title and a region given, saving it sends the other contact fields as empty texts.
+- "Categories:" asks for the first 100 categories with the filter `parents` true and offers them by name; choosing two and saving sends their ids as `categories`.
+- Switching "Public" on while "Preview" is on switches "Preview" off; switching "Preview" on while "Public" is on switches "Public" off.
+- The billboard is read with `generatePreviewUrl` true and `language` `de_DE`, also for an admin working in `en_GB`.
+- A billboard read with `attributes.previewLink` "deutschland/berlin/markt" shows the backend's address followed by "/de-de/deutschland/berlin/markt" as a link.
+- A billboard read without `attributes.previewLink` shows the backend's address followed by "/de-de/countrySlug/regionSlug/billboardSlug".
+- For an admin working in `de_DE`, "Country:" lists the countries by their German names; choosing Germany and saving sends `DE`.
+- "Choose your region:" names a region without a German name, for an admin working in `de_DE`, by its English name after "[EN]".
+- Typing "info(at)example" in "Email:" and leaving it marks the field; Save then sends nothing. An empty "Email:" is not marked.
+- Emptying "Title:" and clicking Save shows "You must include a title." and sends nothing; with no region chosen, Save marks "Choose your region:" and sends nothing.
+- Saving the title "Grüne Wiese" in `en_GB` sends the `en_GB` slug "gruene-wiese".
+- Saving with street, city and country given sends the address's coordinates in `attributes.coordinates`; saving without a city sends the coordinates as read.
+- A save the backend accepts shows no notice and reads the billboard again; a refused one shows the error as an error and keeps the changes.
+- Changing "Phone:" and opening Content asks "Are you sure you want to continue without saving changes?"; Cancel stays on Details.
+- Switching "Show title" or "Public" and opening Content asks; changing "Phone:", then switching "Public", and opening Content asks too.
+- Opening Content after a save the backend accepted does not ask; after a refused save it asks.
+
+## Record: BillboardContact
+
+### Summary
+
+A billboard's contact, in its `attributes.contact`, as the Details tab reads and sends it.
+
+### Schema
+
+```schema
+name: string
+vatid: string
+phone: string
+email: string
+firstname: string
+lastname: string
+street: string
+postcode: string
+city: string
+country: string
+location: list(ref(juicebar.locations#Location.id))
+fax: string
+```
+
+### Constraints
+
+- `country` is a country's code from the admin's fixed list.
+- `location` holds the ids of the regions chosen; it is empty text where no region was ever chosen.
+- Every field the billboard lacked is sent as empty text.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.types.ts#BillboardContact` — as: model
+- provenance: inferred
+
+## View: BillboardPage
+
+### Summary
+
+An opened billboard: its tabs and the open tab.
+
+### Display
+
+- The billboard's title as the page's header, none where the billboard cannot be read, and the tabs "Details", "Content", "Articles", "Offers" and "Media", each shown as the staff member's permissions decide, the open one marked, above every page under the billboard — [reads](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.details#Requirements[BBDETPAGE]), [satisfies](aim:juicebar.billboards#Requirements[BBTABS])
+
+### Actions
+
+- Details — [navigates](aim:juicebar.billboards.details#View:DetailsTab)
+- Content — [navigates](aim:juicebar.billboards.content#View:ContentTab)
+- Articles — [navigates](aim:juicebar.billboards.articles#View:BillboardArticlesTab)
+- Offers — [navigates](aim:juicebar.billboards.events#View:BillboardOffersTab)
+- Media — [navigates](aim:juicebar.billboards.media#View:MediaTab)
+
+### Layout
+
+- The billboard's title as the page's header; the tabs in a row under it, the open tab under them.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/billboard-details.component.ts#BillboardDetailsComponent` — as: component
+- binds: `service:juicecommerce:billboards#fetchOne` — as: handler
+- provenance: inferred
+
+## View: DetailsTab
+
+### Summary
+
+The Details tab of an opened billboard.
+
+### Display
+
+- The billboard, read asking for its preview link in `de_DE`, the regions, the categories and the countries; an empty form where the billboard cannot be read, empty texts for what the billboard lacks — [reads](aim:juicebar.billboards#Record:Billboard), [reads](aim:juicebar.locations#Record:Location), [reads](aim:juicebar.categories#Record:Category), [satisfies](aim:juicebar.billboards.details#Requirements[BBDETLOAD])
+- Title with its message, Categories, the four switches, the preview text, Password protection, the contact fields and Save, in that order — [satisfies](aim:juicebar.billboards.details#Requirements[BBDETFORM]), [satisfies](aim:juicebar#Requirements[LANG])
+- "Categories:", the categories the backend gives for the first 100 — [reads](aim:juicebar.categories#Record:Category), [satisfies](aim:juicebar.billboards.details#Requirements[BBDETCATS])
+- Put on frontpage, Show title, Public and Preview, Public and Preview switching each other off — [satisfies](aim:juicebar.billboards.details#Requirements[BBDETSWITCH])
+- The preview text and the billboard's preview link, or the example address — [satisfies](aim:juicebar.billboards.details#Requirements[BBDETPREVIEW])
+- Password protection and its hint — [satisfies](aim:juicebar.billboards.details#Requirements[BBDETPASSWORD])
+- The contact fields, the marks on Email and Choose your region, also on Save, and Country from the admin's list — [reads](aim:juicebar.billboards.details#Record:BillboardContact), [satisfies](aim:juicebar.billboards.details#Requirements[BBDETCONTACT])
+- "Choose your region:", the regions the backend answers — [reads](aim:juicebar.locations#Record:Location), [satisfies](aim:juicebar.billboards.details#Requirements[BBDETREGION])
+- The breadcrumb "Billboards" and the billboard's title — [satisfies](aim:juicebar.billboards.details#Requirements[BBDETCRUMB])
+- The question before leaving with changes not saved — [satisfies](aim:juicebar.billboards.details#Requirements[BBDETUNSAVED]), [satisfies](aim:juicebar.billboards#Requirements[BBUNSAVED])
+- The tab's labels from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.billboards.details#Operation:UpdateBillboardDetails)
+
+### Layout
+
+- Title across the whole width. Categories, Put on frontpage, Show title and Public in one row, Preview with its text and Password protection with its hint under them. The contact in the left half: Name and VAT identification number each on its own line, then two to a row: Phone and Email, Firstname and Lastname, Street and Postcode, City and Country, Fax and Choose your region. "Save" at the foot on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/details-tab/billboard-details-tab.component.ts#BillboardDetailsTabComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/guards/unsaved-changes.guard.ts#unsavedChangesGuard` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/categories/categories.service.ts#CategoriesService.fetch` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/locations/locations.service.ts#LocationsService.fetch` — as: component
+- binds: `service:juicecommerce:billboards#fetchOne` — as: handler
+- binds: `service:juicecommerce:categories#fetch` — as: handler
+- binds: `service:locations:service#fetch` — as: handler
+- provenance: inferred
+
+## Operation: UpdateBillboardDetails
+
+### Summary
+
+A staff member saves the Details tab of a billboard.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+title: map(string)
+slug: map(string)
+selected: boolean
+show_title: boolean
+public: boolean
+preview: boolean
+categories: list(ref(juicebar.categories#Category.id))
+coordinates: part(juicebar.locations#Coordinates)
+contact: part(juicebar.billboards.details#BillboardContact)
+password: string
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- Every field is marked as touched; nothing is sent while the title is empty, an e-mail given is not like an address or no region is chosen. Otherwise the slug in the admin's language is made from the title, and the address's coordinates are looked up where street, city and country are given — [invokes](aim:juicebar.locations#Capability:Geocoding), [satisfies](aim:juicebar.billboards.details#Requirements[BBDETSAVE])
+- `updateBillboard` is sent for the billboard with `title`, `slug`, `selected`, `show_title`, `public`, `preview` and `categories`, and with `attributes.coordinates`, `attributes.contact` and `attributes.password` — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.details#Requirements[BBDETSAVE])
+- Where the answer is a success, the billboard is read again and the tab counts as unchanged, without a notice; a refusal or no answer shows the error as an error and keeps the changes, still counted as not saved — [satisfies](aim:juicebar.billboards.details#Requirements[BBDETSAVE]), [satisfies](aim:juicebar.billboards.details#Requirements[BBDETUNSAVED])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/details-tab/billboard-details-tab.component.ts#BillboardDetailsTabComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.updateBillboard` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/locations/geocoding.service.ts#GeocodingService.coordinatesOf` — as: component
+- binds: `service:juicecommerce:billboards#updateBillboard` — as: handler
+- provenance: inferred

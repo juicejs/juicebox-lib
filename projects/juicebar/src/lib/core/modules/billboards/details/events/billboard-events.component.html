@@ -1,0 +1,40 @@
+<app-data-table
+  [rows]="rows()"
+  [columns]="columns"
+  [totalCount]="rows().length"
+  [loading]="loading()"
+  [showPaginator]="false">
+
+  <ng-template [cellDef]="'index'" let-row>
+    <div class="move-buttons">
+      <button app-button appearance="icon" type="button"
+              [attr.aria-label]="('move_up' | translate) + ': ' + row.name"
+              [disabled]="loading()"
+              (click)="$event.stopPropagation(); move(row, 'up')">
+        <app-icon [icon]="'arrow_upward'" />
+      </button>
+      <button app-button appearance="icon" type="button"
+              [attr.aria-label]="('move_down' | translate) + ': ' + row.name"
+              [disabled]="loading()"
+              (click)="$event.stopPropagation(); move(row, 'down')">
+        <app-icon [icon]="'arrow_downward'" />
+      </button>
+    </div>
+  </ng-template>
+
+  <!-- Struck through unless the offer is public and has not ended -->
+  <ng-template [cellDef]="'name'" let-row>
+    <span [class.struck]="row.struck">{{ row.name }}</span>
+  </ng-template>
+
+  <ng-template [cellDef]="'action'" let-row>
+    <div class="dt-row-actions">
+      <button app-button appearance="icon" type="button"
+              [attr.aria-label]="('remove' | translate) + ': ' + row.name"
+              [disabled]="loading()"
+              (click)="$event.stopPropagation(); remove(row)">
+        <app-icon [icon]="'delete'" />
+      </button>
+    </div>
+  </ng-template>
+</app-data-table>

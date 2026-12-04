@@ -293,13 +293,14 @@ describe('DataTableComponent', () => {
   imports: [DataTableComponent],
   template: `
     <app-data-table [rows]="rows()" [columns]="columns" [totalCount]="rows().length" [selectable]="true"
-                    [sortLabel]="sortLabel()" />
+                    [sortLabel]="sortLabel()" [loading]="loading()" />
   `,
 })
 class PlainHostComponent {
   rows = signal([{ _id: '1', name: 'Ana' }]);
   columns: ColumnConfig[] = [{ key: 'name', label: 'Name', sortable: true }];
   sortLabel = signal<string | undefined>(undefined);
+  loading = signal(false);
 }
 
 describe('DataTableComponent labels', () => {
@@ -338,6 +339,20 @@ describe('DataTableComponent labels', () => {
     expect(element.querySelector('.dt-resize-handle')?.getAttribute('aria-label')).toBe('Spaltenbreite ändern: Name');
 
     fixture.componentInstance.rows.set([]);
+    fixture.detectChanges();
+    expect(element.querySelector('.dt-empty-cell')?.textContent?.trim()).toBe('Keine Daten vorhanden');
+  });
+
+  it('shows a spinner instead of the empty message while the rows are read', () => {
+    fixture.componentInstance.rows.set([]);
+    fixture.componentInstance.loading.set(true);
+    fixture.detectChanges();
+    const cell = element.querySelector('.dt-empty-cell');
+    expect(cell?.querySelector('.dt-loading')).not.toBeNull();
+    expect(cell?.getAttribute('aria-busy')).toBe('true');
+    expect(cell?.textContent?.trim()).toBe('');
+
+    fixture.componentInstance.loading.set(false);
     fixture.detectChanges();
     expect(element.querySelector('.dt-empty-cell')?.textContent?.trim()).toBe('Keine Daten vorhanden');
   });

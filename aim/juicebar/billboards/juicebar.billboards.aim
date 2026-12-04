@@ -1,0 +1,145 @@
+---
+aim: juicebar.billboards
+kind: intent
+parent: juicebar
+approved_by: Mario
+approved_at: 2026-12-03
+---
+
+# Billboards
+
+## Summary
+
+The billboards of a project's marketplace: places where the shop groups articles and offers, such as one billboard per vendor, so that customers see them together. Each billboard has a title, a contact with an address, texts (opening times, about us, imprint, refunds, terms), opening times, the header parts it shows, media, and the articles and offers it groups. Staff with the billboards role list the billboards, create one, open one on its tabs and change it, add articles and offers to it and take them out, and delete it.
+
+## Requirements
+
+- **BBROLE** — Staff whose role has `billboards:role` see "Billboards" in the sidebar, at the address `/main/billboards`. The screens check `billboards:role#article` and `offers:role#create` where the child intents say, as the old admin checks them. Where the backend refuses a call for want of a permission, "Missing Permission" shows with the role — from [juicebar#Requirements[ROLES]]
+- **BBADDR** — The module keeps the old admin's addresses: the listing at `/main/billboards`, the create page at `/main/billboards/billboard-wizard`, and a billboard at `/main/billboards/details/:id`, which opens its Details tab.
+- **BBTABS** — A billboard's tabs, in this order and at these addresses under the billboard: Details (`details-billboards`), Content (`content-billboards`), Articles (`articles-billboards`, shown to staff with `billboards:role#article`), Offers (`events-billboards`, shown to staff with `offers:role#create`) and Media (`media-billboards`). The Header page (`header-billboards`) and the Opening times page (`opening-times-billboards`) have no tab and open only by their addresses; a hidden tab's address still opens it.
+- **BBUNSAVED** — Leaving the create page, Details, Content or Header with changes not saved asks first, unless the project switched that question off (the project option `unsaved_changes_guard` set to false). Articles, Offers, Media and the Opening times page at its own address never ask.
+
+## Tests
+
+- A staff member without `billboards:role` does not see "Billboards" in the sidebar.
+- Opening `/main/billboards` shows the listing, and `/main/billboards/details/<id>` a billboard on its Details tab.
+- A staff member without `billboards:role#article` sees no Articles tab, and `/main/billboards/details/<id>/articles-billboards` still opens it.
+- A staff member without `offers:role#create` sees no Offers tab.
+- No tab leads to `header-billboards` or `opening-times-billboards`; both open by their addresses.
+
+## Dependencies
+
+### Requires
+
+- BillboardRoutes as Http
+
+## Persona: BillboardEditor
+
+### Summary
+
+A staff member whose role has `billboards:role`.
+
+### Role
+
+- Keeps the marketplace's billboards, their texts and what they group — [plays](aim:juicebar.core#Persona:Staff)
+
+### Access
+
+- The billboards module — [accesses](aim:juicebar.billboards)
+
+## Record: Billboard
+
+### Summary
+
+One billboard of the marketplace, with the fields the admin reads, shows or sends.
+
+### Schema
+
+```schema
+id: string required unique
+title: string
+slug: string
+attributes: map(string)
+articles: list(ref(juicebar.articles#Article.id))
+offers: list(ref(juicebar.offers#Offer.id))
+categories: list(ref(juicebar.categories#Category.id))
+media: list(string)
+selected: boolean
+show_title: boolean
+public: boolean
+preview: boolean
+```
+
+### Constraints
+
+- `title` and `slug` hold one text per language code, such as `en_GB` or `de_DE`.
+- `attributes` holds the billboard's contact (`contact`: name, first and last name, street, postcode, city, country, phone, fax, e-mail, VAT ID and its regions, `location`), its coordinates, its password, its preview link, its texts per language (`aboutUs`, `imprint`, `refunds`, `terms`), its opening times per weekday (`openingTimes`), the text beside them per language (`additionalTimesText`) and its header parts (`headerComponents`), each as the child intents say.
+- `articles` and `offers` hold the ids of the articles and offers the billboard groups.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.types.ts#Billboard` — as: model
+- provenance: inferred
+
+## View: BillboardsModule
+
+### Summary
+
+The billboards module: its sidebar entry, its addresses and an opened billboard's tabs.
+
+### Display
+
+- The sidebar entry "Billboards" for staff with `billboards:role` — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+- The listing, the create page and a billboard at the old admin's addresses — [satisfies](aim:juicebar.billboards#Requirements[BBADDR])
+- An opened billboard's tabs, each shown as the staff member's permissions decide, and the Header and Opening times pages at their addresses — [reads](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards#Requirements[BBTABS])
+- The question before leaving the create page, Details, Content or Header with changes not saved — [satisfies](aim:juicebar.billboards#Requirements[BBUNSAVED])
+- Every label on the module's screens comes from the module's label dictionary, in the admin's language, with every language's texts the old admin had — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Layout
+
+- An opened billboard shows its title as the page's header, its tabs in a row under it and the open tab under them, beside the listing as a compact list.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.route.ts#buildBillboardsRoute` — as: route
+- binds: `projects/juicebar/src/lib/core/modules/billboards/i18n/billboards_dictionary.ts#billboardsDictionary` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService` — as: component
+- binds: `service:juicecommerce:billboards#fetchOne` — as: handler
+- provenance: inferred
+
+## Capability: BillboardRoutes
+
+### Summary
+
+The HTTP routes the billboards service calls, besides the `juicecommerce:billboards` service: listing, creating and deleting billboards, taking an article or an offer out of one, and the editors' image upload.
+
+### Operations
+
+- `Fetch(page, pageSize, options) -> billboards`
+- `Create(billboard) -> billboard`
+- `Delete(billboardId) -> result`
+- `DeleteArticle(billboardId, articleId) -> result`
+- `DeleteEvent(billboardId, offerId) -> result`
+- `UploadEditorImage(billboardId, file) -> image`
+
+### Bindings
+
+- binds: `POST /juicebox/billboards/fetch/:params` — as: Fetch
+- binds: `POST /juicebox/billboards` — as: Create
+- binds: `DELETE /juicebox/billboards/:id` — as: Delete
+- binds: `DELETE /juicebox/billboards/articles/:id/:articleId` — as: DeleteArticle
+- binds: `DELETE /juicebox/billboards/events/:id/:offerId` — as: DeleteEvent
+- binds: `POST /juicebox/billboards/upload-image/:billboardId` — as: UploadEditorImage
+- provenance: inferred
+
+## Children
+
+- [articles](./articles/juicebar.billboards.articles.aim) — the Articles tab of an opened billboard, with its "Add article" dialog
+- [content](./content/juicebar.billboards.content.aim) — the Content tab of an opened billboard: its texts per language on sub-tabs
+- [create](./create/juicebar.billboards.create.aim) — the page where staff create a billboard
+- [details](./details/juicebar.billboards.details.aim) — an opened billboard and its Details tab
+- [events](./events/juicebar.billboards.events.aim) — the Offers tab of an opened billboard, with its "Add offer" dialog
+- [header](./header/juicebar.billboards.header.aim) — the Header page of a billboard, at its address only
+- [list](./list/juicebar.billboards.list.aim) — the billboards, page by page, with delete
+- [media](./media/juicebar.billboards.media.aim) — the Media tab of an opened billboard
+- [openingtimes](./openingtimes/juicebar.billboards.openingtimes.aim) — a billboard's opening times, on the Content tab's first sub-tab and at their own address

@@ -1,0 +1,221 @@
+---
+aim: juicebar.billboards.events
+kind: intent
+parent: juicebar.billboards
+approved_by: Mario
+approved_at: 2026-12-03
+---
+
+# Billboard offers
+
+## Summary
+
+The Offers tab of an opened billboard, at the address `events-billboards`: the offers the billboard groups, in the billboard's order, by name, struck through where an offer is not public or has ended. Staff move an offer up or down, take one out of the billboard, and add offers with the "Add Offer" dialog, which searches offers by name. Nothing on the tab checks a permission, nothing asks first and no notice shows. The billboards service also keeps the old route call that takes an offer out, which no screen uses.
+
+## Requirements
+
+- **BBEVTLOAD** — Opening the tab reads the billboard (`juicecommerce:billboards#fetchOne`, with no options) and then each of its `offers`, one after another, with the offers service (`juicecommerce:offers#getOffer`, with no options), and lists them in the order of the billboard's `offers`. An offer with an end date before the present moment counts as ended. Where the billboard cannot be read, the tab shows nothing of it and sends nothing: no offer is read or listed and no breadcrumb is set. While they are read, the list shows a spinner in place of "No data to display", and the arrows and bins are off (on the owner's request of 2026-12-03). (Fixed on the owner's ruling of 2026-12-03: the old tab sent its placeholder to `getOffer` and then failed on the missing title.) — from: the owner, 2026-12-04
+- **BBEVTCRUMB** — Once the offers are read, the breadcrumb shows "Billboards" (the dictionary's `billboards`), linking to `/main/billboards`, and the billboard's title in the admin's language, empty where it has none, as the other tabs do. (Fixed on the owner's ruling of 2026-12-03: the old tab wrote "Billboards" in English in every language and linked to `/main/billboard`, which is no address.)
+- **BBEVTCOLS** — The list shows all the offers on one page, in three columns: "Index" (written as it stands), with an up and a down arrow; "Name", the offer's name in the admin's language, else its name in the first language it has, struck through unless the offer is public and has not ended; and "Action", with a bin button. Clicking a column's header sorts nothing.
+- **BBEVTMOVE** — The up arrow moves the offer one place up, the first one to the end; the down arrow moves it one place down, the last one to the top, as the old offers' Articles tab moves its articles. After each move, the tab sends `updateBillboard` with `offers` holding the listed offers' ids in their new order, and reads the billboard again; the list is not read again and no notice shows. (Fixed on the owner's ruling of 2026-12-03: the old up arrow put the first offer before the last, and the old down arrow left the last offer where it was, both still saving the order.)
+- **BBEVTADD** — "Add", above the list, opens the dialog "Add Offer"; a click outside and the Escape key do not close it. The field, with the placeholder "Offer", takes several offers. On opening, the dialog reads the billboard twice and the offers: `juicecommerce:offers#searchOffers` for the first page of 10, with the `property` `name`, `fullText` true, the admin's language and the term "" (empty), and no options. The dialog offers those the billboard does not hold and that are not chosen when the answer arrives; choosing an offer takes it out of the offered ones at once. Each key typed reads the offers again in the same way with the field's text, and reads the billboard again; the chosen offers stay chosen. An offered offer shows by its name in the admin's language after that language's code in brackets, such as "[EN]", else by its name in its first language after its code, else as "Missing name translation". A chosen offer shows by its name in the admin's language, else by its name in its first language, as the offered ones fall back, with an × that unchooses it. An offer unchosen is offered again from the next key typed on. (Fixed on the owner's ruling of 2026-12-03: the old dialog kept a chosen offer among the offered ones until the next key typed, and showed a chosen offer without a name in the admin's language as empty.)
+- **BBEVTADDSEND** — The dialog's "Add" spins and sends `addtoBillboard` for the billboard with `offers` holding the chosen offers' ids, even when none is chosen. No notice shows and the answer is not looked at. The billboard's offers as the dialog read them, with the chosen ones after them, go back to the tab, which reads each of them again and lists them as on opening; then the dialog closes. "Cancel" and the × close the dialog without adding.
+- **BBEVTREMOVE** — The bin takes the offer off the list at once, without a question, and then sends `juicecommerce:billboards#deleteOffer` with the billboard and the offer. No notice shows, the answer is not looked at and the tab is not read again.
+- **BBEVTPERM** — The tab shows to staff with `offers:role#create`, as BBTABS says. On the tab and in the dialog nothing checks a permission: "Add", the arrows, the bins and the dialog's "Add" are on for every staff member who opens the tab — from [juicebar.billboards#Requirements[BBROLE]]
+- **BBEVTLEAVE** — Leaving the tab never asks about changes not saved: every change is sent at once — from [juicebar.billboards#Requirements[BBUNSAVED]]
+- **BBEVTCALL** — The billboards service keeps the old call `deleteEvent(billboardId, offerId)`, sent as `DELETE /juicebox/billboards/events/:id/:offerId`, which returns the backend's answer. No screen uses it; the tab takes offers out through the `juicecommerce:billboards` service.
+
+## Tests
+
+- A billboard whose `offers` are B, A, C lists B, A and C in that order under "Name", with arrows under "Index" and a bin under "Action".
+- An offer that is not public, or whose end date has passed, shows its name struck through; a public offer without an end date does not.
+- With offers A, B, C, the up arrow on B lists B, A, C and sends `offers` B, A, C; the up arrow on A lists B, C, A and sends that order.
+- With offers A, B, C, the down arrow on C lists C, A, B and sends that order.
+- The bin of an offer takes it off the list at once, asks nothing, shows no notice and sends `deleteOffer` with the billboard's and the offer's ids.
+- "Add Offer" does not offer the billboard's offers; typing "summer" sends `searchOffers` with the term "summer", and an offer chosen leaves the offered ones at once.
+- A chosen offer named only in `de_DE` shows its German name to an admin working in `en_GB`.
+- Choosing two offers and clicking "Add" sends `addtoBillboard` with both ids, closes the dialog and lists the billboard's offers with the two after them.
+- Clicking the dialog's "Add" with nothing chosen sends `addtoBillboard` with no offers and lists the billboard's offers again.
+- Pressing Escape in "Add Offer" leaves it open; "Cancel" closes it without adding.
+- After opening the tab, the breadcrumb shows "Billboards", leading to `/main/billboards`, and the billboard's title.
+- Where the billboard cannot be read, no offer is read and no breadcrumb is set.
+- A staff member without `billboards:role#update` sees "Add", the arrows and the bins on.
+
+## View: BillboardOffersTab
+
+### Summary
+
+The Offers tab of an opened billboard.
+
+### Display
+
+- The billboard and its offers, each read on opening and listed in the billboard's order; nothing where the billboard cannot be read — [reads](aim:juicebar.billboards#Record:Billboard), [reads](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTLOAD])
+- The breadcrumb "Billboards" and the billboard's title — [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTCRUMB])
+- "Index", "Name", struck through where the offer is not public or has ended, and "Action", all offers on one page — [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTCOLS]), [satisfies](aim:juicebar#Requirements[UILABELS]), [satisfies](aim:juicebar#Requirements[LANG])
+- The tab, shown as BBTABS says, with every control on for every staff member who opens it — [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTPERM]), [satisfies](aim:juicebar.billboards#Requirements[BBTABS])
+- No question about changes not saved — [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTLEAVE]), [satisfies](aim:juicebar.billboards#Requirements[BBUNSAVED])
+
+### Actions
+
+- Add — [navigates](aim:juicebar.billboards.events#View:AddOfferDialog)
+- Move up or down — [exposes](aim:juicebar.billboards.events#Operation:MoveBillboardOffer)
+- Remove — [exposes](aim:juicebar.billboards.events#Operation:RemoveOfferFromBillboard)
+
+### Layout
+
+- "Add" in a bar above the list; the arrows in each row's Index column and the bin in its Action column.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/events/billboard-events.component.ts#BillboardEventsComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/data-table/data-table.component.ts#DataTableComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.get` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.get` — as: component
+- binds: `service:juicecommerce:billboards#fetchOne` — as: handler
+- binds: `service:juicecommerce:offers#getOffer` — as: handler
+- provenance: inferred
+
+## View: AddOfferDialog
+
+### Summary
+
+The dialog that searches offers and adds the chosen ones to the billboard.
+
+### Display
+
+- "Add Offer", the field "Offer" with the offers found that the billboard does not hold and that are not chosen, "Cancel" and "Add" — [reads](aim:juicebar.offers#Record:Offer), [reads](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTADD]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The spinner on "Add" while it sends — [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTADDSEND])
+
+### Actions
+
+- Add — [exposes](aim:juicebar.billboards.events#Operation:AddOffersToBillboard)
+- Cancel — [navigates](aim:juicebar.billboards.events#View:BillboardOffersTab)
+
+### Layout
+
+- A small dialog: the field fills it; "Cancel" and "Add" at its foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/events/add-offer-dialog.component.ts#AddOfferDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/select/select.component.ts#SelectComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/offers/offers.service.ts#OffersService.searchOffers` — as: component
+- binds: `service:juicecommerce:offers#searchOffers` — as: handler
+- binds: `service:juicecommerce:billboards#fetchOne` — as: handler
+- provenance: inferred
+
+## Operation: AddOffersToBillboard
+
+### Summary
+
+A staff member adds the chosen offers to the billboard from the "Add Offer" dialog.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+offers: list(ref(juicebar.offers#Offer.id)) required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- `addtoBillboard` is sent for the billboard with `offers` holding the chosen offers' ids, even when none is chosen — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTADDSEND])
+- No notice shows and the answer is not looked at; the tab reads the dialog's list of the billboard's offers again and lists them, and the dialog closes — [reads](aim:juicebar.offers#Record:Offer), [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTADDSEND])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/events/add-offer-dialog.component.ts#AddOfferDialogComponent.add` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.addtoBillboard` — as: component
+- binds: `service:juicecommerce:billboards#addtoBillboard` — as: handler
+- provenance: inferred
+
+## Operation: MoveBillboardOffer
+
+### Summary
+
+A staff member moves one of the billboard's offers up or down.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+offers: list(ref(juicebar.offers#Offer.id)) required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- `updateBillboard` is sent for the billboard with `offers` holding the listed offers' ids in their new order — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTMOVE])
+- The billboard is read again, the list is not, and no notice shows — [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTMOVE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/events/billboard-events.component.ts#BillboardEventsComponent.move` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.updateBillboard` — as: component
+- binds: `service:juicecommerce:billboards#updateBillboard` — as: handler
+- provenance: inferred
+
+## Operation: RemoveOfferFromBillboard
+
+### Summary
+
+A staff member takes an offer out of the billboard.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+offerId: string required ref(juicebar.offers#Offer.id)
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- The offer is taken off the list at once, without a question; then `deleteOffer` is sent with the billboard's and the offer's ids — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTREMOVE])
+- No notice shows, the answer is not looked at and the tab is not read again — [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTREMOVE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/events/billboard-events.component.ts#BillboardEventsComponent.remove` — as: component
+- binds: `service:juicecommerce:billboards#deleteOffer` — as: handler
+- provenance: inferred
+
+## Operation: DeleteEventByRoute
+
+### Summary
+
+A module of the project takes an offer out of a billboard through the backend's HTTP route, with the billboards service.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+offerId: string required ref(juicebar.offers#Offer.id)
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- `DELETE /juicebox/billboards/events/:id/:offerId` is sent for the billboard and the offer, and the backend's answer is returned — [invokes](aim:juicebar.billboards#Capability:BillboardRoutes), [satisfies](aim:juicebar.billboards.events#Requirements[BBEVTCALL])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.deleteEvent` — as: component
+- binds: `DELETE /juicebox/billboards/events/:id/:offerId` — as: handler
+- provenance: inferred

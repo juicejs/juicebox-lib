@@ -1,0 +1,131 @@
+---
+aim: juicebar.billboards.create
+kind: intent
+parent: juicebar.billboards
+approved_by: Mario
+approved_at: 2026-12-03
+---
+
+# Create a billboard
+
+## Summary
+
+The page where staff create a billboard from its title in the admin's language. Creating sends the title with a slug, the staff member's organisation and the Home header part, and once the backend accepts it the listing opens.
+
+## Requirements
+
+- **BBCRTPAGE** — The create page is at `/main/billboards/billboard-wizard`, reached by the listing's "Add new"; the page itself checks no permission. The breadcrumb reads "Billboards" and "Create billboard", "Billboards" leading to `/main/billboards`. The page has one field, "Title:", and "Create" under it; "Create" spins and is off while the billboard is sent. Pressing Enter in the field creates as "Create" does — from [juicebar.billboards#Requirements[BBADDR]]
+- **BBCRTTITLE** — "Title:" is a text field with the placeholder "Title", empty at first, holding the title in the admin's language. Once touched and empty it shows "You must include title." (the label `must_include_title` followed by "."). "Create" with the field empty marks it as touched, so the message shows, and sends nothing. (Fixed on the owner's ruling of 2026-12-03: the old page sent an emptied title, and failed without a message where nothing was ever typed.) — from [juicebar#Requirements[LANG]]
+- **BBCRTSEND** — "Create", with a title given, sends: the title under the admin's language; a slug under the admin's language made from the title (lower case, "ä", "ö", "ü" and "ß" written "ae", "oe", "ue" and "ss", spaces as "-", every character other than the letters a to z, digits, "_" and "-" left out, no "-" twice, first or last); `entity_id`, the staff member's organisation, or `5bcedfd587cfe0115c5df959` for a staff member without one, without writing it into the signed-in staff member's object; and the attributes with `headerComponents` holding one header part, named `home` and labelled "Home" in `en_GB` and in `de_DE`. With the title empty nothing is sent, as BBCRTTITLE says. (Fixed on the owner's ruling of 2026-12-03: the old page wrote the fallback organisation into the signed-in staff member's object.)
+- **BBCRTSTORE** — "Create" sends the data with `juicecommerce:billboards#createBillboard`, as its one argument.
+- **BBCRTDONE** — Where the answer is a success, the page counts as unchanged and the listing opens (`/main/billboards`), without a notice. Where the backend refuses the billboard, or no answer comes, the page stays as it is with its changes, still counting as not saved, "Create" on again, and the error shows as an error (for want of a permission, "Missing Permission" with the role). (Fixed on the owner's ruling of 2026-12-03: the old page did not look at the answer and opened the listing after a refusal too.)
+- **BBCRTUNSAVED** — Leaving the page after the title was changed by hand asks "Are you sure you want to continue without saving changes?", without a title, with "Cancel" and "Ok"; a click outside does not close it. Ok leaves; Cancel, the × and the Escape key stay. Only once the backend accepted the create does the page count as unchanged; after a refusal or no answer, leaving asks. Nothing is asked where the juicebox options set `unsaved_changes_guard` to false — from [juicebar.billboards#Requirements[BBUNSAVED]]
+
+## Tests
+
+- Opening `/main/billboards/billboard-wizard` shows the breadcrumb "Billboards" and "Create billboard" and an empty "Title:".
+- For an admin working in `en_GB`, creating "Sommer Märkte" sends the title `{"en_GB": "Sommer Märkte"}`, the slug `{"en_GB": "sommer-maerkte"}`, the staff member's organisation as `entity_id` and the header part `home` labelled "Home"; where the answer is a success, the listing opens and no notice shows.
+- Clicking "Create" before anything was typed sends nothing and shows "You must include title.".
+- Typing a title, emptying it and leaving the field shows "You must include title."; "Create" then sends nothing.
+- Clicking "Create" with a title calls `juicecommerce:billboards#createBillboard` once, with the data as its one argument.
+- Where the backend refuses the create, the error shows as an error, the page stays with its title, and leaving it then asks "Are you sure you want to continue without saving changes?".
+- A staff member without an organisation sends `entity_id` `5bcedfd587cfe0115c5df959`, and the signed-in staff member's object still has no organisation.
+- Typing a title and then opening the listing by its breadcrumb asks "Are you sure you want to continue without saving changes?"; Cancel stays on the page, Ok opens the listing.
+
+## Record: BillboardCreateData
+
+### Summary
+
+What the create page sends for the new billboard.
+
+### Schema
+
+```schema
+title: map(string) required
+slug: map(string) required
+entity_id: string ref(juicebar.core#Organisation.id)
+attributes: part(juicebar.billboards.create#BillboardCreateAttributes) required
+```
+
+### Constraints
+
+- `title` and `slug` hold one text, under the admin's language code.
+- `entity_id` is the staff member's organisation, else `5bcedfd587cfe0115c5df959`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.types.ts#BillboardCreateData` — as: model
+- provenance: inferred
+
+## Record: BillboardCreateAttributes
+
+### Summary
+
+The attributes a new billboard is created with.
+
+### Schema
+
+```schema
+headerComponents: list(part(juicebar.billboards.header#HeaderComponent)) required
+```
+
+### Constraints
+
+- `headerComponents` holds one part: `name` `home`, `label` "Home" under `en_GB` and under `de_DE`, without a type.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.types.ts#BillboardCreateAttributes` — as: model
+- provenance: inferred
+
+## View: BillboardCreatePage
+
+### Summary
+
+The page where staff create a billboard.
+
+### Display
+
+- The breadcrumb "Billboards" and "Create billboard", "Title:" and "Create", Enter in the field creating — [satisfies](aim:juicebar.billboards.create#Requirements[BBCRTPAGE]), [satisfies](aim:juicebar.billboards#Requirements[BBADDR])
+- "Title:" in the admin's language with its message "You must include title." — [satisfies](aim:juicebar.billboards.create#Requirements[BBCRTTITLE]), [satisfies](aim:juicebar#Requirements[LANG])
+- The question before leaving with the title changed — [satisfies](aim:juicebar.billboards.create#Requirements[BBCRTUNSAVED]), [satisfies](aim:juicebar.billboards#Requirements[BBUNSAVED])
+- The page's labels from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Create — [exposes](aim:juicebar.billboards.create#Operation:CreateBillboard)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/create/billboard-create.component.ts#BillboardCreateComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/guards/unsaved-changes.guard.ts#unsavedChangesGuard` — as: component
+- provenance: inferred
+
+## Operation: CreateBillboard
+
+### Summary
+
+A staff member creates a billboard from its title.
+
+### Input
+
+```schema
+data: part(juicebar.billboards.create#BillboardCreateData) required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- The title, the slug made from it, `entity_id` and the Home header part are sent; with the title empty nothing is sent and the field shows its message — [satisfies](aim:juicebar.billboards.create#Requirements[BBCRTSEND])
+- The data is sent with `juicecommerce:billboards#createBillboard`, as its one argument — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.create#Requirements[BBCRTSTORE])
+- Where the answer is a success, the page counts as unchanged and the listing opens without a notice; a refusal or no answer keeps the page and its changes, still counted as not saved, and shows the error as an error — [satisfies](aim:juicebar.billboards.create#Requirements[BBCRTDONE]), [satisfies](aim:juicebar.billboards.create#Requirements[BBCRTUNSAVED])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/create/billboard-create.component.ts#BillboardCreateComponent.create` — as: component
+- binds: `service:juicecommerce:billboards#createBillboard` — as: handler
+- provenance: inferred

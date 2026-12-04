@@ -51,7 +51,9 @@
           </button>
         </div>
       } @empty {
-        <p class="dt-list-empty">{{ emptyMessage() }}</p>
+        <p class="dt-list-empty" [attr.aria-busy]="loading() || null">
+          @if (loading()) { <app-progress-spinner class="dt-loading" [diameter]="24" /> } @else { {{ emptyMessage() }} }
+        </p>
       }
     </div>
   } @else if (phone()) {
@@ -142,7 +144,9 @@
         }
       </div>
     } @else {
-      <p class="dt-list-empty">{{ emptyMessage() }}</p>
+      <p class="dt-list-empty" [attr.aria-busy]="loading() || null">
+          @if (loading()) { <app-progress-spinner class="dt-loading" [diameter]="24" /> } @else { {{ emptyMessage() }} }
+        </p>
     }
   } @else {
   <table cdk-table [dataSource]="renderRows()" [trackBy]="trackRow" class="data-table" [style.min-width.px]="minTableWidth()">
@@ -220,7 +224,9 @@
         [class.dt-row--active]="activeId() != null && row?.row?.[idKey()] === activeId()"
         [attr.aria-current]="activeId() != null && row?.row?.[idKey()] === activeId() ? 'true' : null"></tr>
     <tr *cdkNoDataRow>
-      <td class="dt-empty-cell" [attr.colspan]="columnKeys().length">{{ emptyMessage() }}</td>
+      <td class="dt-empty-cell" [attr.colspan]="columnKeys().length" [attr.aria-busy]="loading() || null">
+        @if (loading()) { <app-progress-spinner class="dt-loading" [diameter]="24" /> } @else { {{ emptyMessage() }} }
+      </td>
     </tr>
   </table>
   }

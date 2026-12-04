@@ -98,13 +98,15 @@ export function moved<T>(rows: T[], index: number, direction: 'up' | 'down'): T[
  * not hold goes last.
  */
 export function storedOrder(offerArticles: unknown[] | undefined | null, listed: string[]): string[] {
-  const listedIds = new Set(listed.map(String));
+  // How many places each listed id takes: an id listed twice takes two of the places it holds, no more
+  const places = new Map<string, number>();
+  for (const id of listed.map(String)) places.set(id, (places.get(id) ?? 0) + 1);
   const queue = [...listed];
-  const placed = new Set<string>();
   const stored = (offerArticles ?? []).map(entry => {
     const id = String(entry);
-    if (!listedIds.has(id) || placed.has(id)) return id;
-    placed.add(id);
+    const left = places.get(id) ?? 0;
+    if (!left) return id;
+    places.set(id, left - 1);
     return queue.shift() ?? id;
   });
   return [...stored, ...queue];

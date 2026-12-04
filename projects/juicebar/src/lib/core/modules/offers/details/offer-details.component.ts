@@ -1,6 +1,6 @@
 import {Component, computed, inject, OnDestroy, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {ActivatedRoute, NavigationEnd, Router, RouterOutlet} from '@angular/router';
+import {ActivatedRoute, NavigationCancel, NavigationEnd, NavigationError, Router, RouterOutlet} from '@angular/router';
 import {filter} from 'rxjs';
 import {TabComponent, TabsComponent} from '../../../../ui-components';
 import {AutoLanguagePipe} from '../../../shared/pipes/auto-language.pipe';
@@ -70,13 +70,19 @@ export class OfferDetailsComponent implements OnDestroy {
       this.offerId.set(id);
       if (id) void this.load(id);
     });
+    // Also after a navigation that did not happen (a leave question answered Cancel): the tab clicked is unmarked again
     this.router.events
-      .pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed())
+      .pipe(
+        filter(event => event instanceof NavigationEnd || event instanceof NavigationCancel || event instanceof NavigationError),
+        takeUntilDestroyed(),
+      )
       .subscribe(() => this.syncTab());
     this.syncTab();
   }
 
   protected onTabChange(index: number): void {
+    // The tab marked follows the click, so that syncing back to the tab shown is a change the tab row sees
+    this.selectedTabIndex.set(index);
     const tab = this.tabs()[index];
     if (tab) void this.router.navigate([tab.route], {relativeTo: this.route});
   }

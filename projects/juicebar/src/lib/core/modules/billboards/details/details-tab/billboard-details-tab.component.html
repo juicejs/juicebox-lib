@@ -1,0 +1,158 @@
+@if (ready()) {
+  <app-card class="offer-card">
+    <form class="offer-card-form" [formGroup]="form" novalidate>
+      <app-form-field appearance="outline">
+        <app-label>{{ 'title' | translate }}:</app-label>
+        <input appInput type="text" formControlName="title" [placeholder]="'title' | translate" aria-required="true" />
+        @if (form.controls.title.touched && form.controls.title.errors?.['required']) {
+          <app-error>{{ 'you_must_include_a_title' | translate }}</app-error>
+        }
+      </app-form-field>
+
+      <div class="form-row form-row--quarters">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'categories' | translate }}:</app-label>
+          <app-select formControlName="categories" [multiple]="true" [clearable]="true" [searchable]="true" [bulkActions]="false"
+                      [placeholder]="'categories' | translate" [searchPlaceholder]="'categories' | translate">
+            @for (category of categoryOptions(); track category.id) {
+              <app-option [value]="category.id" [selectedLabel]="category.name">{{ category.label }}</app-option>
+            }
+          </app-select>
+        </app-form-field>
+
+        <div class="switch-field">
+          <span class="field-title" aria-hidden="true">{{ 'frontpage' | translate }}:</span>
+          <app-slide-toggle formControlName="selected">
+            <span class="visually-hidden">{{ 'frontpage' | translate }}</span>
+          </app-slide-toggle>
+        </div>
+
+        <div class="switch-field">
+          <span class="field-title" aria-hidden="true">{{ 'show_title' | translate }}:</span>
+          <app-slide-toggle formControlName="show_title">
+            <span class="visually-hidden">{{ 'show_title' | translate }}</span>
+          </app-slide-toggle>
+        </div>
+
+        <div class="switch-field">
+          <span class="field-title" aria-hidden="true">{{ 'public' | translate }}:</span>
+          <app-slide-toggle formControlName="public" (toggled)="switchPublic($event)">
+            <span class="visually-hidden">{{ 'public' | translate }}</span>
+          </app-slide-toggle>
+        </div>
+      </div>
+
+      <div class="form-row form-row--quarters">
+        <div class="switch-field">
+          <span class="field-title" aria-hidden="true">{{ 'preview' | translate }}:</span>
+          <app-slide-toggle formControlName="preview" (toggled)="switchPreview($event)">
+            <span class="visually-hidden">{{ 'preview' | translate }}</span>
+          </app-slide-toggle>
+          @if (endpoint) {
+            <p class="preview-text">
+              {{ 'previewed_billboard_example' | translate }}<br>
+              @if (previewLink(); as link) {
+                <a target="_blank" rel="noopener" [href]="link">{{ link }}</a>
+              } @else {
+                <span>{{ previewExample }}</span>
+              }
+            </p>
+          }
+        </div>
+
+        <div>
+          <app-form-field appearance="outline">
+            <app-label>{{ 'password' | translate }}:</app-label>
+            <input appInput type="text" formControlName="password" [placeholder]="'password' | translate" />
+          </app-form-field>
+          <p class="field-hint">{{ 'empty_field' | translate }}</p>
+        </div>
+      </div>
+
+      <!-- The contact, in the left half -->
+      <div class="contact">
+        <app-form-field appearance="outline">
+          <app-label>{{ 'name' | translate }}:</app-label>
+          <input appInput type="text" formControlName="name" [placeholder]="'name' | translate" />
+        </app-form-field>
+
+        <app-form-field appearance="outline">
+          <app-label>{{ 'vatid' | translate }}:</app-label>
+          <input appInput type="text" formControlName="vatid" [placeholder]="'vatid' | translate" />
+        </app-form-field>
+
+        <div class="form-row">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'phone' | translate }}:</app-label>
+            <input appInput type="text" formControlName="phone" [placeholder]="'phone' | translate" />
+          </app-form-field>
+          <app-form-field appearance="outline">
+            <app-label>{{ 'email' | translate }}:</app-label>
+            <input appInput type="text" formControlName="email" [placeholder]="'email' | translate" />
+          </app-form-field>
+        </div>
+
+        <div class="form-row">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'firstname' | translate }}:</app-label>
+            <input appInput type="text" formControlName="firstname" [placeholder]="'firstname' | translate" />
+          </app-form-field>
+          <app-form-field appearance="outline">
+            <app-label>{{ 'lastname' | translate }}:</app-label>
+            <input appInput type="text" formControlName="lastname" [placeholder]="'lastname' | translate" />
+          </app-form-field>
+        </div>
+
+        <div class="form-row">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'street' | translate }}:</app-label>
+            <input appInput type="text" formControlName="street" [placeholder]="'street' | translate" />
+          </app-form-field>
+          <app-form-field appearance="outline">
+            <app-label>{{ 'postcode' | translate }}:</app-label>
+            <input appInput type="text" formControlName="postcode" [placeholder]="'postcode' | translate" />
+          </app-form-field>
+        </div>
+
+        <div class="form-row">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'city' | translate }}:</app-label>
+            <input appInput type="text" formControlName="city" [placeholder]="'city' | translate" />
+          </app-form-field>
+          <app-form-field appearance="outline">
+            <app-label>{{ 'country' | translate }}:</app-label>
+            <app-select formControlName="country" [clearable]="true" [searchable]="true"
+                        [placeholder]="'country' | translate" [searchPlaceholder]="'country' | translate">
+              @for (country of countries; track country.code) {
+                <app-option [value]="country.code">{{ country.name }}</app-option>
+              }
+            </app-select>
+          </app-form-field>
+        </div>
+
+        <div class="form-row">
+          <app-form-field appearance="outline">
+            <app-label>{{ 'fax' | translate }}:</app-label>
+            <input appInput type="text" formControlName="fax" [placeholder]="'fax' | translate" />
+          </app-form-field>
+          <app-form-field appearance="outline">
+            <app-label>{{ 'select_location' | translate }}:</app-label>
+            <app-select formControlName="location" [multiple]="true" [clearable]="true" [searchable]="true" [bulkActions]="false"
+                        [placeholder]="'select_location' | translate" [searchPlaceholder]="'select_location' | translate">
+              @for (region of regionOptions(); track region.id) {
+                <app-option [value]="region.id">{{ region.name }}</app-option>
+              }
+            </app-select>
+          </app-form-field>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button app-button appearance="raised" color="primary" type="button"
+                [promiseBtn]="saving()" (click)="save()">
+          {{ 'save' | translate }}
+        </button>
+      </div>
+    </form>
+  </app-card>
+}

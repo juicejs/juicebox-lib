@@ -111,6 +111,8 @@ app-select {
   display: flex;
   flex-direction: column;
   min-width: 180px;
+  // Fills its overlay, which is at least as wide as the field
+  flex: 1 1 auto;
   max-height: 360px;
   overflow: hidden;
 }

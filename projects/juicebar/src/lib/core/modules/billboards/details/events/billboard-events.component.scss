@@ -1,0 +1,15 @@
+:host {
+  display: block;
+}
+
+// The arrows in the Index column, as compact as the row's action buttons
+.move-buttons {
+  display: inline-flex;
+  gap: 2px;
+  margin-block: -7px;
+  vertical-align: middle;
+}
+
+.struck {
+  text-decoration: line-through;
+}

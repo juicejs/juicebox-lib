@@ -688,3 +688,10 @@
 .clickable-row.dt-row--active:hover {
   background: var(--color-secondary-active-bg);
 }
+
+// The spinner shown in place of the empty message while the rows are read
+.dt-loading {
+  display: inline-flex;
+  justify-content: center;
+  width: 100%;
+}

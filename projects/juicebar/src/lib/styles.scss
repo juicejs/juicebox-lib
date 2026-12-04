@@ -1286,6 +1286,11 @@ html, body {
     padding-bottom: 0;
 }
 
+// A listing without filters starts with its table, right under the workspace bar: no empty band above it
+.parent.listing-page:has(> app-data-table:first-child) {
+    padding-top: 0;
+}
+
 // Read by assistive technology, not shown: e.g. what a tick or a cross in a table cell means
 .visually-hidden {
     position: absolute;

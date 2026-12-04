@@ -1,0 +1,63 @@
+<app-card class="offer-card">
+  <div class="offer-card-form">
+    <!-- The columns' headings; on a phone each field has its own name instead -->
+    <div class="header-grid header-headings" aria-hidden="true">
+      <span class="field-title">{{ 'headers' | translate }}</span>
+      <span></span>
+      <span class="field-title">{{ 'types' | translate }}</span>
+      <span class="field-title">{{ 'categories' | translate }}</span>
+    </div>
+
+    @for (row of rows(); track row.index) {
+      <div class="header-grid header-row">
+        <app-form-field appearance="outline">
+          <app-label class="visually-hidden row-label">{{ 'headers' | translate }}</app-label>
+          <input appInput type="text"
+                 [placeholder]="'header_component' | translate"
+                 [value]="row.label"
+                 [readOnly]="row.readOnly"
+                 (input)="setLabel(row.index, $any($event.target).value)" />
+        </app-form-field>
+
+        <div class="header-check">
+          @if (row.checkable) {
+            <app-checkbox [checked]="row.checked" (change)="toggle(row.index)">
+              <span class="visually-hidden">{{ row.label || ('header_component' | translate) }}</span>
+            </app-checkbox>
+          }
+        </div>
+
+        @if (!row.readOnly) {
+          <app-form-field appearance="outline">
+            <app-label class="visually-hidden row-label">{{ 'types' | translate }}</app-label>
+            <app-select [value]="row.type" [clearable]="true" [searchable]="true"
+                        [placeholder]="'select' | translate" [searchPlaceholder]="'select' | translate"
+                        (selectionChange)="setType(row.index, $event.value)">
+              @for (type of types; track type.value) {
+                <app-option [value]="type.value">{{ type.label | translate }}</app-option>
+              }
+            </app-select>
+          </app-form-field>
+
+          <app-form-field appearance="outline">
+            <app-label class="visually-hidden row-label">{{ 'categories' | translate }}</app-label>
+            <app-select [value]="row.category" [clearable]="true" [searchable]="true"
+                        [placeholder]="'select' | translate" [searchPlaceholder]="'select' | translate"
+                        (selectionChange)="setCategory(row.index, $event.value)">
+              @for (category of categoryOptions(); track category.id) {
+                <app-option [value]="category.id">{{ category.name }}</app-option>
+              }
+            </app-select>
+          </app-form-field>
+        }
+      </div>
+    }
+
+    <div class="form-actions">
+      <button app-button appearance="raised" color="primary" type="button"
+              [disabled]="typeMissing()" [promiseBtn]="saving()" (click)="save()">
+        {{ 'save' | translate }}
+      </button>
+    </div>
+  </div>
+</app-card>

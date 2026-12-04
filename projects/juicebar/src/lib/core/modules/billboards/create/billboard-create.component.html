@@ -1,0 +1,20 @@
+<div class="parent">
+  <app-card class="article-card">
+    <form class="article-card-form"[formGroup]="form" (keydown.enter)="onEnter($event)" novalidate>
+      <app-form-field appearance="outline">
+        <app-label>{{ 'title' | translate }}:</app-label>
+        <input appInput type="text" formControlName="title" [placeholder]="'title' | translate" aria-required="true">
+        @if (form.controls.title.touched && form.controls.title.errors?.['required']) {
+          <app-error>{{ 'must_include_title' | translate }}.</app-error>
+        }
+      </app-form-field>
+
+      <div class="form-actions">
+        <button #createButton app-button appearance="raised" color="primary" type="button"
+                [promiseBtn]="sending()" (click)="create()">
+          {{ 'create' | translate }}
+        </button>
+      </div>
+    </form>
+  </app-card>
+</div>

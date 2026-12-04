@@ -1,0 +1,12 @@
+<app-tabs [selectedIndex]="selectedTabIndex()" (selectedIndexChange)="onTabChange($event)">
+  @for (tab of tabs; track tab.route) {
+    <app-tab [label]="tab.label" />
+  }
+</app-tabs>
+
+<div class="parent billboard-tab">
+  <!-- One outlet per billboard: the tabs are created anew when another billboard is opened -->
+  @for (id of [billboardId()]; track id) {
+    <router-outlet />
+  }
+</div>

@@ -1,0 +1,24 @@
+<app-dialog-title>
+  {{ (data.time ? 'edit' : 'add') | translate }} {{ 'time' | translate }} - {{ data.weekday | translate }}
+</app-dialog-title>
+
+<app-dialog-content>
+  <form class="time-fields" [formGroup]="form">
+    <div class="time-field" role="group" aria-labelledby="opening-time-from">
+      <span class="field-title" id="opening-time-from">{{ 'time_from' | translate }}:</span>
+      <app-timepicker formControlName="from" />
+    </div>
+    <div class="time-field" role="group" aria-labelledby="opening-time-to">
+      <span class="field-title" id="opening-time-to">{{ 'time_to' | translate }}:</span>
+      <app-timepicker formControlName="till" />
+    </div>
+  </form>
+</app-dialog-content>
+
+<app-dialog-actions align="end">
+  <button app-button type="button" (click)="cancel()">{{ 'cancel' | translate }}</button>
+  <button app-button appearance="raised" color="primary" type="button"
+          [disabled]="form.invalid" [promiseBtn]="savePromise()" (click)="save()">
+    {{ 'save' | translate }}
+  </button>
+</app-dialog-actions>

@@ -260,6 +260,11 @@ export type OffersCustomization = ModuleCustomization;
 
 export const OFFERS_CUSTOMIZATION = new InjectionToken<OffersCustomization>('OFFERS_CUSTOMIZATION');
 
+/** The Billboards module has no options of its own yet */
+export type BillboardsCustomization = ModuleCustomization;
+
+export const BILLBOARDS_CUSTOMIZATION = new InjectionToken<BillboardsCustomization>('BILLBOARDS_CUSTOMIZATION');
+
 export interface JuicebarFeature {
   routes: Routes;
   providers: EnvironmentProviders;

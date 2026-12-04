@@ -1,0 +1,8 @@
+<app-media
+  [collection]="'billboards'"
+  [reference]="billboardId"
+  [model]="record()"
+  (saved)="mediaAdded($event)"
+  (removed)="mediaRemoved($event)"
+  (updated)="mediaUpdated($event)"
+/>

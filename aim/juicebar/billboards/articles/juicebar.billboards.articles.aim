@@ -1,0 +1,188 @@
+---
+aim: juicebar.billboards.articles
+kind: intent
+parent: juicebar.billboards
+approved_by: Mario
+approved_at: 2026-12-03
+---
+
+# Billboard articles
+
+## Summary
+
+The Articles tab of an opened billboard: the articles the billboard groups, by name, each with a button that takes it out of the billboard. "Add" opens the "Add article" dialog, where staff search articles of type `product` and choose several to add. Nothing on the tab checks a permission, nothing asks first and no notice shows. The billboards service also keeps the old route call that takes an article out, which no screen uses.
+
+## Requirements
+
+- **BBARTLOAD** — Opening the tab reads the billboard (`juicecommerce:billboards#fetchOne`, with no options) and then each of its `articles` with the articles service (`juicecommerce:articles#fetchById`), all at once, and lists them in the order of the billboard's `articles`; an article that cannot be read is left out. Where the billboard cannot be read, nothing is listed and no breadcrumb is set. While they are read, the list shows a spinner in place of "No data to display", and the bins are off (on the owner's request of 2026-12-03). (Fixed on the owner's ruling of 2026-12-03: the old tab listed the articles in the order the answers arrived, and a refused read as an empty row.) — from: the owner, 2026-12-04
+- **BBARTCRUMB** — Once the billboard is read, the breadcrumb shows "Billboards" (the dictionary's `billboards`), linking to `/main/billboards`, and the billboard's title in the admin's language, empty where it has none, as the other tabs do. (Fixed on the owner's ruling of 2026-12-03: the old tab wrote "Billboards" in English in every language and linked to `/main/billboard`, which is no address.)
+- **BBARTCOLS** — The list shows all the articles on one page, in two columns: "Name", the article's name in the admin's language, else its name in the first language it has; and "Action", with a bin button. Clicking a column's header sorts nothing.
+- **BBARTREMOVE** — The bin takes the article off the list at once, without a question, and then sends `juicecommerce:billboards#deleteArticle` with the billboard and the article. No notice shows, the answer is not looked at and the tab is not read again.
+- **BBARTADD** — "Add", above the list, opens the dialog "Add article"; a click outside and the Escape key do not close it. On opening, the dialog reads the billboard twice and the articles: it posts to `/juicebox/articles/search/0/10` the query `property` `name`, `fullText` true, the admin's language and the term "" (empty), with the options of the admin's language and `type` `product`, and offers the answer's `items`. Each key typed in the field reads them again in the same way, with the field's text as the term, and reads the billboard again; the articles chosen stay chosen. The field, with the placeholder "Article", takes several articles. Offered and chosen articles show by their name in the admin's language after that language's code in brackets, such as "[EN]", else by their name in their first language after its code, else as "Missing name translation". Each chosen article has its own × that unchooses it, and the field's × unchooses them all. Articles the billboard already holds are offered but off: they cannot be chosen. (Fixed on the owner's ruling of 2026-12-03: the old dialog searched with the key event in place of the text, cleared the choice at each key by reading the billboard into it again, gave a chosen article no × of its own because two templates claimed its place, and looked for the billboard's articles in the whole answer of its read, so it never found them and offered them as choosable.)
+- **BBARTADDSEND** — The dialog's "Add" does nothing until an article is chosen; once one was, it works even with every article unchosen again. It spins and sends `addtoBillboard` with the billboard's id and `{article: <the chosen articles' ids>}`. No notice shows and the answer is not looked at. The dialog adds the chosen ids to the billboard's `articles` as it read them, each as its own entry, and hands that list back to the tab, which lists the billboard's articles followed by the added ones, each read with `juicecommerce:articles#fetchById` as on opening. The dialog stays open, reads the billboard and the articles again as on opening, and its choice is cleared. "Cancel" and the × close the dialog; closing reads nothing again. (Fixed on the owner's ruling of 2026-12-03: the old dialog sent no billboard id, because it took the id from the whole answer of its read, and pushed the chosen ids as one entry, so the tab emptied its list and read them as one id.)
+- **BBARTPERM** — The tab shows to staff with `billboards:role#article`, as BBTABS says. On the tab and in the dialog nothing checks a permission: "Add", the dialog's "Add" and the bins are on for every staff member who opens the tab — from [juicebar.billboards#Requirements[BBROLE]]
+- **BBARTLEAVE** — Leaving the tab never asks about changes not saved: every change is sent at once — from [juicebar.billboards#Requirements[BBUNSAVED]]
+- **BBARTCALL** — The billboards service keeps the old call `deleteArticle(billboardId, articleId)`, sent as `DELETE /juicebox/billboards/articles/:id/:articleId`, which returns the backend's answer. No screen uses it; the tab takes articles out through the `juicecommerce:billboards` service.
+
+## Tests
+
+- A billboard with three articles lists their names under "Name", in the billboard's order, each with a bin under "Action"; an article that cannot be read is left out.
+- An article named only in `de_DE` shows its German name to an admin working in `en_GB`.
+- The bin of an article takes it off the list at once, asks nothing, shows no notice and sends `deleteArticle` with the billboard's and the article's ids.
+- After opening the tab, the breadcrumb shows "Billboards", leading to `/main/billboards`, and the billboard's title.
+- "Add" opens "Add article"; pressing Escape or clicking outside leaves it open.
+- On opening, "Add article" posts to `/juicebox/articles/search/0/10` with the term "" and `type` `product`, and offers the articles answered.
+- Typing "mug" in the field sends the search again with the term "mug"; the articles chosen before stay chosen.
+- In "Add article", the billboard's own articles are offered but off; each chosen article has its own ×.
+- Choosing two articles and clicking the dialog's "Add" sends `addtoBillboard` with the billboard's id and `{article: [both ids]}`; the dialog stays open and its choice is cleared.
+- After the dialog's "Add", the tab lists the billboard's articles followed by the two added ones, each read with `fetchById` by its own id.
+- "Cancel" closes "Add article" and the tab's list stays as it was.
+- A staff member without `billboards:role#update` sees "Add" and the bins on.
+
+## View: BillboardArticlesTab
+
+### Summary
+
+The Articles tab of an opened billboard.
+
+### Display
+
+- The billboard and its articles, each read on opening, in the billboard's order, an article that cannot be read left out — [reads](aim:juicebar.billboards#Record:Billboard), [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTLOAD])
+- The breadcrumb "Billboards" and the billboard's title — [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTCRUMB])
+- "Name" and "Action", all articles on one page — [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTCOLS]), [satisfies](aim:juicebar#Requirements[UILABELS]), [satisfies](aim:juicebar#Requirements[LANG])
+- The tab, shown as BBTABS says, with "Add" and the bins on for every staff member who opens it — [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTPERM]), [satisfies](aim:juicebar.billboards#Requirements[BBTABS])
+- No question about changes not saved — [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTLEAVE]), [satisfies](aim:juicebar.billboards#Requirements[BBUNSAVED])
+
+### Actions
+
+- Add — [navigates](aim:juicebar.billboards.articles#View:AddArticleDialog)
+- Remove — [exposes](aim:juicebar.billboards.articles#Operation:RemoveArticleFromBillboard)
+
+### Layout
+
+- "Add" in a bar above the list; the bin in each row's Action column.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/articles/billboard-articles.component.ts#BillboardArticlesComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/data-table/data-table.component.ts#DataTableComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.get` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.service.ts#ArticlesService.get` — as: component
+- binds: `service:juicecommerce:billboards#fetchOne` — as: handler
+- binds: `service:juicecommerce:articles#fetchById` — as: handler
+- provenance: inferred
+
+## View: AddArticleDialog
+
+### Summary
+
+The dialog that searches articles of type `product` and adds the chosen ones to the billboard.
+
+### Display
+
+- "Add article", the field "Article" with the articles found, the billboard's own ones off, each chosen one with its own ×, "Cancel" and "Add" — [reads](aim:juicebar.articles#Record:Article), [reads](aim:juicebar.billboards#Record:Billboard), [invokes](aim:juicebar.articles#Capability:ArticleRoutes), [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTADD]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The spinner on "Add" while it sends, and the choice cleared afterwards — [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTADDSEND])
+
+### Actions
+
+- Add — [exposes](aim:juicebar.billboards.articles#Operation:AddArticlesToBillboard)
+- Cancel — [navigates](aim:juicebar.billboards.articles#View:BillboardArticlesTab)
+
+### Layout
+
+- A small dialog: the field fills it; "Cancel" and "Add" at its foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/articles/add-article-dialog.component.ts#AddArticleDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/select/select.component.ts#SelectComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/articles/articles.service.ts#ArticlesService.search` — as: component
+- binds: `POST /juicebox/articles/search/:page/:pageSize` — as: handler
+- binds: `service:juicecommerce:billboards#fetchOne` — as: handler
+- provenance: inferred
+
+## Operation: AddArticlesToBillboard
+
+### Summary
+
+A staff member adds the chosen articles to the billboard from the "Add article" dialog.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+article: list(ref(juicebar.articles#Article.id)) required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- `addtoBillboard` is sent with the billboard's id and `{article: <the chosen ids>}`; the answer is not looked at and no notice shows — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTADDSEND])
+- The tab lists the billboard's articles followed by the added ones, each as its own entry, read with `fetchById`; the dialog stays open, reads again as on opening and clears its choice — [reads](aim:juicebar.articles#Record:Article), [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTADDSEND])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/articles/add-article-dialog.component.ts#AddArticleDialogComponent.add` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.addtoBillboard` — as: component
+- binds: `service:juicecommerce:billboards#addtoBillboard` — as: handler
+- provenance: inferred
+
+## Operation: RemoveArticleFromBillboard
+
+### Summary
+
+A staff member takes an article out of the billboard.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+articleId: string required ref(juicebar.articles#Article.id)
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- The article is taken off the list at once, without a question; then `deleteArticle` is sent with the billboard's and the article's ids — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTREMOVE])
+- No notice shows, the answer is not looked at and the tab is not read again — [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTREMOVE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/articles/billboard-articles.component.ts#BillboardArticlesComponent.remove` — as: component
+- binds: `service:juicecommerce:billboards#deleteArticle` — as: handler
+- provenance: inferred
+
+## Operation: DeleteArticleByRoute
+
+### Summary
+
+A module of the project takes an article out of a billboard through the backend's HTTP route, with the billboards service.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+articleId: string required ref(juicebar.articles#Article.id)
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- `DELETE /juicebox/billboards/articles/:id/:articleId` is sent for the billboard and the article, and the backend's answer is returned — [invokes](aim:juicebar.billboards#Capability:BillboardRoutes), [satisfies](aim:juicebar.billboards.articles#Requirements[BBARTCALL])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.deleteArticle` — as: component
+- binds: `DELETE /juicebox/billboards/articles/:id/:articleId` — as: handler
+- provenance: inferred

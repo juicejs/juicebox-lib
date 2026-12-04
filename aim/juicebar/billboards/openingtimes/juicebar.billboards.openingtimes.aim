@@ -1,0 +1,258 @@
+---
+aim: juicebar.billboards.openingtimes
+kind: intent
+parent: juicebar.billboards
+approved_by: Mario
+approved_at: 2026-12-03
+---
+
+# Billboard opening times
+
+## Summary
+
+A billboard's opening times, shown on the Content tab's "Opening Times" sub-tab and at their own address. The times are listed per weekday, Monday to Sunday; staff add a time to a day, change one or remove one, each sent at once. Under the days, a rich text editor holds the billboard's additional opening times text in the admin's language, at most 400 characters, with its own "Save". At its own address nothing asks about changes not saved; on the Content tab a text not saved counts for the tab's question.
+
+## Requirements
+
+- **BBTIMEPLACE** — The opening times show on the Content tab's "Opening Times" sub-tab and at `/main/billboards/details/:id/opening-times-billboards`, which no tab leads to. In both places they are the opening times of the billboard of the address — from [juicebar.billboards#Requirements[BBTABS]]
+- **BBTIMELOAD** — The page reads the billboard (`juicecommerce:billboards#fetchOne`, with no options). It shows seven days side by side, in this order: "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" and "Sunday". Each day lists the times under it in the billboard's `attributes.openingTimes` (`monday` … `sunday`), in the order read, each as its from and its to side by side, such as "08:00" and "12:00", with an edit button (a pencil) and a remove button (a bin) under them; under the day's times stands "Add". A billboard without opening times shows no times; a day whose entry holds no list of times, such as opening times read as texts per language, shows none for that day. "Add" shows under every day in any case.
+- **BBTIMECRUMB** — Once the billboard is read, the page sets the breadcrumb to "Billboards" (the dictionary's `billboards`), linking to `/main/billboards`, and the billboard's title in the admin's language, as the other tabs do; on the Content tab this is the sub-tab's breadcrumb too. (Fixed on the owner's ruling of 2026-12-03: at its own address the old page set "@profile" and "@schedule", labels not in the dictionary, with an empty link.) — from [juicebar#Requirements[UILABELS]]
+- **BBTIMEDIALOG** — "Add" under a day opens the dialog "Add Time - " followed by the day, such as "Add Time - Monday"; a time's pencil opens it as "Edit Time - " followed by the day, with the label `edit` ("Edit"). A click outside and the Escape key close it. (Fixed on the owner's ruling of 2026-12-03: the old dialog's label `edit` was not in the dictionary and showed as "@edit Time - ".) It shows "Time from:" and "Time to:", side by side, each a time of hours and minutes in 24 hours with an up and a down arrow for each. A new time starts at 00:00 for both; an edited one at its from and its to. At its foot stand "Cancel" and "Save", and an × at its head.
+- **BBTIMESAVE** — "Save" spins while it saves. It writes both times as `HH:MM`, with a leading zero where needed, and sends `manageOpeningTimes` for the billboard: for a new time `newTime` with the from, the to and an empty `size` and `volume`, and the `weekday`; for an edited one `editTime` with the from, the to and the time's `size` and `volume` as it was read, the `weekday`, and `time`, the time as listed. Where the answer is a success, the dialog closes and the page reads the billboard again. Where it is not, or no answer comes, the error shows as an error notice and the dialog stays open, "Save" on again. "Cancel", the ×, a click outside and the Escape key close the dialog without sending, and the page reads the billboard again. (Fixed on the owner's ruling of 2026-12-03: the old dialog showed the browser's alert "Invalid times" and closed anyway, and a close by a click outside or the Escape key was not handled, so nothing was read again.) — from: the owner, 2026-12-03
+- **BBTIMERULES** — The page checks no time before it sends it: a new or edited time whose from lies after its to, or that overlaps another time of the day, is sent as it is, and a removed time is sent as listed.
+- **BBTIMEREMOVE** — The bin removes the time without a question: it sends `manageOpeningTimes` for the billboard with `removeTime`, the time as listed, and the `weekday`, and once the backend has answered takes the time off the day's list, whatever the answer. No notice shows and the billboard is not read again. While the call runs, every pencil and bin on the page spins and is off.
+- **BBTIMETEXT** — Under the days stand "Additional info opening times (400 characters max.):" and a rich text editor, shown once the backend has answered the read of the billboard, holding the billboard's `attributes.additionalTimesText` in the admin's language, empty where it has none. The editor is set up as the Content tab's editors are. While its text, counted as HTML, is longer than 400 characters, "Too many characters" (written as it stands) shows under it in red, and "Save" sends nothing. Otherwise "Save" spins and, 0.3 seconds later, sends `updateBillboard` with `attributes.additionalTimesText.<admin's language>` set to the editor's text. Where the answer is a success, "Success" shows as a success and the text counts as saved; otherwise nothing shows and it still counts as not saved. The page is not read again — from [juicebar#Requirements[LANG]]
+- **BBTIMEUPLOAD** — In both places, once the billboard is read, the editor's image button uploads to the billboard's own editor image route, `/juicebox/billboards/upload-image/<billboardId>`, for this editor only, as `juicebar.billboards.content` says for the Content tab's editors. (Fixed on the owner's ruling of 2026-12-03: at its own address the old page set a key the editor ignores, so an image went to the route the editor screen opened last had put in the shared editor setting, or nowhere.)
+- **BBTIMEPERM** — No control on the page checks a permission — from [juicebar.billboards#Requirements[BBROLE]]
+- **BBTIMELEAVE** — At its own address, leaving the page never asks about changes not saved. On the Content tab, a change of the additional opening times text not yet saved counts for the tab's question, as `juicebar.billboards.content` says (BBCONTLEAVE). (Fixed on the owner's ruling of 2026-12-03: on the Content tab the old question did not see the page's form.) — from [juicebar.billboards#Requirements[BBUNSAVED]]
+
+## Tests
+
+- `/main/billboards/details/<id>/opening-times-billboards` shows the days "Monday" to "Sunday", each with "Add", and the breadcrumb "Billboards" and the billboard's title, leading to `/main/billboards`.
+- A billboard with `attributes.openingTimes.monday` holding 08:00–12:00 and 14:00–18:00 shows both under "Monday", in that order.
+- A billboard whose `attributes.openingTimes` holds only `en_GB` and `de_DE` texts shows no times, and "Add" under every day.
+- "Add" under "Tuesday" opens "Add Time - Tuesday" with both times at 00:00; setting 9:05 and 17:30 and clicking "Save" sends `newTime` `{from: "09:05", to: "17:30"}` with `weekday` `tuesday`; where the answer is a success, the dialog closes and the billboard is read again.
+- Where the backend's answer to a new time is not a success, its error shows as an error notice, no browser alert shows, and the dialog stays open.
+- Saving a new time from 18:00 to 09:00 sends it as it is.
+- The pencil of 08:00–12:00 on "Monday" opens "Edit Time - Monday" at 08:00 and 12:00; saving 07:00–12:00 sends `editTime` `{from: "07:00", to: "12:00"}` with `time` `{from: "08:00", to: "12:00"}`.
+- The bin of a time sends `removeTime` with the time, asks nothing, takes the time off the list when the backend answers and shows no notice.
+- Pressing Escape or clicking outside the dialog closes it and reads the billboard again, as "Cancel" does.
+- A text of 401 characters shows "Too many characters" and "Save" sends nothing; a shorter one is sent as `attributes.additionalTimesText.<language>` and shows "Success".
+- At the page's own address, changing the text and leaving asks nothing; on the Content tab, changing it and opening the Details tab asks.
+- At the page's own address, inserting an image into the text uploads it to `/juicebox/billboards/upload-image/<id>`.
+
+## Record: OpeningTime
+
+### Summary
+
+One opening time of a billboard on a weekday.
+
+### Schema
+
+```schema
+from: string required
+to: string required
+```
+
+### Constraints
+
+- `from` and `to` are times of day as `HH:MM`, in 24 hours.
+- A billboard's opening times are in its `attributes.openingTimes`, a list of them under each weekday's key: `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday` and `sunday`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.types.ts#BillboardOpeningTime` — as: model
+- provenance: inferred
+
+## View: OpeningTimes
+
+### Summary
+
+A billboard's opening times per weekday and its additional opening times text.
+
+### Display
+
+- The opening times of the billboard of the address, on the Content tab and at their own address — [reads](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMEPLACE]), [satisfies](aim:juicebar.billboards#Requirements[BBTABS])
+- The days "Monday" to "Sunday", each with its times, a pencil and a bin on each, and "Add" — [reads](aim:juicebar.billboards.openingtimes#Record:OpeningTime), [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMELOAD]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The breadcrumb "Billboards" and the billboard's title — [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMECRUMB])
+- The spinning, switched-off pencils and bins while a time is being removed — [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMEREMOVE])
+- "Additional info opening times (400 characters max.):", its editor, "Too many characters" and "Save" — [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMETEXT]), [satisfies](aim:juicebar#Requirements[LANG])
+- The editor's image button, uploading to the billboard's own editor image route — [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMEUPLOAD])
+- Every control on for every staff member who sees the page — [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMEPERM])
+- No question at the page's own address; on the Content tab, the text not saved counting for the tab's question — [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMELEAVE]), [satisfies](aim:juicebar.billboards#Requirements[BBUNSAVED])
+
+### Actions
+
+- Add — [navigates](aim:juicebar.billboards.openingtimes#View:OpeningTimeDialog)
+- Edit — [navigates](aim:juicebar.billboards.openingtimes#View:OpeningTimeDialog)
+- Remove — [exposes](aim:juicebar.billboards.openingtimes#Operation:RemoveOpeningTime)
+- Save — [exposes](aim:juicebar.billboards.openingtimes#Operation:SaveAdditionalTimesText)
+- Insert image — [exposes](aim:juicebar.billboards.content#Operation:UploadBillboardEditorImage)
+
+### Layout
+
+- The seven days in a row across the page, each a box with its name in bold on top, its times under it and "Add" at its foot, the width of the box. Under the days, the label and the editor over two thirds of the width, "Too many characters" under the editor and "Save" under it on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/opening-times/billboard-opening-times.component.ts#BillboardOpeningTimesComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/rich-text-editor/rich-text-editor.component.ts#RichTextEditorComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.get` — as: component
+- binds: `service:juicecommerce:billboards#fetchOne` — as: handler
+- provenance: inferred
+
+## View: OpeningTimeDialog
+
+### Summary
+
+The dialog that adds an opening time to a weekday or changes one.
+
+### Display
+
+- "Add Time - " or "Edit Time - " and the day, "Time from:" and "Time to:" in hours and minutes, "Cancel" and "Save" — [reads](aim:juicebar.billboards.openingtimes#Record:OpeningTime), [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMEDIALOG]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The answer's error as an error notice where it is not a success, the dialog staying open; the billboard read again whenever the dialog closes — [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMESAVE])
+
+### Actions
+
+- Save, for a new time — [exposes](aim:juicebar.billboards.openingtimes#Operation:AddOpeningTime)
+- Save, for an edited time — [exposes](aim:juicebar.billboards.openingtimes#Operation:EditOpeningTime)
+- Cancel — [navigates](aim:juicebar.billboards.openingtimes#View:OpeningTimes)
+
+### Layout
+
+- "Time from:" on the left half and "Time to:" on the right; "Cancel" and "Save" at the foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/opening-times/add-opening-time-dialog.component.ts#AddOpeningTimeDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/timepicker/timepicker.component.ts#TimepickerComponent` — as: component
+- provenance: inferred
+
+## Operation: AddOpeningTime
+
+### Summary
+
+A staff member adds an opening time to a weekday of a billboard.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+weekday: string required
+newTime: part(juicebar.billboards.openingtimes#OpeningTime) required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- `manageOpeningTimes` is sent for the billboard with `newTime`, its from and its to as `HH:MM`, and the `weekday`, without a check — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMERULES])
+- Where the answer is a success, the dialog closes and the billboard is read again; otherwise the error shows as an error notice and the dialog stays open — [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMESAVE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/opening-times/add-opening-time-dialog.component.ts#AddOpeningTimeDialogComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.manageOpeningTimes` — as: component
+- binds: `service:juicecommerce:billboards#manageOpeningTimes` — as: handler
+- provenance: inferred
+
+## Operation: EditOpeningTime
+
+### Summary
+
+A staff member changes an opening time of a weekday of a billboard.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+weekday: string required
+time: part(juicebar.billboards.openingtimes#OpeningTime) required
+editTime: part(juicebar.billboards.openingtimes#OpeningTime) required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- `manageOpeningTimes` is sent for the billboard with `editTime`, its from and its to as `HH:MM`, the `weekday` and `time`, the time as listed, without a check — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMERULES])
+- Where the answer is a success, the dialog closes and the billboard is read again; otherwise the error shows as an error notice and the dialog stays open — [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMESAVE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/opening-times/add-opening-time-dialog.component.ts#AddOpeningTimeDialogComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.manageOpeningTimes` — as: component
+- binds: `service:juicecommerce:billboards#manageOpeningTimes` — as: handler
+- provenance: inferred
+
+## Operation: RemoveOpeningTime
+
+### Summary
+
+A staff member removes an opening time from a weekday of a billboard.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+weekday: string required
+removeTime: part(juicebar.billboards.openingtimes#OpeningTime) required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- `manageOpeningTimes` is sent for the billboard with `removeTime`, the time as listed, and the `weekday` — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMERULES])
+- The time is taken off the list on the page whatever the answer; no notice shows and the billboard is not read again — [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMEREMOVE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/opening-times/billboard-opening-times.component.ts#BillboardOpeningTimesComponent.removeTime` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.manageOpeningTimes` — as: component
+- binds: `service:juicecommerce:billboards#manageOpeningTimes` — as: handler
+- provenance: inferred
+
+## Operation: SaveAdditionalTimesText
+
+### Summary
+
+A staff member saves the billboard's additional opening times text in the admin's language.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+language: string required
+text: string
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Expects
+
+- The text, counted as HTML, is at most 400 characters long.
+
+### Ensures
+
+- `updateBillboard` is sent for the billboard with `attributes.additionalTimesText.<language>` set to the text — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMETEXT]), [satisfies](aim:juicebar#Requirements[LANG])
+- It is sent 0.3 seconds after the click; "Success" shows where the answer is a success, which makes the text count as saved, nothing otherwise, and the page is not read again — [satisfies](aim:juicebar.billboards.openingtimes#Requirements[BBTIMETEXT])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/opening-times/billboard-opening-times.component.ts#BillboardOpeningTimesComponent.saveText` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.updateBillboard` — as: component
+- binds: `service:juicecommerce:billboards#updateBillboard` — as: handler
+- provenance: inferred

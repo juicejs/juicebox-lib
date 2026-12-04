@@ -1,0 +1,127 @@
+---
+aim: juicebar.billboards.header
+kind: intent
+parent: juicebar.billboards
+approved_by: Mario
+approved_at: 2026-12-03
+---
+
+# Billboard header
+
+## Summary
+
+The Header page of a billboard, at its address only: the header parts the billboard's page shows (Home, Articles, Offers, Categories and About us). Staff tick the parts the billboard shows, rename Articles, Offers and Categories, give each of those three a type and a category, and send them as the billboard's `attributes.headerComponents`, without a notice. Leaving with changes not saved asks first.
+
+## Requirements
+
+- **BBHDRPAGE** — The Header page opens only at `/main/billboards/details/<id>/header-billboards`; no tab leads to it, and it shows under the billboard's tabs with none of them marked. It reads the billboard, then the first 100 categories, asked for without a filter, and keeps those without a parent. Where the billboard cannot be read, the page shows the five parts with none ticked and no categories, and sets no breadcrumb — from [juicebar.billboards#Requirements[BBTABS]]
+- **BBHDRPARTS** — The page lists five header parts, in this order: `home`, `first`, `second`, `third` and `about`, labelled "Home", "Articles", "Offers", "Categories" and "About us" in `en_GB` and "Home", "Articles", "Offers", "Kategorien" and "Über uns" in `de_DE`. Where the billboard read has a part of the same name in `attributes.headerComponents`, the row shows that part, with its label, type and category, and counts it as kept. A billboard without a `home` part gets one added, labelled "Home" in `en_GB` and `de_DE`, with the type labelled "Home" linking to `/home`. Parts the billboard has under other names are not shown and are sent back as they are.
+- **BBHDRROW** — Under the headings "Headers", "Types" and "Categories" each part is a row: a text field with the placeholder "Header Component" (written as it stands) holding the part's label in the admin's language, read-only for Home and About us, and empty where the label has no text in that language; a checkbox, for every part but Home, ticked where the part is kept; and, for Articles, Offers and Categories only, a choice under "Types" of "Articles", "Offers" and "Categories" (written as they stand) and a choice under "Categories" of the categories without a parent, by name, holding the category's id. Both choices have the placeholder "Select", search what is typed and can be cleared.
+- **BBHDRTOGGLE** — Ticking a part adds it, with its label, type and category as the row shows them, at the end of the billboard's header parts; unticking takes the billboard's part of that name out. A row's label, type and category stay with the part and are saved with it while it is ticked.
+- **BBHDRSAVE** — "Save", at the foot on the right, is off while one of the billboard's header parts other than Home and About us is kept as ticked (`selected`) without a type, and on otherwise for every staff member. It sends only the billboard's header parts, as `attributes.headerComponents`, in their order, each with its name, label, type, category and `selected`. It spins and is off until the backend answers. Where the answer is a success, no notice shows, the page is not read again and it counts as unchanged. Where the backend refuses it, or the call fails, the spinner stops, "Save" is on again and the error shows as an error (for want of a permission, "Missing Permission" with the role); the changes still count as not saved. (Fixed on the owner's ruling of 2026-12-03: a failed call left the old "Save" spinning and off.) — from [juicebar.billboards#Requirements[BBROLE]]
+- **BBHDRCRUMB** — Once the billboard is read, the breadcrumb shows "Billboards", linking to `/main/billboards`, and the billboard's title in the admin's language.
+- **BBHDRLEAVE** — Leaving the page after a label, a checkbox, a type or a category was changed by hand, and before a save the backend accepted, asks "Are you sure you want to continue without saving changes?", without a title, with "Cancel" and "Ok"; a click outside does not close it. Ok leaves; Cancel, the × and the Escape key stay. Nothing is asked where the juicebox options set `unsaved_changes_guard` to false. (Fixed on the owner's ruling of 2026-12-03: the old question watched a form that none of the page's fields belonged to, so it never asked.) — from [juicebar.billboards#Requirements[BBUNSAVED]]
+
+## Tests
+
+- No tab leads to the Header page; `/main/billboards/details/<id>/header-billboards` opens it under the tabs.
+- A billboard read with only the `home` part shows Home read-only and without a checkbox, and Articles, Offers, Categories and About us unticked, labelled "Articles", "Offers", "Categories" and "About us" for an admin working in `en_GB`.
+- A billboard read with `{"name": "second", "label": {"en_GB": "Deals"}, "type": "Offers"}` shows the Offers row as "Deals", ticked, with the type "Offers".
+- Ticking Articles without choosing a type turns "Save" off; choosing "Articles" turns it on again.
+- Renaming Articles to "Shop", ticking it, choosing the type "Articles" and a category, and saving sends that part with the label "Shop", the type, the category's id and `selected` true, after the parts already kept.
+- Unticking a kept part and saving sends the header parts without it.
+- The "Categories" choice offers only categories without a parent among the first 100.
+- A save the backend accepts shows no notice; a refused or failed one stops the spinner, turns "Save" on again and shows the error as an error.
+- Changing a label and opening the Details tab asks "Are you sure you want to continue without saving changes?"; after a save the backend accepted, it asks nothing; after a refused one, it asks.
+
+## Record: HeaderComponent
+
+### Summary
+
+One header part of a billboard, in its `attributes.headerComponents`.
+
+### Schema
+
+```schema
+name: string required
+label: map(string)
+selected: boolean
+type: string
+category: string ref(juicebar.categories#Category.id)
+```
+
+### Constraints
+
+- `name` is `home`, `first`, `second`, `third` or `about` for the parts the page shows.
+- `label` holds one text per language code, such as `en_GB` or `de_DE`.
+- `type` is "Articles", "Offers" or "Categories"; the Home part the page adds has as its type the pair `label` "Home" and `link` `/home`, and the Home part the create page adds has none.
+- `selected` is true on every part the page shows ticked.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.types.ts#BillboardHeaderComponent` — as: model
+- provenance: inferred
+
+## View: HeaderPage
+
+### Summary
+
+The Header page of a billboard.
+
+### Display
+
+- The page at its address only, under the tabs, with the billboard and the categories without a parent among the first 100 — [reads](aim:juicebar.billboards#Record:Billboard), [reads](aim:juicebar.categories#Record:Category), [satisfies](aim:juicebar.billboards.header#Requirements[BBHDRPAGE]), [satisfies](aim:juicebar.billboards#Requirements[BBTABS])
+- The five parts, the billboard's own parts in place of the defaults, Home added where missing — [reads](aim:juicebar.billboards.header#Record:HeaderComponent), [satisfies](aim:juicebar.billboards.header#Requirements[BBHDRPARTS])
+- Each row's label in the admin's language, its checkbox, its type and its category — [satisfies](aim:juicebar.billboards.header#Requirements[BBHDRROW]), [satisfies](aim:juicebar#Requirements[LANG])
+- Ticking and unticking parts — [satisfies](aim:juicebar.billboards.header#Requirements[BBHDRTOGGLE])
+- "Save", off while a ticked part lacks its type — [satisfies](aim:juicebar.billboards.header#Requirements[BBHDRSAVE])
+- The breadcrumb "Billboards" and the billboard's title — [satisfies](aim:juicebar.billboards.header#Requirements[BBHDRCRUMB])
+- The question before leaving with changes not saved — [satisfies](aim:juicebar.billboards.header#Requirements[BBHDRLEAVE]), [satisfies](aim:juicebar.billboards#Requirements[BBUNSAVED])
+- The page's labels from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.billboards.header#Operation:SaveBillboardHeader)
+
+### Layout
+
+- The headings "Headers", "Types" and "Categories" in a row above the parts; each part on its own row: the label, the checkbox, the type and the category side by side. "Save" at the foot on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/header/billboard-header.component.ts#BillboardHeaderComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/guards/unsaved-changes.guard.ts#unsavedChangesGuard` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/categories/categories.service.ts#CategoriesService.fetch` — as: component
+- binds: `service:juicecommerce:billboards#fetchOne` — as: handler
+- binds: `service:juicecommerce:categories#fetch` — as: handler
+- provenance: inferred
+
+## Operation: SaveBillboardHeader
+
+### Summary
+
+A staff member saves the header parts of a billboard.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+headerComponents: list(part(juicebar.billboards.header#HeaderComponent)) required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- `updateBillboard` is sent for the billboard with `attributes.headerComponents` holding its header parts, in their order — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.header#Requirements[BBHDRSAVE])
+- "Save" spins until the backend answers. Accepted, no notice shows, the page is not read again and it counts as unchanged; refused or failed, the spinner stops and the error shows as an error, the changes still counted as not saved — [satisfies](aim:juicebar.billboards.header#Requirements[BBHDRSAVE]), [satisfies](aim:juicebar.billboards.header#Requirements[BBHDRLEAVE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/header/billboard-header.component.ts#BillboardHeaderComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.updateBillboard` — as: component
+- binds: `service:juicecommerce:billboards#updateBillboard` — as: handler
+- provenance: inferred

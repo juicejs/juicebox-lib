@@ -1,0 +1,18 @@
+<app-data-table
+  [rows]="rows()"
+  [columns]="columns"
+  [totalCount]="rows().length"
+  [loading]="loading()"
+  [showPaginator]="false">
+
+  <ng-template [cellDef]="'action'" let-row>
+    <div class="dt-row-actions">
+      <button app-button appearance="icon" type="button"
+              [attr.aria-label]="('remove' | translate) + ': ' + row.name"
+              [disabled]="loading()"
+              (click)="$event.stopPropagation(); remove(row)">
+        <app-icon [icon]="'delete'" />
+      </button>
+    </div>
+  </ng-template>
+</app-data-table>

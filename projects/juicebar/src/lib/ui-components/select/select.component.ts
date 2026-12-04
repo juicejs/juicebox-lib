@@ -100,6 +100,8 @@ export class SelectComponent implements AfterContentInit, OnDestroy, ControlValu
   protected readonly isDisabled = computed(() => this.disabled() || this.formDisabled() || this.externallyDisabled());
 
   isOpen = signal(false);
+  /** The list is at least as wide as the field, as ng-select's was (wider where its options need it) */
+  protected readonly panelMinWidth = signal(0);
   searchQuery = signal('');
   private storedLabel = signal<string>('');
 
@@ -232,6 +234,8 @@ export class SelectComponent implements AfterContentInit, OnDestroy, ControlValu
 
   open() {
     if (this.isDisabled() || this.isOpen()) return;
+    const field = this.triggerButton()?.nativeElement.closest('.app-select') ?? this.triggerButton()?.nativeElement;
+    this.panelMinWidth.set(field?.getBoundingClientRect().width ?? 0);
     this.isOpen.set(true);
     this.setSearchQuery('');
     this.activateSelectedOrFirst();

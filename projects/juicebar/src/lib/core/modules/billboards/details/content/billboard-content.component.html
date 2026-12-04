@@ -1,0 +1,10 @@
+<app-segmented [options]="options" [value]="selected()" (valueChange)="select($event)" />
+
+<!-- Each sub-tab is kept once opened, so its text stays as it was left -->
+@for (subTab of subTabs(); track subTab.field) {
+  @if (subTab.opened) {
+    <div class="sub-tab" [hidden]="!subTab.active">
+      <app-billboard-content-text [field]="subTab.field" />
+    </div>
+  }
+}

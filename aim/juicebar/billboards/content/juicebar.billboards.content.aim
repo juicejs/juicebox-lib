@@ -1,0 +1,180 @@
+---
+aim: juicebar.billboards.content
+kind: intent
+parent: juicebar.billboards
+approved_by: Mario
+approved_at: 2026-12-03
+---
+
+# Billboard content
+
+## Summary
+
+The Content tab of an opened billboard: five sub-tabs, the first showing the billboard's opening times and the other four each a rich text editor of one of the billboard's texts in the admin's language, with its own "Save". Each sub-tab reads the billboard when it is opened. Images put into a text are uploaded to the billboard's editor image route. Saving shows no notice and reads nothing again. Leaving the tab with a text not saved asks first; switching sub-tabs asks nothing.
+
+## Requirements
+
+- **BBCONTTABS** — The tab shows five sub-tabs, in this order, labelled through the dictionary: "Opening Times" (`openingTimes`), "About Us" (`aboutUs`), "Imprint of the provider" (`imprint`), "Returns, Warranties, and Refunds" (`refunds`) and "Terms and conditions of the provider" (`terms`). "Opening Times" is open when the tab opens. Every sub-tab keeps its text while the Content tab is open: switching to another sub-tab and back shows the text as it was left, saved or not. (Fixed on the owner's ruling of 2026-12-03: the old tab kept only the open sub-tab, so switching dropped a text not saved, without a question.)
+- **BBCONTLOAD** — Each sub-tab reads the billboard (`juicecommerce:billboards#fetchOne`, with no options). Until it is read, the sub-tab's editor is empty. A billboard without `attributes`, or without the sub-tab's field in them, starts with an empty text in the admin's language; a language the field has no text for starts empty. Where the billboard cannot be read, the sub-tab shows nothing of it and sends nothing: the editor stays empty, no breadcrumb is set, and "Save" sends nothing. (Fixed on the owner's ruling of 2026-12-03: the old sub-tab failed on the missing title, and its Save then sent the text without a billboard id.)
+- **BBCONTEDIT** — "About Us", "Imprint of the provider", "Returns, Warranties, and Refunds" and "Terms and conditions of the provider" each show their label followed by ":" and, under it, a rich text editor holding the billboard's `attributes.aboutUs`, `attributes.imprint`, `attributes.refunds` or `attributes.terms` in the admin's language. The editor has its toolbar on top, spell checking on, the placeholder "Enter text here...", the fonts Arial, Times New Roman, Calibri and Comic Sans MS and the styles `quote`, `redText` and `titleText` (a heading); what is written is kept as HTML. The editor shows and keeps it without what could run code (scripts, event attributes, `javascript:` links); styles, classes and tables stay — from [juicebar#Requirements[LANG]]
+- **BBCONTTIMES** — "Opening Times" has no editor and no "Save" of its own: it shows the billboard's opening times as `juicebar.billboards.openingtimes` says. It still reads the billboard and sets the breadcrumb, as the other sub-tabs do; the editor of its additional opening times text uploads its images as BBCONTUPLOAD says.
+- **BBCONTUPLOAD** — Once the sub-tab has read the billboard, an editor's image button uploads the chosen image to the billboard's editor image route, `/juicebox/billboards/upload-image/<billboardId>`, as the form field `upload`, with the admin's token in the `juice-token` header. This holds for the editor of the additional opening times text on "Opening Times" too. Each editor uploads to that route for itself; no setting shared with other screens' editors is changed. Where the answer has `uploaded`, "Image uploaded" (written as it stands) shows as a success and the image is put into the text with the backend's address, "/" and the answer's `url`. Where it has not, the answer's `error.message` shows as an error and nothing is put in. When the upload call fails, nothing is put in and no notice shows. (Fixed on the owner's ruling of 2026-12-03: the old sub-tab wrote the route into the editors' app-wide setting, where it stayed for other screens' editors.)
+- **BBCONTSAVE** — "Save", under the editor on the right, checks no permission: it is on for every staff member who sees the tab. A click shows a spinner on it and, 0.3 seconds later, sends `updateBillboard` with `attributes.<field>` set to the field's texts in every language, the admin's language's as the editor holds it, whether or not the text was changed. When the backend has answered, the spinner stops. No notice shows, whatever the backend answered, and the sub-tab is not read again. A save the backend accepted makes the text count as saved; after a refusal or no answer it still counts as not saved — from [juicebar.billboards#Requirements[BBROLE]]
+- **BBCONTCRUMB** — Once a sub-tab has read the billboard, the breadcrumb shows "Billboards", linking to `/main/billboards`, and the billboard's title in the admin's language, empty where it has none.
+- **BBCONTLEAVE** — Leaving the Content tab while a sub-tab's text, or the additional opening times text on "Opening Times", was changed since it was read or since its last save the backend accepted, asks "Are you sure you want to continue without saving changes?", without a title, with "Cancel" and "Ok"; a click outside does not close it. Ok leaves; Cancel, the × and the Escape key stay. Switching sub-tabs asks nothing and keeps each text, as BBCONTTABS says. Nothing is asked where the juicebox options set `unsaved_changes_guard` to false. (Fixed on the owner's ruling of 2026-12-03: the old question looked only at forms held by the tab itself, and the texts are held by its sub-tabs, so it never asked.) — from [juicebar.billboards#Requirements[BBUNSAVED]]
+
+## Tests
+
+- Opening `/main/billboards/details/<id>/content-billboards` shows the sub-tabs "Opening Times", "About Us", "Imprint of the provider", "Returns, Warranties, and Refunds" and "Terms and conditions of the provider", with "Opening Times" open and showing the billboard's opening times.
+- "About Us" shows "About Us:" and an editor holding the billboard's `attributes.aboutUs` in the admin's language; a billboard without `aboutUs` shows it empty.
+- Typing in "About Us" and clicking "Save" sends `attributes.aboutUs` with the other languages as read and the admin's language's as typed, and shows no notice.
+- Clicking "Save" on "Imprint of the provider" without changing the text still sends `attributes.imprint`.
+- A staff member without `billboards:role#update` has "Save" on.
+- Inserting an image in "Terms and conditions of the provider" posts it to `/juicebox/billboards/upload-image/<id>`; an answer with `uploaded` shows "Image uploaded" and puts the image in the text; one without shows its `error.message`.
+- Typing in "Returns, Warranties, and Refunds", opening "About Us" and going back shows the text as typed, without a question; leaving the Content tab then asks.
+- Typing in "About Us" and opening the Details tab asks "Are you sure you want to continue without saving changes?"; after a save the backend accepted, it asks nothing; after a refused one, it asks.
+- Changing the additional opening times text on "Opening Times" and opening the Details tab asks.
+- Where the billboard cannot be read, the sub-tab shows an empty editor and no breadcrumb, and "Save" sends nothing.
+- After an image was inserted on a billboard's Content tab, an editor on another screen does not upload to that billboard's route.
+- After a sub-tab has read the billboard, the breadcrumb shows "Billboards" and the billboard's title.
+
+## Record: EditorImageUpload
+
+### Summary
+
+The answer of the billboard's editor image route to an uploaded image.
+
+### Schema
+
+```schema
+uploaded: boolean
+url: string
+error: map(string)
+```
+
+### Constraints
+
+- `url` is the path the admin puts after the backend's address and "/"; `error` holds the `message` the admin shows for a refused upload.
+
+### Bindings
+
+- binds: `POST /juicebox/billboards/upload-image/:billboardId` — as: model
+- provenance: inferred
+
+## View: ContentTab
+
+### Summary
+
+The Content tab of an opened billboard, with its five sub-tabs.
+
+### Display
+
+- The sub-tabs "Opening Times", "About Us", "Imprint of the provider", "Returns, Warranties, and Refunds" and "Terms and conditions of the provider", each keeping its text while the tab is open — [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTTABS]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- On "Opening Times", the billboard's opening times in place of an editor — [reads](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTTIMES])
+- The question before leaving the tab with a text not saved; none on switching sub-tabs — [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTLEAVE]), [satisfies](aim:juicebar.billboards#Requirements[BBUNSAVED])
+
+### Actions
+
+- Opening Times — [navigates](aim:juicebar.billboards.openingtimes#View:OpeningTimes)
+- About Us, Imprint of the provider, Returns, Warranties, and Refunds, Terms and conditions of the provider — [navigates](aim:juicebar.billboards.content#View:ContentText)
+
+### Layout
+
+- The sub-tabs in a row at the top of the tab, the open sub-tab under them.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/content/billboard-content.component.ts#BillboardContentComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/tabs/tabs.component.ts#TabsComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/guards/unsaved-changes.guard.ts#unsavedChangesGuard` — as: component
+- provenance: inferred
+
+## View: ContentText
+
+### Summary
+
+One sub-tab of the Content tab: it reads the billboard and, except on "Opening Times", shows one of the billboard's texts in a rich text editor with "Save".
+
+### Display
+
+- The billboard read on opening the sub-tab, with an empty text where it has none, and nothing of it where it cannot be read — [reads](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTLOAD])
+- The field's label with ":" and its rich text editor in the admin's language — [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTEDIT]), [satisfies](aim:juicebar#Requirements[LANG])
+- The editor's image button, uploading to the billboard's own editor image route, for this editor only, once the billboard is read — [invokes](aim:juicebar.billboards#Capability:BillboardRoutes), [reads](aim:juicebar.billboards.content#Record:EditorImageUpload), [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTUPLOAD])
+- "Save", on for every staff member, with its spinner — [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTSAVE])
+- The breadcrumb "Billboards" and the billboard's title — [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTCRUMB])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.billboards.content#Operation:UpdateBillboardText)
+- Insert image — [exposes](aim:juicebar.billboards.content#Operation:UploadBillboardEditorImage)
+
+### Layout
+
+- The label and the editor in the left half of the sub-tab; "Save" under them, on the right of the sub-tab.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/content/billboard-content-text.component.ts#BillboardContentTextComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/rich-text-editor/rich-text-editor.component.ts#RichTextEditorComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.get` — as: component
+- binds: `service:juicecommerce:billboards#fetchOne` — as: handler
+- provenance: inferred
+
+## Operation: UpdateBillboardText
+
+### Summary
+
+A staff member saves one of the billboard's texts: about us, imprint, refunds or terms.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+field: string required
+texts: map(string) required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- `updateBillboard` is sent for the billboard with `attributes.<field>` holding the field's texts in every language — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTSAVE]), [satisfies](aim:juicebar#Requirements[LANG])
+- It is sent 0.3 seconds after the click, changed or not, and not at all where the billboard could not be read; no notice shows, whatever the backend answered, and the sub-tab is not read again; a save the backend accepted makes the text count as saved — [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTSAVE]), [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTLEAVE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/content/billboard-content-text.component.ts#BillboardContentTextComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.updateBillboard` — as: component
+- binds: `service:juicecommerce:billboards#updateBillboard` — as: handler
+- provenance: inferred
+
+## Operation: UploadBillboardEditorImage
+
+### Summary
+
+A staff member puts an image into one of the billboard's texts, uploading it to the billboard's editor image route.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+upload: file required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- The image is sent to `/juicebox/billboards/upload-image/<billboardId>` as the form field `upload`, with the admin's token in the `juice-token` header — [invokes](aim:juicebar.billboards#Capability:BillboardRoutes), [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTUPLOAD])
+- Uploaded, "Image uploaded" shows and the image is put into the text at the backend's address followed by "/" and the answer's `url`; refused, the answer's `error.message` shows and nothing is put in; a failed call puts nothing in and shows nothing — [reads](aim:juicebar.billboards.content#Record:EditorImageUpload), [satisfies](aim:juicebar.billboards.content#Requirements[BBCONTUPLOAD])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/content/billboard-content-text.component.ts#BillboardContentTextComponent.uploadImage` — as: component
+- binds: `POST /juicebox/billboards/upload-image/:billboardId` — as: handler
+- provenance: inferred

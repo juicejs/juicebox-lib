@@ -60,6 +60,7 @@
   cdkConnectedOverlay
   [cdkConnectedOverlayOrigin]="trigger"
   [cdkConnectedOverlayOpen]="isOpen()"
+  [cdkConnectedOverlayMinWidth]="panelMinWidth()"
   [cdkConnectedOverlayHasBackdrop]="false"
   (overlayOutsideClick)="close()"
   (detach)="close()">

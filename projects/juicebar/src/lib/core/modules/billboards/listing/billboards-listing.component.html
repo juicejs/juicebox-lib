@@ -1,0 +1,52 @@
+@if (pane) {
+  <!-- The compact list next to an open billboard -->
+  <app-data-table compact
+    [rows]="rows()"
+    [columns]="compactColumns"
+    [activeId]="pane.activeId()"
+    [totalCount]="count()"
+    [pageSize]="pageSize()"
+    [pageIndex]="page() - 1"
+    (pageChange)="onPage($event)"
+    (rowClick)="open($event)">
+    <ng-template compactRowDef let-row>
+      <span class="dt-list-title">{{ row.titleLabel }}</span>
+    </ng-template>
+  </app-data-table>
+} @else {
+  <div class="parent listing-page">
+    <app-data-table
+      [rows]="rows()"
+      [columns]="columns"
+      [totalCount]="count()"
+      [pageSize]="pageSize()"
+      [pageIndex]="page() - 1"
+      [pageSizeOptions]="pageSizeOptions"
+      [sort]="sort()"
+      (pageChange)="onPage($event)"
+      (sortChange)="onSort($event)"
+      (rowClick)="open($event)">
+
+      <ng-template [cellDef]="'title'" let-row>
+        @if (row.titleLabel) {
+          <a class="dt-row-link" [routerLink]="[detailsUrl, row._id, detailsTab]" (click)="$event.stopPropagation()">
+            @if (row.titleCode) {
+              <span class="title-code">[{{ row.titleCode }}]</span>
+            }
+            {{ row.titleText }}
+          </a>
+        }
+      </ng-template>
+
+      <ng-template [cellDef]="'actions'" let-row>
+        <div class="dt-row-actions">
+          <button app-button appearance="icon" type="button" class="danger"
+                  [attr.aria-label]="('delete' | translate) + ': ' + row.titleLabel"
+                  (click)="$event.stopPropagation(); delete(row)">
+            <app-icon [icon]="'delete'" />
+          </button>
+        </div>
+      </ng-template>
+    </app-data-table>
+  </div>
+}

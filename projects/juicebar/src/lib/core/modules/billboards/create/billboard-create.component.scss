@@ -1,0 +1,11 @@
+@use '../../articles/article-card';
+
+:host {
+  display: block;
+}
+
+// "Create" under the title, on the right, as on the offers' create page
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+}

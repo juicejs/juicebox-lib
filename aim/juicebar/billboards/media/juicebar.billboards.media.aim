@@ -1,0 +1,156 @@
+---
+aim: juicebar.billboards.media
+kind: intent
+parent: juicebar.billboards
+approved_by: Mario
+approved_at: 2026-12-03
+---
+
+# Billboard media
+
+## Summary
+
+The Media tab of an opened billboard: the billboard's files under the media collection `billboards`, shown with the shared media component. Staff upload a file, change a file's details and remove a file; after an upload, and after a change or a removal the backend accepted, the billboard is read again.
+
+## Requirements
+
+- **BBMEDFILES** — The tab reads the billboard and shows its files (`media`) in the shared media component, under the collection `billboards` with the billboard as the record. It takes PNG, JPG, JPEG and SVG files, under the media types of the `billboards` collection, with no limit on their number. The files have no up or down arrows and no "Copy image URL to clipboard". Where the billboard cannot be read, no files show.
+- **BBMEDADD** — An uploaded file is sent with `addMedia` for the billboard; then, where the answer is a success, "Image was added" (written as it stands) shows as a success, and otherwise the answer's error shows as an error; either way the billboard is read again. (Fixed on the owner's ruling of 2026-12-03: the old tab showed "Image was added" whatever `addMedia` answered.)
+- **BBMEDEDIT** — A file's changed details are sent with `updateMedia` for the billboard, with the file's id. Where the answer is a success, "Media was updated" (written as it stands) shows as a success and the billboard is read again; refused, the backend's error shows as it is, and the billboard is not read again.
+- **BBMEDREMOVE** — A file whose removal the staff member confirmed is sent with `removeMedia` for the billboard. Where the answer is a success, the billboard is read again, without a notice; otherwise the answer's error shows as an error and nothing is read again. (Fixed on the owner's ruling of 2026-12-03: the old tab read the billboard again without looking at the answer.)
+- **BBMEDCRUMB** — The breadcrumb shows "Billboards" (written as it stands), linking to `/main/billboards`, and the billboard's title in the admin's language.
+- **BBMEDLEAVE** — Leaving the tab never asks about changes not saved: every change is sent at once — from [juicebar.billboards#Requirements[BBUNSAVED]]
+
+## Tests
+
+- The file picker of the upload offers PNG, JPG, JPEG and SVG files.
+- Uploading a JPG sends `addMedia` for the billboard; where the answer is a success "Image was added" shows, otherwise the error shows as an error; either way the billboard is read again.
+- No file has up or down arrows or a "Copy image URL to clipboard" button.
+- Changing a file's title sends `updateMedia`; where the answer is a success, "Media was updated" shows and the billboard is read again.
+- Removing a file, confirmed, sends `removeMedia`; an accepted removal reads the billboard again without a notice, a refused one shows the error as an error and reads nothing again.
+- For an admin working in `de_DE` the breadcrumb starts with "Billboards".
+- Opening another tab after an upload asks nothing.
+
+## View: MediaTab
+
+### Summary
+
+The Media tab of an opened billboard.
+
+### Display
+
+- The billboard's files with their title and media type, images and videos previewed and other files downloaded, under the collection `billboards` — [reads](aim:juicebar.billboards#Record:Billboard), [reads](aim:juicebar.core#Record:Media), [satisfies](aim:juicebar.billboards.media#Requirements[BBMEDFILES]), [satisfies](aim:juicebar.core#Requirements[MEDIALIST]), [satisfies](aim:juicebar.core#Requirements[MEDIATYPES])
+- The breadcrumb "Billboards" and the billboard's title — [satisfies](aim:juicebar.billboards.media#Requirements[BBMEDCRUMB])
+- No question on leaving — [satisfies](aim:juicebar.billboards.media#Requirements[BBMEDLEAVE]), [satisfies](aim:juicebar.billboards#Requirements[BBUNSAVED])
+
+### Actions
+
+- Add media — [exposes](aim:juicebar.billboards.media#Operation:AddBillboardMedia)
+- Edit — [exposes](aim:juicebar.billboards.media#Operation:UpdateBillboardMedia)
+- Delete — [exposes](aim:juicebar.billboards.media#Operation:RemoveBillboardMedia)
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/media/billboard-media.component.ts#BillboardMediaComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/media/media.component.ts#MediaComponent` — as: component
+- binds: `service:juicecommerce:billboards#fetchOne` — as: handler
+- provenance: inferred
+
+## Operation: AddBillboardMedia
+
+### Summary
+
+A staff member uploads a file to a billboard under one of the collection's media types.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+media: part(juicebar.core#Media) required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- The shared media component sends the file to the file store under the collection `billboards`, the billboard and the media type chosen; then `addMedia` is sent for the billboard with the file the file store answered — [invokes](aim:juicebar#Capability:MediaStorage), [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.billboards.media#Requirements[BBMEDFILES]), [satisfies](aim:juicebar.core#Requirements[MEDIATYPES]), [satisfies](aim:juicebar.core#Requirements[MEDIASIZE])
+- "Image was added" shows where the answer is a success, the error as an error otherwise, and the billboard is read again — [satisfies](aim:juicebar.billboards.media#Requirements[BBMEDADD])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/media/billboard-media.component.ts#BillboardMediaComponent.mediaAdded` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.addMedia` — as: component
+- binds: `service:juicecommerce:billboards#addMedia` — as: handler
+- provenance: inferred
+
+## Operation: UpdateBillboardMedia
+
+### Summary
+
+A staff member changes a file's details: its name, title, description, alternative text and media type.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+mediaId: string required ref(juicebar.core#Media.id)
+key: string
+mediaType: map(string)
+name: map(string)
+title: map(string)
+description: map(string)
+alt_text: map(string)
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Ensures
+
+- `updateMedia` is sent for the billboard with the file's id and its details — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.core#Requirements[MEDIALIST])
+- "Media was updated" shows and the billboard is read again; a refusal shows the backend's error as it is — [satisfies](aim:juicebar.billboards.media#Requirements[BBMEDEDIT])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/media/billboard-media.component.ts#BillboardMediaComponent.mediaUpdated` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.updateMedia` — as: component
+- binds: `service:juicecommerce:billboards#updateMedia` — as: handler
+- provenance: inferred
+
+## Operation: RemoveBillboardMedia
+
+### Summary
+
+A staff member removes a file from a billboard.
+
+### Input
+
+```schema
+billboardId: string required ref(juicebar.billboards#Billboard.id)
+media: part(juicebar.core#Media) required
+```
+
+### Authz
+
+- `juicebar.billboards#Persona:BillboardEditor`
+
+### Expects
+
+- The staff member confirmed the removal.
+
+### Ensures
+
+- `removeMedia` is sent for the billboard with the file; an accepted removal reads the billboard again, without a notice, and a refused one shows the error as an error — [mutates](aim:juicebar.billboards#Record:Billboard), [satisfies](aim:juicebar.core#Requirements[MEDIALIST]), [satisfies](aim:juicebar.billboards.media#Requirements[BBMEDREMOVE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.billboards#Requirements[BBROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/billboards/details/media/billboard-media.component.ts#BillboardMediaComponent.mediaRemoved` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/billboards/billboards.service.ts#BillboardsService.removeMedia` — as: component
+- binds: `service:juicecommerce:billboards#removeMedia` — as: handler
+- provenance: inferred
