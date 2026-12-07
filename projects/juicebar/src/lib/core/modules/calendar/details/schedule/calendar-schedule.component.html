@@ -1,0 +1,53 @@
+<!-- The tab's menu bar: "Save" on its own -->
+<div class="schedule-toolbar">
+  <button app-button appearance="raised" color="primary" type="button"
+          [disabled]="busy()" [class.app-button-loading]="busy()" [attr.aria-busy]="busy()"
+          (click)="save()">
+    {{ 'save' | translate }}
+  </button>
+</div>
+
+<div class="days">
+  @for (day of days(); track day.key) {
+    <section class="day" [attr.aria-label]="day.label">
+      <span class="day-name">{{ day.label }}</span>
+      @for (entry of day.times; track $index) {
+        <div class="entry">
+          <div class="entry-values">
+            <span class="entry-value">{{ entry.time.from }}</span>
+            <span class="entry-value">{{ entry.time.to }}</span>
+          </div>
+          @if (entry.size || entry.volume) {
+            <div class="entry-values">
+              @if (entry.size) {
+                <span class="entry-value">{{ entry.size }}</span>
+              }
+              @if (entry.volume) {
+                <span class="entry-value">{{ entry.volume }}</span>
+              }
+            </div>
+          }
+          <!-- While a removal or "Save" is sent, every pencil and bin spins and is off -->
+          <div class="entry-actions">
+            <button app-button appearance="icon" type="button"
+                    [disabled]="busy()" [class.app-button-loading]="busy()" [attr.aria-busy]="busy()"
+                    [attr.aria-label]="('edit' | translate) + ': ' + entry.time.from + ' - ' + entry.time.to"
+                    (click)="openTime(day.key, entry.time)">
+              <app-icon [icon]="'edit'" />
+            </button>
+            <button app-button appearance="icon" type="button"
+                    [disabled]="busy()" [class.app-button-loading]="busy()" [attr.aria-busy]="busy()"
+                    [attr.aria-label]="('remove' | translate) + ': ' + entry.time.from + ' - ' + entry.time.to"
+                    (click)="removeTime(day.key, entry.time)">
+              <app-icon [icon]="'delete'" />
+            </button>
+          </div>
+        </div>
+      }
+      <button app-button appearance="raised" color="primary" type="button" class="add-button"
+              (click)="openTime(day.key)">
+        {{ 'add' | translate }}
+      </button>
+    </section>
+  }
+</div>

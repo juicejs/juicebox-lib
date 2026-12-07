@@ -1,0 +1,13 @@
+@use '../../../../../breakpoints' as *;
+
+:host {
+  display: block;
+}
+
+// A narrow field in the table's header, as the old filter (input.…, to outweigh the global filter's width); on a
+// phone it stands above the rows across the list
+@media (min-width: $phone-max-width + 1) {
+  input.customer-filter {
+    max-width: 6rem !important;
+  }
+}

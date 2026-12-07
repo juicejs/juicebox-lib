@@ -1,0 +1,29 @@
+<app-dialog-title>{{ 'create_calendar' | translate }}</app-dialog-title>
+
+<app-dialog-content>
+  <form [formGroup]="form" novalidate>
+    <app-form-field appearance="outline">
+      <app-label>{{ 'name' | translate }}:</app-label>
+      <input appInput type="text" formControlName="name" [placeholder]="'name' | translate" aria-required="true" />
+    </app-form-field>
+
+    <!-- The zone without a label, as the old dialog had it; its name is read out only -->
+    <app-form-field appearance="outline">
+      <app-label class="visually-hidden">{{ 'time_zone' | translate }}</app-label>
+      <app-select formControlName="zone" [clearable]="true" [searchable]="true"
+                  [placeholder]="'time_zone' | translate" [searchPlaceholder]="'time_zone' | translate">
+        @for (zone of zones; track zone) {
+          <app-option [value]="zone">{{ zone }}</app-option>
+        }
+      </app-select>
+    </app-form-field>
+  </form>
+</app-dialog-content>
+
+<app-dialog-actions align="end">
+  <button app-button type="button" (click)="cancel()">{{ 'cancel' | translate }}</button>
+  <button app-button appearance="raised" color="primary" type="button"
+          [disabled]="incomplete()" [promiseBtn]="creating()" (click)="create()">
+    {{ 'create' | translate }}
+  </button>
+</app-dialog-actions>

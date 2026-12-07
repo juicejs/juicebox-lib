@@ -1,0 +1,35 @@
+<app-dialog-title>{{ 'add_exception' | translate }}</app-dialog-title>
+
+<app-dialog-content>
+  <form class="exception" [formGroup]="form">
+    <div class="exception-date" role="group" aria-labelledby="calendar-exception-date">
+      <span class="field-title" id="calendar-exception-date">{{ 'date' | translate }}:</span>
+      <app-calendar formControlName="date" [startDate]="startDate" />
+    </div>
+
+    <div class="exception-times">
+      <div class="time-field" role="group" aria-labelledby="calendar-exception-from">
+        <span class="field-title" id="calendar-exception-from">{{ 'time_from' | translate }}:</span>
+        <app-timepicker formControlName="time_from" />
+      </div>
+      <div class="time-field" role="group" aria-labelledby="calendar-exception-to">
+        <span class="field-title" id="calendar-exception-to">{{ 'time_to' | translate }}:</span>
+        <app-timepicker formControlName="time_to" />
+      </div>
+    </div>
+
+    <app-form-field>
+      <app-label>{{ 'description' | translate }}:</app-label>
+      <textarea appInput class="exception-description" formControlName="description"
+                [placeholder]="'description' | translate"></textarea>
+    </app-form-field>
+  </form>
+</app-dialog-content>
+
+<app-dialog-actions align="end">
+  <button app-button type="button" (click)="cancel()">{{ 'cancel' | translate }}</button>
+  <button app-button appearance="raised" color="primary" type="button"
+          [disabled]="form.invalid" [promiseBtn]="createPromise()" (click)="create()">
+    {{ 'create' | translate }}
+  </button>
+</app-dialog-actions>

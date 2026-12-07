@@ -13,6 +13,7 @@ import {
   LOCATIONS_CUSTOMIZATION,
   USERS_CUSTOMIZATION,
 } from '../../../config/base-app.config';
+import { CALENDAR_CUSTOMIZATION } from '../../../config/base-app.config';
 import { BILLBOARDS_CUSTOMIZATION } from '../../../config/base-app.config';
 import { OFFERS_CUSTOMIZATION } from '../../../config/base-app.config';
 import { ARTICLES_CUSTOMIZATION } from '../../../config/base-app.config';
@@ -89,6 +90,10 @@ export function provideMain(): EnvironmentProviders {
       if (inject(BILLBOARDS_CUSTOMIZATION, { optional: true }) != null) {
         // As the old juicebox registered it; the main dictionary names it
         sidebarService.registerSidebarItem('billboards', 'billboards', 'billboards:role', 'fa-address-book', 'billboards');
+      }
+
+      if (inject(CALENDAR_CUSTOMIZATION, { optional: true }) != null) {
+        sidebarService.registerSidebarItem('calendar', 'calendar', 'calendars:role', 'fa-calendar', 'calendar');
       }
 
       if (config?.mainRoutes) {

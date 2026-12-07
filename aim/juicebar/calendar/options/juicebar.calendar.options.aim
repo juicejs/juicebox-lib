@@ -1,0 +1,160 @@
+---
+aim: juicebar.calendar.options
+kind: intent
+parent: juicebar.calendar
+approved_by: Mario
+approved_at: 2026-12-04
+---
+
+# Calendar options
+
+## Summary
+
+An opened calendar's page, with the calendar's name as its header and its row of tabs, and its Options tab. The row leads to the calendar's five tabs. The Options tab shows the calendar's name, its slot duration, the bookings a slot takes, how many minutes early linked tickets may be validated, and the first and last day the calendar is enabled, each day on a month calendar. "Save" is off while a required field is empty and sends the options without a notice.
+
+## Requirements
+
+- **CALOPTTABS** — Opening a calendar at `/main/calendar/details/:id` opens its Options tab, at `/main/calendar/details/:id/update`. Above every tab stands a row of the tabs "View", "Options", "Bookings", "Schedule" and "Exceptions", in that order, at `calendar`, `update`, `bookings`, `schedule` and `exceptions` under the calendar; the open tab is marked. The row is shown to every staff member who can open the module. The page reads the calendar (`calendar#get`) and, over the tabs, shows the calendar's name as the page's header, as the lib's other record pages do (the old page read nothing and had no header; added on the owner's ruling of 2026-12-04); no header shows where the calendar cannot be read. Each tab reads the calendar itself and, once it is read, sets the lib's breadcrumb: "Calendar" (`calendar`), linking to the listing at `/main/calendar`, followed by the calendar's name. (Changed on the owner's ruling of 2026-12-04: the tabs set the header "Calendar" followed by the calendar's name in brackets.) — from [juicebar.calendar#Requirements[CALTABS]]
+- **CALOPTLOAD** — The tab reads the calendar (`calendar#get` with the id of the address) and shows its form once the calendar is read: "Save", in the bar above the form on the right; "Name:", a text with the placeholder "Name"; "Slot Duration in minutes:" and "Allowed number of bookings per timeslot:", each a number with the placeholder "0"; "Allowed early validation of linked tickets ahead of defined timeslots in minutes:", a number with the placeholder "0"; and "Enabled - Start date:" and "Enabled - End date:", each over a month calendar. The fields hold the calendar's `name`, `slotSize`, `slotVolume` and `validBefore`; a field the calendar lacks is empty. Where the calendar cannot be read, the tab shows nothing and sets no breadcrumb. (Fixed on the owner's ruling of 2026-12-04: the old label read "…in minutes::", the dictionary's text ending in a colon and the tab adding one; the old tab drew its form before the read and broke where the read failed.) — from [juicebar#Requirements[UILABELS]]
+- **CALOPTVALID** — Where the calendar has no `validBefore` (null or missing), its field shows 15, and "Save" sends 15 unless the field is changed; a `validBefore` of 0 shows 0. (Fixed on the owner's ruling of 2026-12-04: the old tab showed 15 for 0 too, and Save sent 15.)
+- **CALOPTDATES** — "Enabled - Start date:" and "Enabled - End date:" each show a month calendar in the page. Its title, the month and the year, is a button that opens a choice of months and years, and arrows lead to the month before and after. Under it stand the weekdays from Monday in short ("Mo", "Tu" … for an admin working in `en_GB`) and the days of the month, with those of the months around it. The start calendar marks the day of the calendar's `enabled.from` and opens on its month, the end calendar that of `enabled.to`; each is taken as its date in UTC, as it is written. Without a day, nothing is marked and the month calendar opens on the current month. A click on a day marks it; a marked day cannot be unmarked on the tab. (Fixed on the owner's ruling of 2026-12-04: the old tab took the day in the browser's time zone, so a browser west of UTC showed the day before, and each Save moved it a day earlier. Changed on the owner's ruling of 2026-12-04: the old month calendar chose the month and the year in two selects.)
+- **CALOPTCHECK** — "Name:", "Slot Duration in minutes:" and "Allowed number of bookings per timeslot:" are required. Each is marked as erroneous once touched while empty, without a message text, and "Save" is off while one of them is empty. (Fixed on the owner's ruling of 2026-12-04: the old tab showed no mark, its messages under the four fields, "Name", "@slotSize", "@slotVolume" and "@validBefore", never showed, and Save sent empty fields.)
+- **CALOPTSAVE** — "Save" spins and is off while it saves. It sends `calendar#update` with the calendar as one object: `_id`, the calendar's id; `name`; `slotSize`, `slotVolume` and `validBefore`, each a number, `validBefore` null where it was emptied; and `enabled`, holding only the days marked: `from`, the day marked in the start calendar, and `to`, the day marked in the end calendar, each as midnight UTC of that day. Where neither month calendar has a day, `enabled` is left out. No `startdate` or `enddate` is sent. Whatever the answer, no notice shows, the calendar is not read again and the fields stay as they are. Where the answer is a success, the breadcrumb and the page's header show the name saved. A refusal for want of a permission shows "Missing Permission" with the role. (Fixed on the owner's ruling of 2026-12-04: the old Save sent `startdate` null or `enddate` null in place of a day not marked, and left the header with the name the calendar was read with. Changed on the owner's ruling of 2026-12-04: a success showed the name saved in the tab's header "Calendar (<name>)" rather than in the breadcrumb.) — from [juicebar.calendar#Requirements[CALROLE]]
+- **CALOPTHEAD** — Once the calendar is read, the tab sets the lib's breadcrumb: "Calendar" (`calendar`), linking to the listing at `/main/calendar`, followed by the calendar's name, such as "Guided tours"; after a save the backend accepted, it shows the name saved. Where the calendar cannot be read, no breadcrumb is set. (Fixed on the owner's ruling of 2026-12-04: the old header kept the name read until the tab was opened again. Changed on the owner's ruling of 2026-12-04: the tab set the header "Calendar" followed by the calendar's name in brackets, such as "Calendar (Guided tours)", without a subject.)
+
+## Tests
+
+- Opening `/main/calendar/details/<id>` shows the Options tab at `/main/calendar/details/<id>/update`, under the tabs "View", "Options", "Bookings", "Schedule" and "Exceptions", with "Options" marked.
+- A calendar named "Guided tours" shows "Guided tours" as the page's header over the tabs, and the breadcrumb "Calendar", linking to `/main/calendar`, followed by "Guided tours"; a calendar that cannot be read shows no page header, no form and no breadcrumb.
+- The label of the early validation field reads "Allowed early validation of linked tickets ahead of defined timeslots in minutes:", with one colon.
+- A calendar read without `validBefore` shows 15 in its field and saving sends 15; one read with `validBefore` 0 shows 0 and saving sends 0.
+- A calendar read without `enabled` shows both month calendars on the current month with no day marked; saving sends no `enabled`, no `startdate` and no `enddate`.
+- Marking 5 December 2026 in the start calendar only and saving sends `enabled` `{from: "2026-12-05T00:00:00.000Z"}`, and no `startdate` or `enddate`.
+- A calendar read with `enabled.from` `2026-12-05T00:00:00.000Z` shows the start calendar on December 2026 with the 5th marked, in a browser in Berlin and in one in New York.
+- Clicking the start calendar's title opens a choice of months and years; choosing March 2027 shows March 2027.
+- Emptying "Name:" and leaving it marks the field, shows no message text and switches "Save" off; a calendar read without `slotSize` shows "Save" off until "Slot Duration in minutes:" is filled.
+- Emptying the early validation field and saving sends `validBefore` null.
+- While `update` runs, "Save" spins and cannot be clicked; after the answer no notice shows and the calendar is not read again.
+- Renaming "Guided tours" to "Tours" and saving, with a success as the answer, shows "Tours" in the breadcrumb after "Calendar" and as the page's header; with a refusal, both keep "Guided tours".
+- Changing the name and opening the Bookings tab asks nothing.
+
+## Record: CalendarEnabledPeriod
+
+### Summary
+
+The first and the last day a calendar is enabled, as the Options tab sends them in `enabled`.
+
+### Schema
+
+```schema
+from: datetime
+to: datetime
+```
+
+### Constraints
+
+- Each is midnight UTC of the day marked on the tab. A day not marked is left out of it.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.types.ts#CalendarEnabledPeriod` — as: model
+- provenance: inferred
+
+## View: CalendarDetails
+
+### Summary
+
+An opened calendar: its name as the page's header, its row of tabs and the open tab.
+
+### Display
+
+- The calendar's name as the page's header over the tabs, none where the calendar cannot be read; the name saved once an Options save is accepted — [reads](aim:juicebar.calendar#Record:Calendar), [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTTABS]), [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTSAVE])
+- The tabs "View", "Options", "Bookings", "Schedule" and "Exceptions", in that order, the open one marked, each shown to every staff member who can open the module; the Options tab when the calendar is opened — [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTTABS]), [satisfies](aim:juicebar.calendar#Requirements[CALTABS]), [satisfies](aim:juicebar.calendar#Requirements[CALADDR])
+- The tabs' labels from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- View — [navigates](aim:juicebar.calendar.view#View:CalendarView)
+- Options — [navigates](aim:juicebar.calendar.options#View:OptionsTab)
+- Bookings — [navigates](aim:juicebar.calendar.bookings#View:BookingsTab)
+- Schedule — [navigates](aim:juicebar.calendar.schedule#View:Schedule)
+- Exceptions — [navigates](aim:juicebar.calendar.exceptions#View:Exceptions)
+
+### Layout
+
+- The calendar's name as the page's header; the tabs in a row under it, the open tab under them.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/calendar-details.component.ts#CalendarDetailsComponent` — as: component
+- binds: `service:calendar#get` — as: handler
+- provenance: inferred
+
+## View: OptionsTab
+
+### Summary
+
+The Options tab of an opened calendar.
+
+### Display
+
+- The form, once the calendar is read with `calendar#get`: Name, Slot Duration in minutes, Allowed number of bookings per timeslot and the early validation in minutes, empty where the calendar lacks one, and "Save"; nothing where the calendar cannot be read — [reads](aim:juicebar.calendar#Record:Calendar), [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTLOAD]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- 15 in the early validation field where the calendar has none — [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTVALID])
+- "Enabled - Start date:" and "Enabled - End date:", each a month calendar marking the calendar's day in UTC — [reads](aim:juicebar.calendar.options#Record:CalendarEnabledPeriod), [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTDATES])
+- The marks on empty required fields once touched, without a message text, and "Save" off while one is empty — [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTCHECK])
+- The breadcrumb "Calendar", linking to the listing, and the calendar's name, the name saved after an accepted save — [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTHEAD])
+- No question before leaving the tab with changes not saved — [satisfies](aim:juicebar.calendar#Requirements[CALUNSAVED])
+
+### Actions
+
+- Save — [exposes](aim:juicebar.calendar.options#Operation:UpdateCalendarOptions)
+
+### Layout
+
+- "Save" in the bar above the form, on the right. The left half holds "Name:" across it and, under it, "Slot Duration in minutes:" and "Allowed number of bookings per timeslot:" side by side; the right half holds the early validation field. Under them, "Enabled - Start date:" in the left half and "Enabled - End date:" in the right half, each with its month calendar, centred.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/options/calendar-options.component.ts#CalendarOptionsComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.get` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/datepicker/calendar.component.ts#CalendarComponent` — as: component
+- binds: `service:calendar#get` — as: handler
+- provenance: inferred
+
+## Operation: UpdateCalendarOptions
+
+### Summary
+
+A staff member saves the Options tab of a calendar.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.calendar#Calendar.id)
+name: string required min(1)
+slotSize: number required
+slotVolume: number required
+validBefore: number
+enabled: part(juicebar.calendar.options#CalendarEnabledPeriod)
+```
+
+### Authz
+
+- `juicebar.calendar#Persona:CalendarEditor`
+
+### Expects
+
+- "Name:", "Slot Duration in minutes:" and "Allowed number of bookings per timeslot:" are filled in; "Save" is off otherwise.
+
+### Ensures
+
+- `calendar#update` is sent with one object: `_id` the calendar's id, `name`, `slotSize`, `slotVolume` and `validBefore` as the fields hold them, and `enabled` with only the days marked, each as midnight UTC, left out where no day is marked; no `startdate` or `enddate` — [mutates](aim:juicebar.calendar#Record:Calendar), [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTSAVE]), [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTCHECK])
+- "Save" spins and is off while the call runs. Whatever the answer, no notice shows, the calendar is not read again and the fields stay as they are; where the answer is a success, the breadcrumb and the page's header show the name saved — [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTSAVE]), [satisfies](aim:juicebar.calendar.options#Requirements[CALOPTHEAD])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/options/calendar-options.component.ts#CalendarOptionsComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.update` — as: component
+- binds: `service:calendar#update` — as: handler
+- provenance: inferred

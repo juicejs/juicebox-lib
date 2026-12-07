@@ -1,0 +1,43 @@
+<div class="cal-month-view" role="table" [attr.aria-label]="label()">
+  <div class="cal-header" role="row">
+    @for (weekday of weekdays(); track $index) {
+      <div class="cal-header-cell" role="columnheader">{{ weekday }}</div>
+    }
+  </div>
+  <div class="cal-days" role="rowgroup">
+    @for (week of rows(); track week.key) {
+      <div class="cal-cell-row" role="row">
+        @for (day of week.days; track day.key) {
+          <div class="cal-day-cell" role="cell"
+               [class.cal-out-month]="!day.inMonth"
+               [class.cal-today]="day.isToday"
+               [class.cal-weekend]="day.isWeekend"
+               [class.cal-has-events]="day.inMonth && day.bookings.length > 0"
+               [class.cal-event-highlight]="day.highlighted">
+            <div class="cal-cell-top">
+              @if (day.bookings.length > 0) {
+                <span class="cal-day-badge">{{ day.bookings.length }}</span>
+              }
+              <span class="cal-day-number">{{ day.number }}</span>
+            </div>
+            @if (day.bookings.length > 0) {
+              <div class="cal-events">
+                @for (booking of day.bookings; track $index) {
+                  <div class="cal-event" role="button" tabindex="0"
+                       [attr.aria-label]="booking.title ?? ''"
+                       [appTooltip]="booking.title ?? ''"
+                       (mouseenter)="hovered.set(booking)"
+                       (mouseleave)="hovered.set(null)"
+                       (focus)="hovered.set(booking)"
+                       (blur)="hovered.set(null)"
+                       (click)="bookingClicked.emit(booking)"
+                       (keydown.enter)="bookingClicked.emit(booking)"></div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

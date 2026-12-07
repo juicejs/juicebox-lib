@@ -265,6 +265,11 @@ export type BillboardsCustomization = ModuleCustomization;
 
 export const BILLBOARDS_CUSTOMIZATION = new InjectionToken<BillboardsCustomization>('BILLBOARDS_CUSTOMIZATION');
 
+/** The calendar module has no options of its own yet */
+export type CalendarCustomization = ModuleCustomization;
+
+export const CALENDAR_CUSTOMIZATION = new InjectionToken<CalendarCustomization>('CALENDAR_CUSTOMIZATION');
+
 export interface JuicebarFeature {
   routes: Routes;
   providers: EnvironmentProviders;

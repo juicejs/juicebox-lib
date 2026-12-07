@@ -1,0 +1,184 @@
+---
+aim: juicebar.calendar
+kind: intent
+parent: juicebar
+approved_by: Mario
+approved_at: 2026-12-04
+---
+
+# Calendar
+
+## Summary
+
+The calendars a project books customers into, such as a guide's or a workshop's calendar. Each calendar has a name, a time zone, a slot size and the number of bookings a slot takes, how long before a slot bookings close, the period it is enabled for, its weekly schedule of times per weekday, its exceptions on single dates, and its bookings. Staff with the calendars role list the calendars, create one, open one on its tabs, look at its bookings on a month, week or day calendar and in a list, change its options, schedule and exceptions, take a booking out of it, and delete it. Project modules use the calendar's service, its Exceptions tab and its booking dialog in their own pages.
+
+## Requirements
+
+- **CALROLE** — Staff whose role has `calendars:role` see "Calendar" in the sidebar, at the address `/main/calendar`. The module checks no other permission. Where the backend refuses a call for want of a permission, "Missing Permission" shows with the role — from [juicebar#Requirements[ROLES]]
+- **CALADDR** — The module keeps the old admin's addresses: the listing at `/main/calendar` and a calendar at `/main/calendar/details/:id`, which opens its Options tab.
+- **CALTABS** — A calendar's tabs, in this order and at these addresses under the calendar: View (`calendar`), Options (`update`), Bookings (`bookings`), Schedule (`schedule`) and Exceptions (`exceptions`). Every tab shows to every staff member who can open the module.
+- **CALUNSAVED** — No screen of the module asks before leaving with changes not saved, as in the old admin.
+- **CALSHARED** — Project modules use the module's pieces as they used the old admin's: the calendar service with all its calls, the Exceptions tab placed in a project's own route under a page whose address holds the calendar's id as `:id`, the Schedule tab placed in a project's own page and given a calendar's id, and the booking dialog opened with a booking's title, start, end, description and customer id. Each works there as it does in the module.
+
+## Tests
+
+- A staff member without `calendars:role` does not see "Calendar" in the sidebar.
+- Opening `/main/calendar` shows the listing, and `/main/calendar/details/<id>` a calendar on its Options tab.
+- An opened calendar shows the tabs View, Options, Bookings, Schedule and Exceptions, in this order.
+- Leaving the Options tab with a changed name asks nothing.
+- A project route that places the Exceptions tab under `<page>/:id` shows the exceptions of the calendar with that id.
+
+## Persona: CalendarEditor
+
+### Summary
+
+A staff member whose role has `calendars:role`.
+
+### Role
+
+- Keeps the project's calendars, their schedules and their bookings — [plays](aim:juicebar.core#Persona:Staff)
+
+### Access
+
+- The calendar module — [accesses](aim:juicebar.calendar)
+
+## Record: Calendar
+
+### Summary
+
+One calendar, with the fields the admin reads, shows or sends.
+
+### Schema
+
+```schema
+id: string required unique
+name: string
+zone: string
+slotSize: number
+slotVolume: number
+validBefore: number
+enabled: map(string)
+availability: map(string)
+exceptions: list(part(juicebar.calendar#CalendarException))
+```
+
+### Constraints
+
+- `enabled` holds the first day the calendar is enabled (`from`) and the last (`to`), each a date or empty.
+- `availability` holds the calendar's times per weekday, under the keys `monday` to `sunday`, each a list of `CalendarTime`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.types.ts#Calendar` — as: model
+- provenance: inferred
+
+## Record: CalendarTime
+
+### Summary
+
+One time of a weekday in a calendar's schedule.
+
+### Schema
+
+```schema
+from: string required
+to: string required
+size: number
+volume: number
+```
+
+### Constraints
+
+- `from` and `to` are written as `HH:mm`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.types.ts#CalendarTime` — as: model
+- provenance: inferred
+
+## Record: CalendarException
+
+### Summary
+
+One exception of a calendar: a date with its times and a description.
+
+### Schema
+
+```schema
+date: datetime required
+time: map(string)
+description: string
+```
+
+### Constraints
+
+- `time` holds the exception's `from` and `to`, each written as `HH:mm`.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.types.ts#CalendarException` — as: model
+- provenance: inferred
+
+## Record: Booking
+
+### Summary
+
+One booking in a calendar, with the fields the admin reads and shows.
+
+### Schema
+
+```schema
+id: string required unique
+title: string
+start: datetime
+end: datetime
+description: string
+entity_id: ref(juicebar.entities#Customer.id)
+customer: list(part(juicebar.entities#Customer))
+```
+
+### Constraints
+
+- `entity_id` is the id of the customer who booked, where the booking has one.
+- `customer` holds the customer the booking was read with, where it has one.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.types.ts#Booking` — as: model
+- provenance: inferred
+
+## View: CalendarModule
+
+### Summary
+
+The calendar module: its sidebar entry, its addresses, an opened calendar's tabs and the pieces project modules use.
+
+### Display
+
+- The sidebar entry "Calendar" for staff with `calendars:role` — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+- The listing and a calendar at the old admin's addresses — [satisfies](aim:juicebar.calendar#Requirements[CALADDR])
+- An opened calendar's tabs, each shown to every staff member who can open the module — [reads](aim:juicebar.calendar#Record:Calendar), [satisfies](aim:juicebar.calendar#Requirements[CALTABS])
+- No question before leaving any screen of the module — [satisfies](aim:juicebar.calendar#Requirements[CALUNSAVED])
+- The calendar service, the Exceptions tab, the Schedule tab and the booking dialog, usable by project modules as the old admin's were — [satisfies](aim:juicebar.calendar#Requirements[CALSHARED])
+- Every label on the module's screens comes from the module's label dictionary, in the admin's language, with every language's texts the old admin had — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Layout
+
+- An opened calendar shows its tabs in a row and the open tab under them, beside the listing as a compact list.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.route.ts#buildCalendarRoute` — as: route
+- binds: `projects/juicebar/src/lib/core/modules/calendar/i18n/calendar_dictionary.ts#calendarDictionary` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService` — as: component
+- binds: `service:calendar#get` — as: handler
+- provenance: inferred
+
+## Children
+
+- [bookings](./bookings/juicebar.calendar.bookings.aim) — the Bookings tab of an opened calendar: its bookings page by page, with the customer filter and delete
+- [exceptions](./exceptions/juicebar.calendar.exceptions.aim) — the Exceptions tab of an opened calendar, with its "Add exception" dialog
+- [list](./list/juicebar.calendar.list.aim) — the calendars, page by page, with the create dialog and delete
+- [options](./options/juicebar.calendar.options.aim) — the Options tab of an opened calendar: its name, slots, booking limit and enabled period
+- [schedule](./schedule/juicebar.calendar.schedule.aim) — the Schedule tab of an opened calendar: its times per weekday, with the time dialog
+- [view](./view/juicebar.calendar.view.aim) — the View tab of an opened calendar: its bookings on a month, week or day calendar, with the booking dialog

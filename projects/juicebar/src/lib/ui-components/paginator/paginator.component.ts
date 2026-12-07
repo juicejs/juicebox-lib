@@ -34,6 +34,8 @@ export class PaginatorComponent {
     return Math.ceil(this.length() / this.pageSize());
   }
 
+  /** No items: the range reads "0 of 0" and there are no page numbers */
+  protected readonly empty = computed(() => this.length() === 0);
   /** First and last item of the current page, for the "x–y of z" range */
   protected readonly rangeStart = computed(() => this.pageIndex() * this.pageSize() + 1);
   protected readonly rangeEnd = computed(() => Math.min((this.pageIndex() + 1) * this.pageSize(), this.length()));
@@ -41,6 +43,7 @@ export class PaginatorComponent {
 
   protected readonly pages = computed<(number | '…')[]>(() => {
     const total = Math.ceil(this.length() / this.pageSize());
+    if (total === 0) return [];
     const current = this.pageIndex() + 1;
     const result: (number | '…')[] = [];
     const win = 2;

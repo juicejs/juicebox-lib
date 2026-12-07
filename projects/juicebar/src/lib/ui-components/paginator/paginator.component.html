@@ -1,6 +1,10 @@
 <div class="app-paginator" [class.app-paginator--compact]="compact()">
   <span class="paginator-range">
-    {{ rangeStart() }}–{{ rangeEnd() }} {{ ofLabel() }} {{ length() }}
+    @if (empty()) {
+      0 {{ ofLabel() }} 0
+    } @else {
+      {{ rangeStart() }}–{{ rangeEnd() }} {{ ofLabel() }} {{ length() }}
+    }
   </span>
 
   @if (!compact() && pageSizeOptions().length > 1) {

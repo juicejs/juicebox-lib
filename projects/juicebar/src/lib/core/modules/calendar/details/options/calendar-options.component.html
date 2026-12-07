@@ -1,0 +1,52 @@
+@if (calendar()) {
+  <app-card class="offer-card">
+    <form class="offer-card-form" [formGroup]="form" novalidate>
+      <!-- "Save" in the bar above the form, on the right -->
+      <div class="form-actions options-bar">
+        <button app-button appearance="raised" color="primary" type="button"
+                [disabled]="incomplete()" [promiseBtn]="saving()" (click)="save()">
+          {{ 'save' | translate }}
+        </button>
+      </div>
+
+      <div class="options-halves">
+        <div>
+          <app-form-field appearance="outline">
+            <app-label>{{ 'name' | translate }}:</app-label>
+            <input appInput type="text" formControlName="name" [placeholder]="'name' | translate" aria-required="true" />
+          </app-form-field>
+
+          <div class="options-slots">
+            <app-form-field appearance="outline">
+              <app-label>{{ 'slot_size' | translate }}:</app-label>
+              <input appInput type="number" formControlName="slotSize" placeholder="0" aria-required="true" />
+            </app-form-field>
+            <app-form-field appearance="outline">
+              <app-label>{{ 'slot_volume' | translate }}:</app-label>
+              <input appInput type="number" formControlName="slotVolume" placeholder="0" aria-required="true" />
+            </app-form-field>
+          </div>
+        </div>
+
+        <div>
+          <!-- The dictionary's text ends in its colon -->
+          <app-form-field appearance="outline">
+            <app-label>{{ 'valid_before' | translate }}</app-label>
+            <input appInput type="number" formControlName="validBefore" placeholder="0" />
+          </app-form-field>
+        </div>
+      </div>
+
+      <div class="options-halves">
+        <div class="enabled-day" role="group" aria-labelledby="calendar-enabled-start">
+          <span class="field-title" id="calendar-enabled-start">{{ 'enabled_start' | translate }}:</span>
+          <app-calendar formControlName="startdate" />
+        </div>
+        <div class="enabled-day" role="group" aria-labelledby="calendar-enabled-end">
+          <span class="field-title" id="calendar-enabled-end">{{ 'enabled_end' | translate }}:</span>
+          <app-calendar formControlName="enddate" />
+        </div>
+      </div>
+    </form>
+  </app-card>
+}

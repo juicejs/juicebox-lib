@@ -1,0 +1,44 @@
+@use '../../../../../breakpoints' as *;
+@use '../../../offers/details/details-tab/offer-card';
+
+:host {
+  display: block;
+}
+
+.options-bar {
+  margin-bottom: 16px;
+}
+
+// The left half and the right half, as the old tab's two columns
+.options-halves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 24px;
+}
+
+// The slot duration and the bookings per slot side by side, under the name
+.options-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 0 16px;
+}
+
+// A day's month calendar in the middle of its half, its name on the left
+.enabled-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  .field-title {
+    align-self: flex-start;
+  }
+}
+
+@include phone {
+  .options-halves,
+  .options-slots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

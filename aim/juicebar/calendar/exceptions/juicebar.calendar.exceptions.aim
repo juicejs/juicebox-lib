@@ -1,0 +1,165 @@
+---
+aim: juicebar.calendar.exceptions
+kind: intent
+parent: juicebar.calendar
+approved_by: Mario
+approved_at: 2026-12-04
+---
+
+# Calendar exceptions
+
+## Summary
+
+The Exceptions tab of an opened calendar: its exceptions on single dates, ordered by date, ten to a page, each with its times, its description and a delete button that asks first. "Add exception" opens a dialog with a calendar to choose the date, two times and a description. Project modules place the tab under their own pages whose address holds a calendar's id.
+
+## Requirements
+
+- **CALEXCPLACE** — The Exceptions tab shows at `exceptions` under an opened calendar. It reads the calendar whose id is the `:id` of its parent route, so a project module may place it under a page of its own whose address holds a calendar's id as `:id`; it works there as in the module. Where that `:id` changes while the tab stays, the tab shows that calendar afresh: it empties the table, hides the pagination, shows the spinner, reads the calendar and shows its first page. (Changed on the owner's ruling of 2026-12-04: the old read its calendar only when it opened.) — from [juicebar.calendar#Requirements[CALSHARED]]
+- **CALEXCLOAD** — Opening the tab reads the calendar (`calendar#get`). Until that first read has answered, the table shows a spinner in place of "No data to display", as billboards' tabs do. Where the answer is a success, the tab lists the calendar's `exceptions`, none where it has none, ordered by date, the earliest first, shows the first page, and sets the lib's breadcrumb: "Calendar" (the label `calendar`), linking to the listing at `/main/calendar`, followed by the calendar's name, such as "Calendar" and "Guides". Otherwise the tab keeps what it listed, nothing at first, and sets nothing. (Fixed and changed on the owner's ruling of 2026-12-04: the old first set the header to "@profile", a label not in the dictionary, with "Schedule" beside it, then to "Calendar (<name>)" with a breadcrumb list "Calendar" and "Exceptions" that was not shown, showed "Calendar (undefined)" where no calendar was ever read, and showed "No data to display" while the calendar was being read.)
+- **CALEXCTABLE** — "Add exception" stands in the workspace bar above the page as a filled button, as the lib's other tabs place their "Add". The table's columns, in this order: "Date", the exception's date in the browser's time zone as the day, the month and the year, day and month with two digits, such as "24.12.2026"; "Time from" and "Time to", the exception's `time.from` and `time.to` as written; "Description"; and "Actions", holding the row's bin. No column sorts. An empty page says "No data to display". A click on a row does nothing. (Changed on the owner's ruling of 2026-12-04: the old had "Add exception" in a menu bar inside the tab.)
+- **CALEXCPAGE** — The exceptions read are paged on the page, 10 to a page; changing the page reads nothing. Under the table, once the calendar has been read, the lib's pagination shows the range, such as "1–10 of 12"; the first and the last page number, with up to two numbers on either side of the page shown and "…" between; and arrows to the page before and the page after, each off where there is none. With no exceptions it reads "0 of 0", with no page number and both arrows off. Each time the calendar is read again, the table and the pagination both go to the first page. (Fixed and changed on the owner's ruling of 2026-12-04: the old showed the first page's rows while the pagination kept marking the page it was on, moving only where that page no longer existed; its pagination showed every page number between the arrows "«" and "»", and with no exceptions only the two arrows, with no range.)
+- **CALEXCDEL** — The bin of a row asks, in the confirmation dialog without a title, "Are you sure you want to Delete Schedule exception?", its subject the label `schedule_exception`, "Schedule exception", added to the module's dictionary with every text the old categories dictionary has for it, with "Cancel" and "Ok" at its foot and an × at its head. "Ok" first sets the exception's date to 00:00 UTC of its day as the browser's time zone sees it, then sends `calendar#update` with `_id`, the calendar's id, and `exceptionToDelete`, the exception as listed with that date. Where the answer is a success, "success" (written as it stands) shows as a success notice and the tab does what it does when it opens (CALEXCLOAD); otherwise nothing shows and nothing is read again. "Cancel", the ×, a click outside and the Escape key delete nothing and the tab does what it does when it opens; so it does where no answer comes to "Ok". (Fixed on the owner's ruling of 2026-12-04: the old asked "Are you sure you want to Delete @schedule_exception?", the label `schedule_exception` not being in the module's dictionary.) — from [juicebar#Requirements[UILABELS]]
+- **CALEXCDLG** — "Add exception" opens a dialog titled "Add exception" (the label `add_exception`). It shows "Date:" over a calendar of one month that opens on the current month with no day chosen: its title, the month and the year, a button that opens a choice of months and years, beside arrows for the month before and after; the weekday and month names short in the admin's language ("Mo" to "Su" and "Jan" to "Dec" in `en_GB`, "Mo" to "So" and "Jan" to "Dez" in `de_DE`), weeks starting on Monday, and the days of the months before and after shown. A click on a day chooses it. Under the calendar stand "Time from:" and "Time to:" side by side, each a time picker of hours and minutes in 24 hours with an up and a down arrow for each, at 00:00; then "Description:", a text area with the placeholder "Description". At its foot stand "Cancel" and "Create", and at its head an ×. (Fixed and changed on the owner's ruling of 2026-12-04: the old dialog was titled "@add_schedule_exception", a label not in the dictionary, and its calendar took the month and the year from two selects.)
+- **CALEXCDLGSEND** — "Create" is off until a day is chosen and while an hour or a minute of either picker is empty, and spins while it sends. Nothing else is checked: a from after its to is sent as it is, and the description is not required. "Create" sends `calendar#update` with `_id`, the calendar's id, and `exception`: `date`, 00:00 UTC of the day chosen; `time`, its `from` and `to` as `HH:MM` with leading zeros; and `description` as typed, empty (null) where the text area was never touched. Where the answer is a success, "success" shows as a success notice, the dialog closes and the tab does what it does when it opens; otherwise "error" (written as it stands) shows as an error notice and the dialog stays open, "Create" on again. Where no answer comes, nothing shows and the dialog stays open. "Cancel" and the × close the dialog without sending and the tab does what it does when it opens; a click outside and the Escape key close it and nothing is read again. (Fixed on the owner's ruling of 2026-12-04: the old checked nothing, so with no day chosen or a picker emptied "Create" sent nothing and showed nothing.)
+
+## Tests
+
+- Opening the tab of a calendar named "Guides" shows a spinner in the table, sends `get` with the address's `:id` and then sets the breadcrumb "Calendar", linking to `/main/calendar`, and "Guides"; no "@profile" shows; "Add exception" stands in the workspace bar.
+- Where the calendar cannot be read, no breadcrumb is set and the table says "No data to display".
+- A project route that places the tab under `<page>/:id` with the id `c1` sends `get` with `c1`; when the address changes to `c2` while the tab stays, the table empties with a spinner, `get` is sent with `c2` and its first page shows.
+- A calendar with 12 exceptions in mixed order lists the 10 earliest on the first page, by date, and the pagination reads "1–10 of 12" with the page numbers "1" and "2", the arrow to the page before off.
+- An exception dated 2026-12-24T00:00:00.000Z, from 10:00 to 12:00, described "Closed", shows "24.12.2026", "10:00", "12:00" and "Closed" in the time zone Europe/Berlin.
+- A calendar without exceptions shows "No data to display", and the pagination reads "0 of 0" with no page number and both arrows off.
+- The bin asks "Are you sure you want to Delete Schedule exception?"; "Ok" sends `update` with `{_id: <id>, exceptionToDelete: {date: <00:00 UTC of its day>, time: {from: "10:00", to: "12:00"}, description: "Closed"}}`; where the answer is a success, "success" shows and the calendar is read again.
+- Where the answer to the delete is not a success, nothing shows and nothing is read again.
+- "Cancel" on the question deletes nothing and reads the calendar again.
+- On page 2 of 12 exceptions, deleting one there reads the calendar again; the table shows the first page and the pagination reads "1–10 of 11" with "1" marked.
+- "Add exception" opens "Add exception" with the current month, no day chosen, both pickers at 00:00 and an empty description; "Create" is off; a click on the calendar's title, the current month and year, opens a choice of months and years.
+- Choosing a day turns "Create" on; emptying the minutes of "Time to:" turns it off again.
+- Choosing 24 December 2026, 10:00 to 12:00 and "Closed" and clicking "Create" sends `update` with `{_id: <id>, exception: {date: "2026-12-24T00:00:00.000Z", time: {from: "10:00", to: "12:00"}, description: "Closed"}}`; where the answer is a success, "success" shows, the dialog closes and the calendar is read again.
+- Where the answer to "Create" is not a success, "error" shows and the dialog stays open.
+- "Cancel" in the dialog reads the calendar again; the Escape key does not.
+
+## View: Exceptions
+
+### Summary
+
+The Exceptions tab: a calendar's exceptions, ten to a page, in the module or under a project's page.
+
+### Display
+
+- The exceptions of the calendar of the parent route's `:id`, ordered by date, shown afresh when that id changes — [reads](aim:juicebar.calendar#Record:Calendar), [reads](aim:juicebar.calendar#Record:CalendarException), [satisfies](aim:juicebar.calendar.exceptions#Requirements[CALEXCPLACE]), [satisfies](aim:juicebar.calendar#Requirements[CALSHARED]), [satisfies](aim:juicebar.calendar#Requirements[CALTABS])
+- A spinner until the first read has answered; the breadcrumb "Calendar", leading to `/main/calendar`, and the calendar's name once the calendar is read; nothing where it can't be — [satisfies](aim:juicebar.calendar.exceptions#Requirements[CALEXCLOAD])
+- "Add exception" in the workspace bar, and the columns Date, Time from, Time to, Description and Actions; "No data to display" when empty — [satisfies](aim:juicebar.calendar.exceptions#Requirements[CALEXCTABLE]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- Ten exceptions to a page and the lib's pagination under the table with its range, both back on the first page after a read again — [satisfies](aim:juicebar.calendar.exceptions#Requirements[CALEXCPAGE])
+- The question before an exception is deleted — [satisfies](aim:juicebar.calendar.exceptions#Requirements[CALEXCDEL])
+
+### Actions
+
+- Add exception — [navigates](aim:juicebar.calendar.exceptions#View:ExceptionDialog)
+- Delete — [exposes](aim:juicebar.calendar.exceptions#Operation:DeleteCalendarException)
+
+### Layout
+
+- "Add exception" in the workspace bar above the page; the table the width of the tab; the pagination under the table.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/exceptions/calendar-exceptions.component.ts#CalendarExceptionsComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/data-table/data-table.component.ts#DataTableComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/paginator/paginator.component.ts#PaginatorComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/confirmation-dialog/confirmation-dialog.component.ts#ConfirmationDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.get` — as: component
+- binds: `service:calendar#get` — as: handler
+- provenance: inferred
+
+## View: ExceptionDialog
+
+### Summary
+
+The dialog that adds an exception to the calendar.
+
+### Display
+
+- "Add exception", "Date:" as a calendar of the current month, "Time from:" and "Time to:" at 00:00, "Description:", "Cancel", "Create" and the × — [reads](aim:juicebar.calendar#Record:CalendarException), [satisfies](aim:juicebar.calendar.exceptions#Requirements[CALEXCDLG]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- "Create" off until a day is chosen and both times are complete; "success" or "error" as a notice after "Create", the dialog closing on a success and staying open otherwise — [satisfies](aim:juicebar.calendar.exceptions#Requirements[CALEXCDLGSEND])
+
+### Actions
+
+- Create — [exposes](aim:juicebar.calendar.exceptions#Operation:AddCalendarException)
+- Cancel — [navigates](aim:juicebar.calendar.exceptions#View:Exceptions)
+
+### Layout
+
+- The calendar centred under "Date:"; "Time from:" on the left half and "Time to:" on the right under it; the description over the whole width, a few lines high; "Cancel" on the left of the foot and "Create" on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/exceptions/exception-dialog.component.ts#ExceptionDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/datepicker/calendar.component.ts#CalendarComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/timepicker/timepicker.component.ts#TimepickerComponent` — as: component
+- provenance: inferred
+
+## Operation: AddCalendarException
+
+### Summary
+
+A staff member adds an exception to the calendar.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.calendar#Calendar.id)
+exception: part(juicebar.calendar#CalendarException) required
+```
+
+### Authz
+
+- `juicebar.calendar#Persona:CalendarEditor`
+
+### Ensures
+
+- `calendar#update` is sent with `_id` and `exception`: the date at 00:00 UTC of the day chosen, the times as `HH:MM` and the description as typed, once a day is chosen and both times are complete, without another check — [mutates](aim:juicebar.calendar#Record:Calendar), [mutates](aim:juicebar.calendar#Record:CalendarException), [satisfies](aim:juicebar.calendar.exceptions#Requirements[CALEXCDLGSEND])
+- Where the answer is a success, "success" shows, the dialog closes and the calendar is read again; otherwise "error" shows and the dialog stays open — [satisfies](aim:juicebar.calendar.exceptions#Requirements[CALEXCDLGSEND])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/exceptions/exception-dialog.component.ts#ExceptionDialogComponent.create` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.update` — as: component
+- binds: `service:calendar#update` — as: handler
+- provenance: inferred
+
+## Operation: DeleteCalendarException
+
+### Summary
+
+A staff member deletes an exception of the calendar, after a question.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.calendar#Calendar.id)
+exceptionToDelete: part(juicebar.calendar#CalendarException) required
+```
+
+### Authz
+
+- `juicebar.calendar#Persona:CalendarEditor`
+
+### Expects
+
+- The staff member answered "Are you sure you want to Delete Schedule exception?" with "Ok".
+
+### Ensures
+
+- The exception's date is set to 00:00 UTC of its day as the browser's time zone sees it, and `calendar#update` is sent with `_id` and `exceptionToDelete`, the exception as listed with that date — [mutates](aim:juicebar.calendar#Record:Calendar), [mutates](aim:juicebar.calendar#Record:CalendarException), [satisfies](aim:juicebar.calendar.exceptions#Requirements[CALEXCDEL])
+- Where the answer is a success, "success" shows and the calendar is read again; otherwise nothing shows and nothing is read again — [satisfies](aim:juicebar.calendar.exceptions#Requirements[CALEXCDEL])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/exceptions/calendar-exceptions.component.ts#CalendarExceptionsComponent.delete` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.update` — as: component
+- binds: `service:calendar#update` — as: handler
+- provenance: inferred

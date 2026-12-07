@@ -1,0 +1,175 @@
+---
+aim: juicebar.calendar.list
+kind: intent
+parent: juicebar.calendar
+approved_by: Mario
+approved_at: 2026-12-04
+---
+
+# Calendar listing
+
+## Summary
+
+The calendars, page by page, by their name. From here staff open a calendar, create one in a dialog with its name and time zone, and delete one after a question.
+
+## Requirements
+
+- **CALLISTPAGE** — The listing shows the calendars the backend answers (`calendar#fetch`), 10 to a page, in the order answered; no column sorts. Each read sends the page, the page size and empty options (`{}`). Under the table, the lib's pagination shows the range, such as "1–10 of 23", the first and the last page number with up to two page numbers on either side of the page shown and "…" between, and arrows to the page before and after; changing the page reads that page with the page size chosen. Where the count shrinks below the page shown, the pagination moves to the last page and reads it. An empty listing says "No data to display", and its pagination reads "0 of 0", with no page number and both arrows off. Where the backend refuses the calendars for want of a permission, "Missing Permission" shows with the role and the listing stays as it was. (Changed on the owner's ruling of 2026-12-04: the old pagination showed up to as many page numbers as the page size, with ellipses, no first or last button and no range.) — from [juicebar.calendar#Requirements[CALROLE]]
+- **CALLISTSIZE** — The page sizes 10, 20, 30 and 50 are the table's own choice of size, next to the pagination, 10 marked at first. Choosing another size marks it and reads the first page with that size; the pagination then counts its pages by that size. Clicking the size already marked reads nothing. (Changed on the owner's ruling of 2026-12-04: the old sizes were buttons under the pagination, on the right, and clicking the marked one read the first page again.)
+- **CALLISTHEAD** — The page's header reads "Calendar" (the dictionary's `calendar`), with the subject "Calendar Listing", without a link. (Fixed on the owner's ruling of 2026-12-04: the old header read "calendar", in small letters and written as it stood in every language.)
+- **CALLISTCOLS** — The columns, in this order: "Name", the calendar's name; and "Action", holding the row's delete button, a bin whose hover text is "Delete". Neither header sorts.
+- **CALLISTOPEN** — A click on a calendar's row opens it at `/main/calendar/details/<id>`, on its Options tab — from [juicebar.calendar#Requirements[CALADDR]]
+- **CALLISTCREATE** — "Create", in the bar above the table on the right, opens the create dialog. It is shown and on for every staff member who sees the listing. When the dialog closes by "Create", "Cancel" or its ×, the listing is read again on the page it is on with the page size chosen; when it closes by the Escape key or a click outside, nothing is read. (Fixed on the owner's ruling of 2026-12-04: the old listing read again with the page size 10, whatever page size was chosen.)
+- **CALLISTDELETE** — The bin asks, in the lib's confirmation dialog, "Are you sure you want to Delete Calendar?", built from the question's own "Are you sure you want to", the module dictionary's "Delete" (`delete`) as the action and its "Calendar" (`calendar`) as the subject, as the old Exceptions tab asked; the dialog has no title, an × at its head and "Cancel" and "Ok" at its foot. Clicking the bin does not open the calendar. "Cancel", the × and the Escape key delete nothing. "Ok" sends `calendar#delete` with the calendar's id. Once the backend has answered, whatever the answer, the listing is read again on the page it is on with the page size chosen; no notice shows. A refusal for want of a permission shows "Missing Permission" with the role. (Fixed on the owner's ruling of 2026-12-04: the old listing deleted at once, without a question, and read again with the page size 10, whatever page size was chosen.) — from [juicebar.calendar#Requirements[CALROLE]]
+- **CALCRTFORM** — The dialog's title is "Create Calendar", with an × at its head and "Cancel" and "Create" at its foot. It shows "Name:", a text with the placeholder "Name", empty at first; and under it, without a label, the time zone: a choice of "Europe/Berlin" and "Africa/Casablanca", in that order, with "Europe/Berlin" chosen at first. Typing in the choice searches the zones and shows "No results found" where none matches. An × in the choice clears it; the empty choice shows the placeholder "Time zone", from a new dictionary key `time_zone`, in `en_GB` only. (Fixed on the owner's ruling of 2026-12-04: the old choice's placeholder was "Name".)
+- **CALCRTZONE** — The choice shows the zone chosen by its name, such as "Europe/Berlin", and lists each zone by its name. Picking a zone makes its name, such as "Africa/Casablanca", the field's value, which "Create" sends.
+- **CALCRTCHECK** — The name and the zone are required. Once touched and empty, "Name:" is marked as erroneous, without a message text. "Create" is off while the name is empty or the zone is cleared. (Fixed on the owner's ruling of 2026-12-04: the old dialog showed no mark, its message under "Name:", the text "Name", never showed, and "Create" sent an empty name, or no zone (null) once the choice was cleared.)
+- **CALCRTSEND** — "Create" sends `calendar#create` with the name and the zone. It spins and is off while the call runs. Once the backend has answered, whatever the answer, the dialog closes and the listing is read again as CALLISTCREATE says; no notice shows. A refusal for want of a permission shows "Missing Permission" with the role. Where the call fails, the dialog stays open and "Create" is on again — from [juicebar.calendar#Requirements[CALROLE]]
+- **CALCRTCLOSE** — "Cancel" and the × close the dialog without sending anything, and the listing is read again as CALLISTCREATE says. The Escape key and a click outside close it too, and nothing is read.
+
+## Tests
+
+- Opening `/main/calendar` reads the first page with the page size 10 and the options `{}`, and shows the header "Calendar" with the subject "Calendar Listing".
+- Choosing the page size 20 reads the first page with 20 calendars; clicking 20 again reads nothing.
+- With 23 calendars and the page size 10, the pagination reads "1–10 of 23" and shows the page numbers 1, 2 and 3; a listing of 200 on page 10 shows 1, "…", 8 to 12, "…" and 20.
+- An empty answer shows "No data to display" and the pagination "0 of 0", with no page number and both arrows off.
+- A click on a calendar opens `/main/calendar/details/<id>/update`; a click on its bin does not.
+- The bin asks "Are you sure you want to Delete Calendar?"; "Cancel", the × and the Escape key send nothing.
+- With the page size 20 chosen, answering the question with "Ok" sends `delete` with the calendar's id, then reads the page shown again with the page size 20.
+- "Create" opens "Create Calendar" with "Name:" empty, the zone choice showing "Europe/Berlin" and "Create" off.
+- Typing "Tours", picking "Africa/Casablanca" and clicking "Create" sends `create` with "Tours" and "Africa/Casablanca"; the dialog closes and the listing is read again on its page with the page size chosen.
+- Typing a name, emptying it and leaving the field marks "Name:" as erroneous, shows no message text and keeps "Create" off.
+- Clearing the zone choice shows the placeholder "Time zone" and switches "Create" off.
+- While `create` runs, "Create" spins and cannot be clicked.
+- "Cancel" sends nothing and reads the listing again; the Escape key closes the dialog and reads nothing.
+
+## View: CalendarList
+
+### Summary
+
+The listing of calendars.
+
+### Display
+
+- The calendars the backend answers, 10 to a page, in the order answered, the lib's pagination with its range under them; "No data to display" and "0 of 0" when empty — [reads](aim:juicebar.calendar#Record:Calendar), [satisfies](aim:juicebar.calendar.list#Requirements[CALLISTPAGE]), [satisfies](aim:juicebar.calendar#Requirements[CALROLE])
+- The table's choice of the page sizes 10, 20, 30 and 50, 10 marked at first, next to the pagination — [satisfies](aim:juicebar.calendar.list#Requirements[CALLISTSIZE])
+- The header "Calendar" with the subject "Calendar Listing" — [satisfies](aim:juicebar.calendar.list#Requirements[CALLISTHEAD])
+- The columns Name and Action, neither sorting — [satisfies](aim:juicebar.calendar.list#Requirements[CALLISTCOLS])
+- A click on a calendar opens it on its Options tab — [satisfies](aim:juicebar.calendar.list#Requirements[CALLISTOPEN]), [satisfies](aim:juicebar.calendar#Requirements[CALADDR])
+- "Create", on for every staff member, and the listing read again with the page size chosen when the dialog closes by a button — [satisfies](aim:juicebar.calendar.list#Requirements[CALLISTCREATE])
+- The bin on each row, with the hover text "Delete", and its question "Are you sure you want to Delete Calendar?" — [satisfies](aim:juicebar.calendar.list#Requirements[CALLISTDELETE])
+- The page's labels from the module's dictionary — [satisfies](aim:juicebar#Requirements[UILABELS])
+
+### Actions
+
+- Create — [navigates](aim:juicebar.calendar.list#View:CreateCalendarDialog)
+- Open a calendar — [navigates](aim:juicebar.calendar.options#View:CalendarDetails)
+- Delete — [exposes](aim:juicebar.calendar.list#Operation:DeleteCalendar)
+
+### Layout
+
+- "Create" in the bar above the table, on the right. "Name" takes most of the table's width and "Action" a narrow column. The pagination under the table, with the range, the choice of page sizes and the page numbers.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/listing/calendar-listing.component.ts#CalendarListingComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/page-size-selector/page-size-selector.component.ts#PageSizeSelectorComponent` — as: component
+- binds: `service:calendar#fetch` — as: handler
+- provenance: inferred
+
+## View: CreateCalendarDialog
+
+### Summary
+
+The dialog that creates a calendar with its name and time zone.
+
+### Display
+
+- "Create Calendar", "Name:", the time zone choice of "Europe/Berlin" and "Africa/Casablanca" with the placeholder "Time zone", "Cancel" and "Create" — [satisfies](aim:juicebar.calendar.list#Requirements[CALCRTFORM]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The zone shown, listed and picked by its name — [satisfies](aim:juicebar.calendar.list#Requirements[CALCRTZONE])
+- "Name:" marked once touched and empty, without a message text; "Create" off while the name is empty or the zone is cleared — [satisfies](aim:juicebar.calendar.list#Requirements[CALCRTCHECK])
+- "Cancel" and the × closing the dialog and the listing read again; the Escape key and a click outside closing it without a read — [satisfies](aim:juicebar.calendar.list#Requirements[CALCRTCLOSE])
+
+### Actions
+
+- Create — [exposes](aim:juicebar.calendar.list#Operation:CreateCalendar)
+- Cancel — [navigates](aim:juicebar.calendar.list#View:CalendarList)
+
+### Layout
+
+- "Name:" over its field across the dialog, the zone choice under it across the dialog; "Cancel" and "Create" at the foot on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/create/calendar-create-dialog.component.ts#CalendarCreateDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/select/select.component.ts#SelectComponent` — as: component
+- provenance: inferred
+
+## Operation: CreateCalendar
+
+### Summary
+
+A staff member creates a calendar with a name and a time zone.
+
+### Input
+
+```schema
+name: string required min(1)
+zone: string required
+```
+
+### Authz
+
+- `juicebar.calendar#Persona:CalendarEditor`
+
+### Expects
+
+- The name is not empty and a zone is chosen; "Create" is off otherwise.
+
+### Ensures
+
+- `calendar#create` is sent with the name and the zone — [mutates](aim:juicebar.calendar#Record:Calendar), [satisfies](aim:juicebar.calendar.list#Requirements[CALCRTSEND]), [satisfies](aim:juicebar.calendar.list#Requirements[CALCRTCHECK])
+- "Create" spins and is off while the call runs. Once the backend has answered, whatever the answer, the dialog closes and the listing is read again on its page with the page size chosen, without a notice; where the call fails, the dialog stays open and "Create" is on again — [satisfies](aim:juicebar.calendar.list#Requirements[CALCRTSEND]), [satisfies](aim:juicebar.calendar.list#Requirements[CALLISTCREATE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/create/calendar-create-dialog.component.ts#CalendarCreateDialogComponent.create` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.create` — as: component
+- binds: `service:calendar#create` — as: handler
+- provenance: inferred
+
+## Operation: DeleteCalendar
+
+### Summary
+
+A staff member deletes a calendar from the listing, after a question.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.calendar#Calendar.id)
+```
+
+### Authz
+
+- `juicebar.calendar#Persona:CalendarEditor`
+
+### Expects
+
+- The staff member answered "Are you sure you want to Delete Calendar?" with "Ok".
+
+### Ensures
+
+- `calendar#delete` is sent with the calendar's id — [mutates](aim:juicebar.calendar#Record:Calendar), [satisfies](aim:juicebar.calendar.list#Requirements[CALLISTDELETE])
+- Once the backend has answered, whatever the answer, the listing is read again on the page it is on with the page size chosen, and no notice shows — [satisfies](aim:juicebar.calendar.list#Requirements[CALLISTDELETE])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/listing/calendar-listing.component.ts#CalendarListingComponent.delete` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/confirmation-dialog/confirmation-dialog.component.ts#ConfirmationDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.delete` — as: component
+- binds: `service:calendar#delete` — as: handler
+- provenance: inferred

@@ -1,0 +1,41 @@
+@use '../../../../../breakpoints' as *;
+
+.time-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// "Time from:" on the left half and "Time to:" on the right, as the old dialog's two columns
+.time-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+// The slot's size and volume, each a quarter of the width; their fields line up under labels of any length
+.slot-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px;
+}
+
+// As app-label shows a field's name
+.field-title {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+@include phone {
+  .time-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .slot-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}

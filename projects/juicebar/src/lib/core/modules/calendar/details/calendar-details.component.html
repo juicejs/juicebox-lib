@@ -1,0 +1,12 @@
+<app-tabs [selectedIndex]="selectedTabIndex()" (selectedIndexChange)="onTabChange($event)">
+  @for (tab of tabs; track tab.route) {
+    <app-tab [label]="tab.label" />
+  }
+</app-tabs>
+
+<div class="parent calendar-tab">
+  <!-- One outlet per calendar: the tabs are created anew when another calendar is opened -->
+  @for (id of [calendarId()]; track id) {
+    <router-outlet />
+  }
+</div>

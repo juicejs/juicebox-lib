@@ -1,0 +1,27 @@
+<div class="calendar-bar">
+  <div class="calendar-nav">
+    <button app-button appearance="raised" color="primary" type="button" (click)="previous()">{{ 'previous' | translate }}</button>
+    <button app-button appearance="stroked" type="button" (click)="goToToday()">{{ 'today' | translate }}</button>
+    <button app-button appearance="raised" color="primary" type="button" (click)="next()">{{ 'next' | translate }}</button>
+  </div>
+  <h2 class="calendar-title" aria-live="polite">{{ title() }}</h2>
+  <app-segmented class="calendar-modes" [options]="viewOptions" [value]="view()" (valueChange)="setView($event)" />
+</div>
+
+@switch (view()) {
+  @case ('month') {
+    <app-calendar-month-view
+      [viewDate]="viewDate()" [bookings]="bookings()" [today]="today()" [locale]="locale" [label]="title()"
+      (bookingClicked)="openBooking($event)" />
+  }
+  @case ('week') {
+    <app-calendar-week-view
+      mode="week" [viewDate]="viewDate()" [bookings]="bookings()" [today]="today()" [now]="now()" [locale]="locale"
+      [label]="title()" (bookingClicked)="openBooking($event)" />
+  }
+  @case ('day') {
+    <app-calendar-week-view
+      mode="day" [viewDate]="viewDate()" [bookings]="bookings()" [today]="today()" [now]="now()" [locale]="locale"
+      [label]="title()" (bookingClicked)="openBooking($event)" />
+  }
+}

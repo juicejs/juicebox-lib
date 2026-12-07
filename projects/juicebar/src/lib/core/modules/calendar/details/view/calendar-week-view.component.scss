@@ -1,0 +1,194 @@
+@use '../../../../../breakpoints' as *;
+
+// angular-calendar's week and day views, in the theme's colours: 70px of hours on the left, an hour 60px high
+$time-width: 70px;
+$segment-height: 30px;
+
+:host {
+  display: block;
+}
+
+.cal-scroll {
+  overflow-x: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 2px;
+  }
+}
+
+.cal-week-view {
+  border-top: 1px solid var(--color-border);
+  background: var(--color-background);
+  color: var(--color-text-primary);
+
+  * {
+    box-sizing: border-box;
+  }
+
+  &:not(.cal-day-view) {
+    min-width: 640px;
+  }
+}
+
+.cal-day-headers {
+  display: flex;
+  padding-left: $time-width;
+  border: 1px solid var(--color-border);
+  border-top: 0;
+}
+
+.cal-header {
+  flex: 1;
+  min-width: 0;
+  padding: 5px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:first-child {
+    border-left: 1px solid var(--color-border);
+  }
+
+  &:not(:last-child) {
+    border-right: 1px solid var(--color-border);
+  }
+
+  &.cal-today {
+    background: var(--color-success-bg);
+  }
+
+  &:hover {
+    background: var(--color-grey-100);
+  }
+
+  span {
+    opacity: 0.5;
+  }
+
+  &.cal-weekend span {
+    color: var(--color-error);
+  }
+}
+
+.cal-time-events {
+  display: flex;
+  position: relative;
+  border: 1px solid var(--color-border);
+  border-top: 0;
+}
+
+.cal-time-label-column {
+  flex: 0 0 $time-width;
+  width: $time-width;
+}
+
+.cal-day-columns {
+  display: flex;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.cal-day-column {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  border-left: 1px solid var(--color-border);
+}
+
+.cal-hour-odd {
+  background: var(--color-background-secondary);
+}
+
+.cal-hour-segment {
+  height: $segment-height;
+}
+
+// A dashed line under every half hour but the day's last
+.cal-hour:not(:last-child) .cal-hour-segment,
+.cal-hour:last-child .cal-hour-segment:not(:last-child) {
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.cal-day-columns .cal-hour-segment:hover {
+  background: var(--color-grey-100);
+}
+
+.cal-time {
+  width: $time-width;
+  padding-top: 5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.cal-events-container {
+  position: relative;
+}
+
+.cal-event-container {
+  position: absolute;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.cal-event {
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  margin: 1px;
+  padding: 0 5px;
+  overflow: hidden;
+  border: 1px solid var(--color-tertiary);
+  background: color-mix(in srgb, var(--color-tertiary) 18%, var(--color-background));
+  color: var(--color-tertiary);
+  font-size: 12px;
+  line-height: 25px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 1px;
+  }
+}
+
+.cal-starts-within-day .cal-event {
+  border-top-left-radius: 5px;
+  border-top-right-radius: 5px;
+}
+
+.cal-ends-within-day .cal-event {
+  border-bottom-left-radius: 5px;
+  border-bottom-right-radius: 5px;
+}
+
+.cal-current-time-marker {
+  position: absolute;
+  z-index: 2;
+  width: 100%;
+  height: 2px;
+  background: var(--color-error);
+}
+
+// The day view: no heading, the hours inside the day's column
+.cal-day-view {
+  .cal-day-column {
+    border-left: 0;
+  }
+
+  .cal-events-container {
+    margin-left: $time-width;
+  }
+
+  .cal-current-time-marker {
+    margin-left: $time-width;
+    width: calc(100% - #{$time-width});
+  }
+}
+
+@include phone {
+  .cal-header {
+    padding: 5px 2px;
+    font-size: 12px;
+  }
+}

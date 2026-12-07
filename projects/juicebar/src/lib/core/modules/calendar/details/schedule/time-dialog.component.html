@@ -1,0 +1,37 @@
+<app-dialog-title>
+  {{ (data.time ? 'edit' : 'add') | translate }} {{ 'time' | translate }} - {{ data.weekday | translate }}
+</app-dialog-title>
+
+<app-dialog-content>
+  <form class="time-form" [formGroup]="form">
+    <div class="time-fields">
+      <div class="time-field" role="group" aria-labelledby="calendar-time-from">
+        <span class="field-title" id="calendar-time-from">{{ 'time_from' | translate }}:</span>
+        <app-timepicker formControlName="from" />
+      </div>
+      <div class="time-field" role="group" aria-labelledby="calendar-time-to">
+        <span class="field-title" id="calendar-time-to">{{ 'time_to' | translate }}:</span>
+        <app-timepicker formControlName="till" />
+      </div>
+    </div>
+
+    <div class="slot-fields">
+      <app-form-field>
+        <app-label>{{ 'slot_size' | translate }}:</app-label>
+        <input appInput type="number" placeholder="0" formControlName="size">
+      </app-form-field>
+      <app-form-field>
+        <app-label>{{ 'slot_volume' | translate }}:</app-label>
+        <input appInput type="number" placeholder="0" formControlName="volume">
+      </app-form-field>
+    </div>
+  </form>
+</app-dialog-content>
+
+<app-dialog-actions align="end">
+  <button app-button type="button" (click)="cancel()">{{ 'cancel' | translate }}</button>
+  <button app-button appearance="raised" color="primary" type="button"
+          [disabled]="form.invalid" [promiseBtn]="savePromise()" (click)="save()">
+    {{ 'save' | translate }}
+  </button>
+</app-dialog-actions>

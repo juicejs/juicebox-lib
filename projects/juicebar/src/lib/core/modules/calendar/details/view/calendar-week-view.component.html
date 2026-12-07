@@ -1,0 +1,64 @@
+<!-- Scrolls sideways by itself where the screen is narrower than the week -->
+<div class="cal-scroll" role="region" tabindex="0" [attr.aria-label]="label()">
+  <div class="cal-week-view" [class.cal-day-view]="isDay()">
+    @if (!isDay()) {
+      <div class="cal-day-headers">
+        @for (column of columns(); track column.key) {
+          <div class="cal-header" [class.cal-today]="column.isToday" [class.cal-weekend]="column.isWeekend">
+            <b>{{ column.weekday }}</b><br /><span>{{ column.monthDay }}</span>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="cal-time-events">
+      @if (!isDay()) {
+        <div class="cal-time-label-column" aria-hidden="true">
+          @for (hour of hours(); track $index; let odd = $odd) {
+            <div class="cal-hour" [class.cal-hour-odd]="odd">
+              <div class="cal-hour-segment"><div class="cal-time">{{ hour }}</div></div>
+              <div class="cal-hour-segment"></div>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="cal-day-columns">
+        @for (column of columns(); track column.key; let index = $index) {
+          <div class="cal-day-column">
+            @if (marker()?.index === index) {
+              <div class="cal-current-time-marker" [style.top.px]="marker()?.top"></div>
+            }
+            <div class="cal-events-container">
+              @for (block of column.bookings; track $index) {
+                <div class="cal-event-container"
+                     [class.cal-starts-within-day]="!block.startsBeforeDay"
+                     [class.cal-ends-within-day]="!block.endsAfterDay"
+                     [style.top.px]="block.top"
+                     [style.height.px]="block.height"
+                     [style.left.%]="block.left"
+                     [style.width.%]="block.width">
+                  <div class="cal-event" role="button" tabindex="0"
+                       [attr.aria-label]="block.label"
+                       [appTooltip]="block.title"
+                       (click)="bookingClicked.emit(block.booking)"
+                       (keydown.enter)="openOnEnter($event, block.booking)">{{ block.title }}</div>
+                </div>
+              }
+            </div>
+            @for (hour of hours(); track $index; let odd = $odd) {
+              <div class="cal-hour" [class.cal-hour-odd]="odd" aria-hidden="true">
+                <div class="cal-hour-segment">
+                  @if (isDay()) {
+                    <div class="cal-time">{{ hour }}</div>
+                  }
+                </div>
+                <div class="cal-hour-segment"></div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

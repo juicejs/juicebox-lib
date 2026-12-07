@@ -1,0 +1,148 @@
+---
+aim: juicebar.calendar.bookings
+kind: intent
+parent: juicebar.calendar
+approved_by: Mario
+approved_at: 2026-12-04
+---
+
+# Calendar bookings
+
+## Summary
+
+The Bookings tab of an opened calendar: the calendar's bookings, 10 to a page, with their name, start, end and customer. Staff filter them by customer in the customer column's header and delete one after a question. A click on a booking shows the browser's alert "Sorry not implemented".
+
+## Requirements
+
+- **CALBOOKHEAD** — The tab reads the calendar (`calendar#get` with the id of the address). Once it is read, the tab sets the lib's breadcrumb: "Calendar" (`calendar`), linking to the listing at `/main/calendar`, followed by the calendar's name, such as "Guided tours"; nothing is set before. Where the calendar cannot be read, no breadcrumb is set and no bookings are read. (Fixed on the owner's ruling of 2026-12-04: the old tab first set the header "Bookings" with the subject "calendar Listing", both written as they stood in every language. Changed on the owner's ruling of 2026-12-04: once the calendar was read, the tab set the header "Calendar" followed by the calendar's name in brackets, such as "Calendar (Guided tours)", without a subject.)
+- **CALBOOKPAGE** — Once the calendar is read, the tab reads its bookings (`calendar#fetchBookings` with the calendar's id, the page, the page size and the options): the first page, 10 to a page, with empty options (`{}`). Every later read also asks for 10 bookings, with the options as the customer filter left them. The bookings show in the order answered; no column sorts. Under the table, the lib's pagination shows the range, such as "1–10 of 23", the first and the last page number with up to two page numbers on either side of the page shown and "…" between, and arrows to the page before and after; changing the page reads that page. Where the count shrinks below the page shown, the pagination moves to the last page and reads it. There is no choice of page size. An empty list says "No data to display", and its pagination reads "0 of 0", with no page number and both arrows off. Where the backend refuses the bookings for want of a permission, "Missing Permission" shows with the role and the list stays as it was. (Changed on the owner's ruling of 2026-12-04: the old pagination showed up to 10 page numbers, with ellipses, no first or last button and no range.) — from [juicebar.calendar#Requirements[CALROLE]]
+- **CALBOOKCOLS** — The columns, in this order: "Name", the booking's `title`; "Start" and "End", its `start` and `end` as day, month, two-digit year, hours and minutes, such as "05.12.26 14:30", in the browser's time zone, and nothing where it has none; the customer column, whose header holds the customer filter in place of a label, and whose cells show the booking's first `customer` as CALBOOKNOCUST says; and "Action", holding the row's delete button, a bin whose hover text is "Are you sure you want to delete this booking". No header sorts.
+- **CALBOOKNOCUST** — The customer column shows the first name and the last name the booking's first customer has, separated by a space; a name the customer lacks is left out, such as "Anna" for a customer without a last name. The cell is empty where the booking has no customer. (Fixed on the owner's ruling of 2026-12-04: the old column showed "null null" for a booking without a customer, and "undefined" in place of a name the customer lacked.)
+- **CALBOOKFILTER** — The customer column's header is a text field with the placeholder "Customer". Each key released in it moves the pagination to the first page and reads that page again, 10 to a page, with the options' `filter` holding one term: `property` `customer`, `term` the field's text, `fullText` true, `language` false and `languages` null. A key released after the field was emptied reads again with `filter` empty; one released while the field and the filter are both empty reads nothing. The filter is kept for paging and after a deletion, until the tab is opened again.
+- **CALBOOKOPEN** — A click on a booking's row shows the browser's alert "Sorry not implemented", written as it stands, and opens nothing. A click on the row's bin does not show it.
+- **CALBOOKDELETE** — The bin asks, in the confirmation dialog, "Are you sure you want to delete this booking?", with no title, an × at its head and "Cancel" and "Ok" at its foot. "Ok" sends `calendar#removeBookingFromCalendar` with the calendar's id and the booking's id. Once the backend has answered, whatever the answer, the bookings are read again on the page shown, 10 to a page, with the filter typed; no notice shows. "Cancel", the ×, the Escape key and a click outside delete nothing. A refusal for want of a permission shows "Missing Permission" with the role — from [juicebar.calendar#Requirements[CALROLE]]
+
+## Tests
+
+- Opening the Bookings tab of a calendar named "Guided tours" sets, once the calendar is read, the breadcrumb "Calendar", linking to `/main/calendar`, followed by "Guided tours", and no "Bookings" or "calendar Listing" header before; a calendar that cannot be read sets no breadcrumb and reads no bookings.
+- The tab reads the calendar, then sends `fetchBookings` with the calendar's id, page 0, 10 and `{}`.
+- With 23 bookings, the pagination reads "1–10 of 23" with the page numbers 1, 2 and 3 and no choice of page size; an empty answer shows "No data to display" and "0 of 0", with no page number and both arrows off.
+- A booking starting on 5 December 2026 at 14:30 in the browser's time zone shows "05.12.26 14:30" under "Start".
+- A booking read without `customer` shows an empty customer cell; one whose customer is Anna Berg shows "Anna Berg"; one whose customer has only the first name Anna shows "Anna".
+- Typing "Ber" in the customer filter sends `fetchBookings` at each of the three keys released, the last for page 0 with 10 and `filter` `[{property: "customer", term: "Ber", fullText: true, language: false, languages: null}]`; moving to page 2 then sends the same filter.
+- Emptying the customer filter reads page 0 again with `filter` `[]`.
+- A click on a booking shows the alert "Sorry not implemented"; a click on its bin does not.
+- The bin asks "Are you sure you want to delete this booking?"; "Cancel" sends nothing; "Ok" sends `removeBookingFromCalendar` with the calendar's id and the booking's id and reads the page shown again with 10 and the filter typed.
+
+## Record: BookingListOptions
+
+### Summary
+
+The options the Bookings tab sends with the page and the page size when it reads the bookings.
+
+### Schema
+
+```schema
+filter: list(part(juicebar.calendar.bookings#BookingFilterTerm))
+```
+
+### Constraints
+
+- `filter` is sent once a key was released in the customer filter with text in it; after the filter was emptied it is sent empty.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.types.ts#BookingListOptions` — as: model
+- provenance: inferred
+
+## Record: BookingFilterTerm
+
+### Summary
+
+What the customer filter searches for.
+
+### Schema
+
+```schema
+property: string required
+term: string required
+fullText: boolean
+language: boolean
+languages: list(string)
+```
+
+### Constraints
+
+- `property` is `customer`; `fullText` is true, `language` false and `languages` null.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.types.ts#BookingFilterTerm` — as: model
+- provenance: inferred
+
+## View: BookingsTab
+
+### Summary
+
+The Bookings tab of an opened calendar.
+
+### Display
+
+- The breadcrumb "Calendar", linking to the listing, and the calendar's name once the calendar is read, and nothing before — [reads](aim:juicebar.calendar#Record:Calendar), [satisfies](aim:juicebar.calendar.bookings#Requirements[CALBOOKHEAD])
+- The calendar's bookings, 10 to a page, in the order answered, the lib's pagination with its range under them; "No data to display" and "0 of 0" when empty — [reads](aim:juicebar.calendar#Record:Booking), [reads](aim:juicebar.calendar.bookings#Record:BookingListOptions), [satisfies](aim:juicebar.calendar.bookings#Requirements[CALBOOKPAGE]), [satisfies](aim:juicebar.calendar#Requirements[CALROLE])
+- The columns Name, Start, End, the customer and Action, the dates as `dd.MM.yy HH:mm` — [reads](aim:juicebar.entities#Record:Customer), [satisfies](aim:juicebar.calendar.bookings#Requirements[CALBOOKCOLS]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The customer's first and last name as far as it has them, an empty cell for a booking without a customer — [satisfies](aim:juicebar.calendar.bookings#Requirements[CALBOOKNOCUST])
+- The customer filter in the customer column's header, reading the first page at each key released — [reads](aim:juicebar.calendar.bookings#Record:BookingFilterTerm), [satisfies](aim:juicebar.calendar.bookings#Requirements[CALBOOKFILTER])
+- The browser's alert "Sorry not implemented" at a click on a booking — [satisfies](aim:juicebar.calendar.bookings#Requirements[CALBOOKOPEN])
+- The bin on each row, with the hover text "Are you sure you want to delete this booking" — [satisfies](aim:juicebar.calendar.bookings#Requirements[CALBOOKDELETE])
+
+### Actions
+
+- Delete — [exposes](aim:juicebar.calendar.bookings#Operation:DeleteBooking)
+
+### Layout
+
+- The table across the tab, its five columns of equal width, the customer filter a narrow field in the fourth column's header; the pagination under the table.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/bookings/calendar-bookings.component.ts#CalendarBookingsComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.fetchBookings` — as: component
+- binds: `service:calendar#get` — as: handler
+- binds: `service:calendar#fetchBookings` — as: handler
+- provenance: inferred
+
+## Operation: DeleteBooking
+
+### Summary
+
+A staff member takes a booking out of the calendar from the Bookings tab, after a question.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.calendar#Calendar.id)
+bookingId: string required ref(juicebar.calendar#Booking.id)
+```
+
+### Authz
+
+- `juicebar.calendar#Persona:CalendarEditor`
+
+### Expects
+
+- The staff member answered "Are you sure you want to delete this booking?" with "Ok".
+
+### Ensures
+
+- `calendar#removeBookingFromCalendar` is sent with the calendar's id and the booking's id — [mutates](aim:juicebar.calendar#Record:Booking), [satisfies](aim:juicebar.calendar.bookings#Requirements[CALBOOKDELETE])
+- Once the backend has answered, whatever the answer, the bookings are read again on the page shown, 10 to a page, with the filter typed, and no notice shows — [satisfies](aim:juicebar.calendar.bookings#Requirements[CALBOOKDELETE]), [satisfies](aim:juicebar.calendar.bookings#Requirements[CALBOOKFILTER])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/bookings/calendar-bookings.component.ts#CalendarBookingsComponent.delete` — as: component
+- binds: `projects/juicebar/src/lib/core/shared/components/confirmation-dialog/confirmation-dialog.component.ts#ConfirmationDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.removeBooking` — as: component
+- binds: `service:calendar#removeBookingFromCalendar` — as: handler
+- provenance: inferred

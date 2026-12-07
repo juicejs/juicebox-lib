@@ -1,0 +1,81 @@
+@use '../../../../../breakpoints' as *;
+
+:host {
+  display: block;
+}
+
+// The tab's menu bar, "Save" at its end as in the old menu bar
+.schedule-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+// The seven days in a row across the tab, each a box with its name on top and "Add" at its foot
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px 8px;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--color-background-secondary);
+  text-align: center;
+}
+
+.day-name {
+  color: var(--color-text-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+// A time of the day: its from and its to side by side, its size and volume under them, then the pencil and the bin
+.entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-grey-200);
+}
+
+.entry-values {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.entry-value {
+  min-width: 3.25rem;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+.entry-actions {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+// "Add" under the day's times, the width of the day
+.add-button {
+  width: 100%;
+}
+
+@include phone {
+  // On a phone the days go two to a row
+  .days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

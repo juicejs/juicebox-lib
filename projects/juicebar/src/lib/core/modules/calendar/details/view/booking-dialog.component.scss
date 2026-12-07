@@ -1,0 +1,22 @@
+// The values one under the other; "Open customer" on the right of the description
+.booking-fields {
+  display: flex;
+  flex-direction: column;
+}
+
+.booking-description {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 16px;
+
+  app-form-field {
+    flex: 0 1 50%;
+    min-width: 0;
+  }
+}
+
+// Level with the field's 40px box, above the field's 14px foot
+.open-customer {
+  margin-bottom: 16px;
+}

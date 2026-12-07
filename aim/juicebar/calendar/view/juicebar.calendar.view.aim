@@ -1,0 +1,185 @@
+---
+aim: juicebar.calendar.view
+kind: intent
+parent: juicebar.calendar
+approved_by: Mario
+approved_at: 2026-12-04
+---
+
+# Calendar view
+
+## Summary
+
+The View tab of an opened calendar: its bookings on a month, week or day calendar, with "Previous", "Today" and "Next", "Month", "Week" and "Day", and a title naming the period shown. The bookings are read for the whole months shown, when the tab opens and after every move of the view date or switch of view. A click on a booking opens the booking dialog, which shows its name, start, end and description and, where it has a customer, opens the customer's page. Project modules open the same dialog for their own bookings.
+
+## Requirements
+
+- **CALVIEWLOAD** — The View tab, at `calendar` under an opened calendar, reads the calendar of the address's `:id` (`calendar#get`) and then the bookings of the period it shows, as CALVIEWREAD says. It opens on the month view of today's month. Where the calendar cannot be read, no bookings are read, the calendar shows none and no breadcrumb is set. (Fixed on the owner's ruling of 2026-12-04: the old checked no answer, so a failed read threw. Changed on the same ruling: the old set a header, "Calendar (<name>)", where the tab now sets the breadcrumb of CALVIEWHEAD.) — from [juicebar.calendar#Requirements[CALTABS]]
+- **CALVIEWHEAD** — Once the calendar is read, the tab sets the lib's breadcrumb: "Calendar" (the label `calendar`), linking to the listing at `/main/calendar`, followed by the calendar's name, such as "Calendar" and "Guides", whether or not its bookings can be read. Where the calendar cannot be read, nothing is set. (Fixed and changed on the owner's ruling of 2026-12-04: the old set the header "Calendar (<name>)", with a breadcrumb list "Calendar" and "View" that was not shown, and only once the first read of the bookings had come back, never where that read failed.)
+- **CALVIEWBAR** — Over the calendar stand, on the left, "Previous", "Today" and "Next" side by side, "Today" in a plain outlined look and the other two filled; in the middle, the title; on the right, "Month", "Week" and "Day" side by side, the one shown marked. The tab opens on "Month". "Month", "Week" and "Day" switch the view and keep the view date. "Previous" and "Next" move the view date back or on by a month in the month view, a week in the week view and a day in the day view, keeping the day of the month (the 31st goes to a shorter month's last day) or the weekday. "Today" moves to today.
+- **CALVIEWTITLE** — The title shows, in the month view, the month and the year, such as "December 2026"; in the week view, the first and the last day of the week, each as the short month and the day, with the year after the last day, and after the first too where the week spans two years, such as "Nov 29 - Dec 5, 2026" and "Dec 27, 2026 - Jan 2, 2027"; in the day view, the weekday, the month, the day and the year, such as "Friday, December 4, 2026". An admin working in `de_DE` sees the title and the views' weekday and month names in German ("Dezember 2026", "Nov. 29 - Dez. 5, 2026", "Freitag, Dezember 4, 2026"); an admin in any other language sees them in the app's default locale, English (`en-US`) in the old admin. The hours show as "12 AM" to "11 PM" in every language.
+- **CALVIEWSTART** — In every view and every language, German included, weeks start on Sunday. Saturday and Sunday are the weekend.
+- **CALVIEWREAD** — Each read of the bookings covers the whole months the view shows, in one call: `calendar#fetchBookings` with the calendar's id, page 0, page size 10000, `from`, the first day of the first month shown at 00:00, and `to`, the last day of the last month shown at 00:00 (not its end), both in the browser's time zone. The month grid of December 2026, from 29 November to 2 January, reads from 1 November to 31 January; a week across two months reads both months; the day view reads the month of its day. The tab reads when it opens, and again after every move of the view date ("Previous", "Next" and "Today") and every switch between "Month", "Week" and "Day", for the period then shown, also where it is the period read already. Closing the booking dialog reads nothing. The bookings answered (`payload.items`) replace the ones shown, each with its title, start, end, description and customer id. Where a read fails, the bookings shown stay as they were. (Fixed on the owner's ruling of 2026-12-04: the old read only the month of the view date, and only when the tab opened and on "Previous" and "Next"; "Today" and the view buttons read nothing, so the bookings of the month last read stayed shown, and a week across two months and the other months' days in the month grid showed only that month's bookings.)
+- **CALVIEWMONTH** — The month view shows a grid of whole weeks, from the week holding the month's first day to the week holding its last, under a row of the weekday names in full, "Sunday" to "Saturday". Each day shows its number and, where it has bookings, a badge with their count and a dot per booking; a booking that spans several days counts and shows on each of them. The days of the months before and after are dimmed: their numbers faint, their badges and dots pale. Today's day is shaded and its number larger. The numbers of Saturdays and Sundays are red. Hovering a dot shows the booking's title beside it and shades every day that holds that booking.
+- **CALVIEWWEEK** — The week view shows the week's seven days as columns, each headed by its weekday name in full and, under it, the short month and the day, such as "Sunday" and "Nov 29"; today's heading is shaded, and the dates of Saturday and Sunday are red. Down the left run the hours of the whole day, "12 AM" to "11 PM", each split into two half-hour rows, every other hour shaded. Each booking is a block in its day's column from its start to its end, at the times the clock shows, holding its title on one line, cut short where it is too long; a booking that runs past midnight goes on in the next day's column. Bookings that overlap share the column's width side by side, the one starting first on the left. A red line marks the current time in today's column, at the time the clock shows, also on a day the clock changes, as the bookings are placed, and moves each minute. Hovering a block shows the booking's title. The day view is the same for one day, without the heading, with the hours at the left of the column. No booking shows as an all-day booking. (Fixed on the owner's ruling of 2026-12-04: on a day the clock changes, the old red line ran an hour off.)
+- **CALVIEWCLICK** — A click on a booking's dot in the month view, or on its block in the week or day view, opens the booking dialog for that booking; the Enter key on a block in the week and day views does too. In the month view each dot is also a button named by its booking's title, reached with the Tab key: Enter opens the booking dialog, and focusing it shades the days that hold that booking, as hovering does. A click on a day of the month, on a day's heading in the week view or on an hour row does nothing, and no list of a day's bookings ever opens under the month's rows. (Changed on the owner's ruling of 2026-12-04: the old month's dots could not be reached with the keyboard.)
+- **CALBKDLG** — The booking dialog is titled "Booking", with an × at its head and "Close" at its foot. It shows, one under the other, each as a label and a value that can't be changed: "Name:", the booking's title; "Start:" and "End:", its start and its end in the browser's time zone, as the day and the month without leading zeros, the year, and the hours and minutes with two digits, such as "4.12.2026 09:05"; and "Description:", only where the booking has a description. An empty value shows its label as a placeholder. The dialog has no email field. "Close", the ×, a click outside and the Escape key close the dialog, and nothing is read again. (Fixed on the owner's ruling of 2026-12-04: the old dialog had an "@email:" field, its label not in the dictionary, shown only where an email was given, which nothing gave.)
+- **CALBKDLGCUST** — Where the booking has a customer id, "Open customer" shows beside the description. It opens the customer's page, `/main/entities/details/<id>` under the app's own base address, in a new browser tab, as the commerce module's "Open customer" does; the dialog stays open. (The old admin opened `/backend/main/entities/details/<id>` in a production build and `/main/entities/details/<id>` in development.)
+- **CALBKDLGSHARED** — Project modules open the same dialog for a booking of their own, giving it the booking's title, its start and its end as moments, its description and its customer id, and nothing else; it shows them as CALBKDLG and CALBKDLGCUST say. The dialog reads nothing itself — from [juicebar.calendar#Requirements[CALSHARED]]
+
+## Tests
+
+- Opening the View tab of a calendar named "Guides" on 4 December 2026, in the time zone Europe/Berlin, sends `get` with its id, sets the breadcrumb "Calendar", linking to `/main/calendar`, and "Guides", then sends one `fetchBookings` with its id, 0, 10000, `from` 2026-10-31T23:00:00.000Z (1 November) and `to` 2027-01-30T23:00:00.000Z (31 January); it shows "December 2026" with "Month" marked.
+- Where `get` fails, no `fetchBookings` is sent, no booking shows and no breadcrumb is set.
+- Where a `fetchBookings` fails, the bookings shown before stay and the breadcrumb stays "Calendar" and "Guides".
+- The month grid of December 2026 starts on Sunday 29 November and ends on Saturday 2 January, the days of November and January dimmed but showing their bookings, under "Sunday" to "Saturday"; for an admin working in `de_DE` the title is "Dezember 2026" and the names "Sonntag" to "Samstag".
+- Clicking "Week" marks it, shows "Nov 29 - Dec 5, 2026" and sends `fetchBookings` with `from` 2026-10-31T23:00:00.000Z (1 November) and `to` 2026-12-30T23:00:00.000Z (31 December); clicking "Day" then shows "Friday, December 4, 2026" and sends `from` 2026-11-30T23:00:00.000Z and `to` 2026-12-30T23:00:00.000Z.
+- In the month view, "Next" shows "January 2027", whose grid runs from 27 December to 6 February, and sends `fetchBookings` with `from` 2026-11-30T23:00:00.000Z and `to` 2027-02-27T23:00:00.000Z; "Today" then shows "December 2026" and sends 1 November to 31 January again.
+- In the day view, "Next" twice sends `fetchBookings` for December twice.
+- A day with two bookings shows the badge "2" and two dots; hovering a dot shows its title; clicking the dot opens "Booking"; clicking the day beside the dots does nothing.
+- In the month view, the Tab key reaches each dot, named by its booking's title; focusing one shades the days of its booking, and Enter opens "Booking".
+- On 29 March 2026 in Europe/Berlin (the clock goes from 02:00 to 03:00), at 10:00 the red line runs at the 10:00 row, level with a booking that starts at 10:00.
+- In the week view, bookings from 10:00 to 11:00 and from 10:30 to 12:00 on one day show side by side, each half the column wide, the 10:00 one on the left.
+- A booking from 4 December 2026 9:05 to 10:00 opens a dialog showing "Start:" "4.12.2026 09:05" and "End:" "4.12.2026 10:00".
+- A booking without a description and without a customer id shows neither "Description:" nor "Open customer"; the dialog shows no email field.
+- "Open customer" of a booking with the customer id `abc` opens `/main/entities/details/abc` under the app's base address in a new tab and leaves the dialog open.
+- A project module that opens the dialog with a title, a start, an end, a description and a customer id sees them shown as in the module.
+
+## Record: BookingPeriod
+
+### Summary
+
+The months the View tab sends when it reads the bookings, with the page and the page size.
+
+### Schema
+
+```schema
+from: datetime required
+to: datetime required
+```
+
+### Constraints
+
+- `from` is the first day of the first month the view shows, at 00:00, and `to` the last day of the last month it shows, at 00:00, both in the browser's time zone.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.types.ts#BookingPeriod` — as: model
+- provenance: inferred
+
+## Record: BookingDialogData
+
+### Summary
+
+What the booking dialog is given, by the View tab or by a project module.
+
+### Schema
+
+```schema
+title: string
+start: datetime required
+end: datetime required
+description: string
+entity_id: string ref(juicebar.entities#Customer.id)
+```
+
+### Constraints
+
+- `description` and `entity_id` are left empty where the booking has none.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.types.ts#BookingDialogData` — as: model
+- provenance: inferred
+
+## View: CalendarView
+
+### Summary
+
+The View tab: an opened calendar's bookings on a month, week or day calendar.
+
+### Display
+
+- The calendar of the address and its bookings of the months shown, on the month view of today's month — [reads](aim:juicebar.calendar#Record:Calendar), [reads](aim:juicebar.calendar#Record:Booking), [satisfies](aim:juicebar.calendar.view#Requirements[CALVIEWLOAD]), [satisfies](aim:juicebar.calendar#Requirements[CALTABS])
+- The breadcrumb "Calendar", leading to `/main/calendar`, and the calendar's name once the calendar is read; nothing where it can't be — [satisfies](aim:juicebar.calendar.view#Requirements[CALVIEWHEAD])
+- "Previous", "Today" and "Next", the title, and "Month", "Week" and "Day" with the one shown marked — [satisfies](aim:juicebar.calendar.view#Requirements[CALVIEWBAR]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- The title of the period shown, in German for `de_DE` and in the app's default locale otherwise — [satisfies](aim:juicebar.calendar.view#Requirements[CALVIEWTITLE])
+- Weeks starting on Sunday, Saturday and Sunday as the weekend — [satisfies](aim:juicebar.calendar.view#Requirements[CALVIEWSTART])
+- The month grid with each day's number, count badge and a dot per booking, the other months' days dimmed, today shaded, the weekend's numbers red, a booking's title on hovering its dot — [satisfies](aim:juicebar.calendar.view#Requirements[CALVIEWMONTH])
+- The week and day views with their hours in half-hour rows, each booking a block from its start to its end, overlapping ones side by side, and the current time marked at the time the clock shows — [satisfies](aim:juicebar.calendar.view#Requirements[CALVIEWWEEK])
+- A click on a booking opening the booking dialog; the month's dots reached with the Tab key and opened with Enter; a click on a day, a heading or an hour doing nothing — [satisfies](aim:juicebar.calendar.view#Requirements[CALVIEWCLICK])
+
+### Actions
+
+- Previous, Next, Today — [exposes](aim:juicebar.calendar.view#Operation:ReadShownBookings)
+- Month, Week, Day — [exposes](aim:juicebar.calendar.view#Operation:ReadShownBookings)
+- Open a booking — [navigates](aim:juicebar.calendar.view#View:BookingDialog)
+
+### Layout
+
+- "Previous", "Today" and "Next" on the left, the title in the middle and "Month", "Week" and "Day" on the right, in one row; the calendar under them, the width of the tab.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/view/calendar-view.component.ts#CalendarViewComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.get` — as: component
+- binds: `service:calendar#get` — as: handler
+- provenance: inferred
+
+## View: BookingDialog
+
+### Summary
+
+The dialog that shows one booking, opened from the View tab or by a project module.
+
+### Display
+
+- "Booking", "Name:", "Start:" and "End:" as day.month.year and hours:minutes, "Description:" where there is one, "Close" and the × — [reads](aim:juicebar.calendar.view#Record:BookingDialogData), [satisfies](aim:juicebar.calendar.view#Requirements[CALBKDLG]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- "Open customer" where the booking has a customer id, opening the customer's page in a new tab — [reads](aim:juicebar.entities#Record:Customer), [satisfies](aim:juicebar.calendar.view#Requirements[CALBKDLGCUST])
+- The same dialog for a project module's booking, from the title, start, end, description and customer id it is given — [satisfies](aim:juicebar.calendar.view#Requirements[CALBKDLGSHARED]), [satisfies](aim:juicebar.calendar#Requirements[CALSHARED])
+
+### Actions
+
+- Open customer — [navigates](aim:juicebar.entities.details#View:CustomerDetails)
+- Close — [navigates](aim:juicebar.calendar.view#View:CalendarView)
+
+### Layout
+
+- The values one under the other, each under its label; "Open customer" on the right of the description; "Close" at the foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/view/booking-dialog.component.ts#BookingDialogComponent` — as: component
+- provenance: inferred
+
+## Operation: ReadShownBookings
+
+### Summary
+
+The View tab reads the bookings of the whole months it shows, when it opens and after every move of the view date or switch of view.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.calendar#Calendar.id)
+page: integer required
+pageSize: integer required
+period: part(juicebar.calendar.view#BookingPeriod) required
+```
+
+### Authz
+
+- `juicebar.calendar#Persona:CalendarEditor`
+
+### Ensures
+
+- One `calendar#fetchBookings` is sent with the calendar's id, page 0, page size 10000, `from`, the first day of the first month shown, and `to`, the last day of the last month shown — [reads](aim:juicebar.calendar#Record:Booking), [satisfies](aim:juicebar.calendar.view#Requirements[CALVIEWREAD])
+- The bookings answered replace the ones shown; where the read fails, the bookings shown stay — [satisfies](aim:juicebar.calendar.view#Requirements[CALVIEWREAD])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/view/calendar-view.component.ts#CalendarViewComponent.fetch` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.fetchBookings` — as: component
+- binds: `service:calendar#fetchBookings` — as: handler
+- provenance: inferred

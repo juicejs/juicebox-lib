@@ -1,0 +1,223 @@
+---
+aim: juicebar.calendar.schedule
+kind: intent
+parent: juicebar.calendar
+approved_by: Mario
+approved_at: 2026-12-04
+---
+
+# Calendar schedule
+
+## Summary
+
+The Schedule tab of an opened calendar: its times per weekday, Monday to Sunday. Staff add a time to a day or change one in the time dialog, with its slot size and volume, and remove a time without a question; each change is sent at once. A "Save" in the tab's menu bar sends the whole calendar as read. Project modules place the tab in their own pages and give it a calendar's id.
+
+## Requirements
+
+- **CALSCHEDPLACE** — The Schedule tab shows at `schedule` under an opened calendar, with the calendar of the address's `:id`. A project module may place it in a page of its own and give it a calendar's id (`calendarId`); the tab then reads that calendar instead and works as in the module. Where the calendar's id changes while the tab stays (another `:id` in the address, or another `calendarId` given), the tab shows that calendar afresh: it shows no times until it has read it. (Changed on the owner's ruling of 2026-12-04: the old read its calendar only when it opened.) — from [juicebar.calendar#Requirements[CALSHARED]]
+- **CALSCHEDLOAD** — Opening the tab reads the calendar (`calendar#get` with its id). Where the answer is a success and holds the calendar, the tab shows it and sets the lib's breadcrumb: "Calendar" (the label `calendar`), linking to the listing at `/main/calendar`, followed by the calendar's name, such as "Calendar" and "Guides". Otherwise the tab keeps what it showed, nothing at first, and sets nothing. In a project's page the tab sets the breadcrumb the same way. (Fixed and changed on the owner's ruling of 2026-12-04: the old first set the header to "@profile", a label not in the dictionary, with "Schedule" beside it, then to "Calendar (<name>)" with a breadcrumb list "Calendar" and "Schedule" that was not shown, and showed "Calendar (undefined)" where no calendar was ever read.)
+- **CALSCHEDDAYS** — The tab shows seven columns side by side: "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" and "Sunday", each name in bold over the day's times in the calendar's `availability` (`monday` … `sunday`), in the order read. Each time shows its from and its to side by side, as written in the calendar, such as "08:00" and "12:00"; under them, "S: " and the time's size where it has one other than 0, and "V: " and its volume where it has one other than 0 ("S:" and "V:" written as they stand); then a pencil and a bin. Under each day's times stands "Add", the width of the column. A calendar without `availability` shows no times; "Add" shows under every day in any case. Above the columns, in the tab's menu bar, stands "Save".
+- **CALSCHEDREMOVE** — The bin removes the time without a question: it sends `calendar#update` with `_id`, the calendar's id, `removeTime`, the time as listed, and `weekday`, the day's key, such as `monday`. Where the answer is a success, the time is taken off the day's list; otherwise, and where no answer comes, it stays listed. No notice shows and the calendar is not read again. (Fixed on the owner's ruling of 2026-12-04: the old took the time off the list whatever the answer.)
+- **CALSCHEDBUSY** — While a removal or the menu bar's "Save" is being sent, "Save", every pencil and every bin on the tab spin and are off. "Add" is never off.
+- **CALSCHEDSAVE** — The menu bar's "Save" sends `calendar#update` with the calendar as it was read, with every field the answer held and with the times removed since taken out. No notice shows, whatever the answer, and the calendar is not read again.
+- **CALSCHEDREREAD** — "Add" under a day opens the time dialog for a new time of that day, and a time's pencil opens it for that time. Once the dialog closes, however it is closed ("Save", "Cancel", the ×, a click outside or the Escape key), the tab does what it does when it opens: it reads the calendar again and, where that read is a success, sets the breadcrumb "Calendar" and the calendar's name. (Fixed and changed on the owner's ruling of 2026-12-04: the old read nothing again after a click outside or the Escape key, and set the header "Calendar (<name>)".)
+- **CALTIMEDLG** — The time dialog is titled "Add Time - " followed by the day for a new time and "Edit Time - " followed by the day for a time being changed, such as "Add Time - Monday". It shows "Time from:" and "Time to:" side by side, each a time picker of hours and minutes in 24 hours with an up and a down arrow for each; the arrows step by one hour or one minute and wrap around. A new time starts at 00:00 for both. A time being changed starts at the hours in the first two characters and the minutes in the fourth and fifth characters of its from and of its to. Under them stand "Slot Duration in minutes:" and "Allowed number of bookings per timeslot:", each a number field with the placeholder "0", empty for a new time and holding the time's size and volume for a time being changed. At its foot stand "Cancel" and "Save", and at its head an ×. A click outside and the Escape key close it too.
+- **CALTIMESAVE** — "Save" is off while an hour or a minute of either picker is empty, and spins while it sends. It writes the from and the to as `HH:MM`, with a leading zero where needed, and sends `calendar#update`: for a new time with `_id`, the calendar's id, `newTime`, holding `from`, `to`, `size` and `volume`, and `weekday`; for a time being changed with `_id`, `editTime`, holding the same four, `weekday`, and `time`, the time as listed. `size` and `volume` go as entered: a number, empty (null) where the field was cleared, and left out where the field holds nothing and was never touched. Nothing else is checked first: a from after its to is sent as it is. Where the answer is a success, the dialog closes. Where it is not, "Invalid times" (written as it stands) shows as an error notice and the dialog stays open with its input kept, "Save" on again. Where no answer comes, the dialog stays open as it is and "Save" is on again. "Cancel" and the × close the dialog without sending. (Fixed on the owner's ruling of 2026-12-04: the old showed the browser's alert "Invalid times" for any answer not a success and closed the dialog anyway, losing the input, and with an hour or a minute emptied "Save" sent nothing and showed nothing.)
+
+## Tests
+
+- Opening the tab of a calendar named "Guides" sends `get` with the calendar's id and then sets the breadcrumb "Calendar", linking to `/main/calendar`, and "Guides"; no "@profile" shows.
+- Where the calendar cannot be read, no breadcrumb is set and every day shows only "Add".
+- Placed in a project's page with `calendarId` `c1`, under an address whose `:id` is another id, the tab sends `get` with `c1`; when the page then gives `c2`, the tab shows no times, sends `get` with `c2` and shows its times.
+- A calendar whose `availability.monday` holds `{from: "08:00", to: "12:00", size: 30, volume: 2}` shows under "Monday" "08:00" and "12:00", "S: 30" and "V: 2", a pencil and a bin; a time with `size` 0 and no volume shows no "S:" and no "V:".
+- The bin of that time asks nothing and sends `update` with `{_id: <id>, removeTime: {from: "08:00", to: "12:00", size: 30, volume: 2}, weekday: "monday"}`; while it runs, "Save", every pencil and every bin spin; where the answer is a success, the time is gone from "Monday"; where it is not, the time stays; either way no notice shows and nothing is read again.
+- "Add" under "Tuesday" opens "Add Time - Tuesday" with both pickers at 00:00 and both number fields empty; setting 9:05 and 17:30 and clicking "Save" sends `update` with `{_id: <id>, newTime: {from: "09:05", to: "17:30"}, weekday: "tuesday"}`; where the answer is a success, the dialog closes and the calendar is read again.
+- The pencil of the Monday time opens "Edit Time - Monday" at 08:00 and 12:00 with 30 and 2; changing the from to 07:00 and saving sends `editTime` `{from: "07:00", to: "12:00", size: 30, volume: 2}`, `weekday` `monday` and `time` `{from: "08:00", to: "12:00", size: 30, volume: 2}`.
+- Where the answer to a new time is not a success, "Invalid times" shows as an error notice, no browser alert shows, and the dialog stays open with 09:05 and 17:30 kept.
+- Saving a new time from 18:00 to 09:00 sends it as it is.
+- Emptying the hour of "Time to:" turns "Save" off; filling it in turns it on again.
+- "Cancel", the ×, a click outside and the Escape key each close the dialog, and the calendar is read again.
+- The menu bar's "Save" sends `update` with the calendar as read, shows no notice and reads nothing again.
+
+## View: Schedule
+
+### Summary
+
+The Schedule tab: a calendar's times per weekday, in the module or in a project's page.
+
+### Display
+
+- The calendar of the address, or of the `calendarId` a project's page gives it, shown afresh when that id changes — [reads](aim:juicebar.calendar#Record:Calendar), [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDPLACE]), [satisfies](aim:juicebar.calendar#Requirements[CALSHARED]), [satisfies](aim:juicebar.calendar#Requirements[CALTABS])
+- The breadcrumb "Calendar", leading to `/main/calendar`, and the calendar's name once the calendar is read; nothing where it can't be — [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDLOAD])
+- The days "Monday" to "Sunday", each with its times, their "S:" and "V:" lines, a pencil and a bin on each, and "Add"; "Save" in the menu bar — [reads](aim:juicebar.calendar#Record:CalendarTime), [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDDAYS]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- "Save", the pencils and the bins spinning and off while a removal or "Save" is sent — [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDBUSY])
+- The calendar read again once the time dialog closes, however it is closed — [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDREREAD])
+
+### Actions
+
+- Add — [navigates](aim:juicebar.calendar.schedule#View:TimeDialog)
+- Edit — [navigates](aim:juicebar.calendar.schedule#View:TimeDialog)
+- Remove — [exposes](aim:juicebar.calendar.schedule#Operation:RemoveCalendarTime)
+- Save — [exposes](aim:juicebar.calendar.schedule#Operation:SaveCalendarSchedule)
+
+### Layout
+
+- "Save" on its own in the menu bar over the days. The seven days in a row across the tab, each a box with its name in bold on top, its times under it, each time in a box of its own with the pencil and the bin centred under it, and "Add" at the box's foot.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/schedule/calendar-schedule.component.ts#CalendarScheduleComponent` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.get` — as: component
+- binds: `service:calendar#get` — as: handler
+- provenance: inferred
+
+## View: TimeDialog
+
+### Summary
+
+The dialog that adds a time to a weekday of the calendar or changes one.
+
+### Display
+
+- "Add Time - " or "Edit Time - " and the day, "Time from:" and "Time to:" in hours and minutes, "Slot Duration in minutes:" and "Allowed number of bookings per timeslot:", "Cancel", "Save" and the × — [reads](aim:juicebar.calendar#Record:CalendarTime), [satisfies](aim:juicebar.calendar.schedule#Requirements[CALTIMEDLG]), [satisfies](aim:juicebar#Requirements[UILABELS])
+- "Save" off while an hour or a minute is empty; "Invalid times" as an error notice where the answer is not a success, the dialog staying open with its input; the dialog closing on a success — [satisfies](aim:juicebar.calendar.schedule#Requirements[CALTIMESAVE])
+
+### Actions
+
+- Save, for a new time — [exposes](aim:juicebar.calendar.schedule#Operation:AddCalendarTime)
+- Save, for a time being changed — [exposes](aim:juicebar.calendar.schedule#Operation:EditCalendarTime)
+- Cancel — [navigates](aim:juicebar.calendar.schedule#View:Schedule)
+
+### Layout
+
+- "Time from:" on the left half and "Time to:" on the right; under them the two number fields, each a quarter of the width; "Cancel" on the left of the foot and "Save" on the right.
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/schedule/time-dialog.component.ts#TimeDialogComponent` — as: component
+- binds: `projects/juicebar/src/lib/ui-components/timepicker/timepicker.component.ts#TimepickerComponent` — as: component
+- provenance: inferred
+
+## Operation: AddCalendarTime
+
+### Summary
+
+A staff member adds a time to a weekday of the calendar.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.calendar#Calendar.id)
+weekday: string required
+newTime: part(juicebar.calendar#CalendarTime) required
+```
+
+### Authz
+
+- `juicebar.calendar#Persona:CalendarEditor`
+
+### Ensures
+
+- `calendar#update` is sent with `_id`, `newTime`, its from and its to as `HH:MM` and its size and volume as entered, and `weekday`, once both times are complete and without another check — [mutates](aim:juicebar.calendar#Record:Calendar), [mutates](aim:juicebar.calendar#Record:CalendarTime), [satisfies](aim:juicebar.calendar.schedule#Requirements[CALTIMESAVE])
+- Where the answer is a success, the dialog closes and the calendar is read again; otherwise "Invalid times" shows as an error notice and the dialog stays open, its input kept — [satisfies](aim:juicebar.calendar.schedule#Requirements[CALTIMESAVE]), [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDREREAD])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/schedule/time-dialog.component.ts#TimeDialogComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.update` — as: component
+- binds: `service:calendar#update` — as: handler
+- provenance: inferred
+
+## Operation: EditCalendarTime
+
+### Summary
+
+A staff member changes a time of a weekday of the calendar.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.calendar#Calendar.id)
+weekday: string required
+time: part(juicebar.calendar#CalendarTime) required
+editTime: part(juicebar.calendar#CalendarTime) required
+```
+
+### Authz
+
+- `juicebar.calendar#Persona:CalendarEditor`
+
+### Ensures
+
+- `calendar#update` is sent with `_id`, `editTime`, its from and its to as `HH:MM` and its size and volume as entered, `weekday` and `time`, the time as listed, once both times are complete and without another check — [mutates](aim:juicebar.calendar#Record:Calendar), [mutates](aim:juicebar.calendar#Record:CalendarTime), [satisfies](aim:juicebar.calendar.schedule#Requirements[CALTIMESAVE])
+- Where the answer is a success, the dialog closes and the calendar is read again; otherwise "Invalid times" shows as an error notice and the dialog stays open, its input kept — [satisfies](aim:juicebar.calendar.schedule#Requirements[CALTIMESAVE]), [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDREREAD])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/schedule/time-dialog.component.ts#TimeDialogComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.update` — as: component
+- binds: `service:calendar#update` — as: handler
+- provenance: inferred
+
+## Operation: RemoveCalendarTime
+
+### Summary
+
+A staff member removes a time from a weekday of the calendar.
+
+### Input
+
+```schema
+calendarId: string required ref(juicebar.calendar#Calendar.id)
+weekday: string required
+removeTime: part(juicebar.calendar#CalendarTime) required
+```
+
+### Authz
+
+- `juicebar.calendar#Persona:CalendarEditor`
+
+### Ensures
+
+- `calendar#update` is sent with `_id`, `removeTime`, the time as listed, and `weekday`, without a question — [mutates](aim:juicebar.calendar#Record:Calendar), [mutates](aim:juicebar.calendar#Record:CalendarTime), [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDREMOVE])
+- Where the answer is a success, the time is taken off the day's list, otherwise it stays; no notice shows and the calendar is not read again — [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDREMOVE])
+- While it runs, "Save", every pencil and every bin spin and are off — [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDBUSY])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/schedule/calendar-schedule.component.ts#CalendarScheduleComponent.removeTime` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.update` — as: component
+- binds: `service:calendar#update` — as: handler
+- provenance: inferred
+
+## Operation: SaveCalendarSchedule
+
+### Summary
+
+A staff member sends the calendar, as the tab read it, with the menu bar's "Save".
+
+### Input
+
+```schema
+calendar: part(juicebar.calendar#Calendar) required
+```
+
+### Authz
+
+- `juicebar.calendar#Persona:CalendarEditor`
+
+### Ensures
+
+- `calendar#update` is sent with the calendar as it was read, every field the answer held, the times removed since taken out — [mutates](aim:juicebar.calendar#Record:Calendar), [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDSAVE])
+- No notice shows, whatever the answer, and the calendar is not read again; while it runs, "Save", every pencil and every bin spin and are off — [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDSAVE]), [satisfies](aim:juicebar.calendar.schedule#Requirements[CALSCHEDBUSY])
+- Where the backend refuses it for want of a permission, "Missing Permission" shows with the role — [satisfies](aim:juicebar.calendar#Requirements[CALROLE]), [satisfies](aim:juicebar#Requirements[ROLES])
+
+### Bindings
+
+- binds: `projects/juicebar/src/lib/core/modules/calendar/details/schedule/calendar-schedule.component.ts#CalendarScheduleComponent.save` — as: component
+- binds: `projects/juicebar/src/lib/core/modules/calendar/calendar.service.ts#CalendarService.update` — as: component
+- binds: `service:calendar#update` — as: handler
+- provenance: inferred

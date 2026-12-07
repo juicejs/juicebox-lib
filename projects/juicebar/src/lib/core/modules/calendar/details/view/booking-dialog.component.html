@@ -1,0 +1,37 @@
+<app-dialog-title>{{ 'booking' | translate }}</app-dialog-title>
+
+<app-dialog-content>
+  <div class="booking-fields">
+    <app-form-field appearance="outline">
+      <app-label>{{ 'name' | translate }}:</app-label>
+      <input appInput type="text" name="name" readonly [value]="title" [placeholder]="'name' | translate" />
+    </app-form-field>
+    <app-form-field appearance="outline">
+      <app-label>{{ 'start' | translate }}:</app-label>
+      <input appInput type="text" name="start" readonly [value]="start" [placeholder]="'start' | translate" />
+    </app-form-field>
+    <app-form-field appearance="outline">
+      <app-label>{{ 'end' | translate }}:</app-label>
+      <input appInput type="text" name="end" readonly [value]="end" [placeholder]="'end' | translate" />
+    </app-form-field>
+    @if (description || customerId) {
+      <div class="booking-description">
+        @if (description) {
+          <app-form-field appearance="outline">
+            <app-label>{{ 'description' | translate }}:</app-label>
+            <input appInput type="text" name="description" readonly [value]="description" [placeholder]="'description' | translate" />
+          </app-form-field>
+        }
+        @if (customerId) {
+          <button app-button appearance="raised" color="primary" type="button" class="open-customer" (click)="openCustomer()">
+            {{ 'open_customer' | translate }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+</app-dialog-content>
+
+<app-dialog-actions>
+  <button app-button type="button" (click)="close()">{{ 'close' | translate }}</button>
+</app-dialog-actions>

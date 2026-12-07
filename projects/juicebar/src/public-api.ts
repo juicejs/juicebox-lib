@@ -40,9 +40,24 @@ export * from './lib/core/modules/dashboard/dashboard.providers';
 export * from './lib/core/modules/articles/articles.providers';
 export * from './lib/core/modules/offers/offers.providers';
 export * from './lib/core/modules/billboards/billboards.providers';
+export * from './lib/core/modules/calendar/calendar.providers';
 // The project's own modules (billboards, bookings …) read offers through it, as in the old juicebox
 export * from './lib/core/modules/offers/offers.service';
 export * from './lib/core/modules/offers/offers.types';
+// The project's own modules (booking schedules …) use the calendar's service, its Exceptions and Schedule tabs and its
+// booking dialog, as in the old juicebox
+export * from './lib/core/modules/calendar/calendar.service';
+export {WEEKDAYS} from './lib/core/modules/calendar/calendar.types';
+// `CalendarTime` and `CalendarException` are already the offers' booking-calendar types; the calendar module's own carry
+// a time's size and volume
+export type {
+  Booking, BookingCustomer, BookingDialogData, BookingFilterTerm, BookingPeriod, BookingListOptions, BookingsPage, BookingsQuery, Calendar,
+  CalendarEnabledPeriod, CalendarException as CalendarScheduleException, CalendarPage, CalendarTime as CalendarScheduleTime,
+  CalendarUpdate, Weekday,
+} from './lib/core/modules/calendar/calendar.types';
+export * from './lib/core/modules/calendar/details/exceptions/calendar-exceptions.component';
+export * from './lib/core/modules/calendar/details/schedule/calendar-schedule.component';
+export * from './lib/core/modules/calendar/details/view/booking-dialog.component';
 // A project's own modules add their widgets to the dashboard, as in the old juicebox
 export * from './lib/core/modules/dashboard/dashboard.service';
 // The project's own modules (offers, billboards, marketing …) read and change articles through it, as in the old juicebox
