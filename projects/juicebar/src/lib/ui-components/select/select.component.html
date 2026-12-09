@@ -87,6 +87,9 @@
           (click)="$event.stopPropagation()" />
       </div>
     }
+    @if (header(); as header) {
+      <ng-container [ngTemplateOutlet]="header.template"></ng-container>
+    }
     @if (multiple() && bulkActions()) {
       <div class="app-select-multi-actions">
         <button type="button" class="app-select-action-btn" (click)="selectAll()">Select all</button>

@@ -1,413 +1,182 @@
-import { ListingComponent } from '../../../../shared/components/listing/listing.component';
-import { Component, ChangeDetectionStrategy, signal, computed } from '@angular/core';
-import { UsersService } from '../../users.service';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { CdkTableModule } from '@angular/cdk/table';
+import { UsersService } from '../../users.service';
 import { UserTranslationPipe } from '../../i18n/user.translation';
 import { GroupsModalComponent } from '../../listing/groups-modal/groups-modal.component';
 import { DialogService } from '../../../../../ui-components';
 import { JuiceboxService } from '../../../../shared/services/Juicebox.service';
-import { FormsModule } from '@angular/forms';
 import { SHARED_IMPORTS } from '../../../../shared/shared-imports';
 import { ConfirmationDialogComponent } from '../../../../shared/components/confirmation-dialog/confirmation-dialog.component';
-import { Result } from '../../../../shared/types/Result';
-import { firstValueFrom } from 'rxjs';
 
-interface OrgNode {
-    _id: string;
+interface GroupRole {
+    role: string;
+    permissions: Record<string, boolean>;
+}
+
+/** A group the user has in the organisation shown */
+interface UserGroup {
+    key: string;
     name: string;
-    parent_id?: string;
-    ancestors?: string[];
-    children: OrgNode[];
+    roles: GroupRole[];
 }
 
-interface VisibleRow {
-    node: OrgNode;
-    level: number;
-    hasChildren: boolean;
-    expanded: boolean;
+interface GroupOption {
+    key: string;
+    name: string;
+    /** The user already has it in the organisation shown */
+    disabled: boolean;
 }
 
+interface GroupRow {
+    group: UserGroup;
+    /** What the group grants: each role with the permissions it switches on */
+    roles: Array<{ role: string; permissions: string }>;
+}
+
+/**
+ * A user's Groups tab, as in the old juicebox: the groups the user has in one of their organisations, with what each
+ * grants; a group is added from the picker and removed from its row.
+ */
 @Component({
     selector: 'app-groups-user',
     styleUrls: ['./groups-user.component.scss'],
     templateUrl: './groups-user.component.html',
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, SHARED_IMPORTS, UserTranslationPipe]
+    imports: [CdkTableModule, SHARED_IMPORTS, UserTranslationPipe]
 })
-export class GroupsUserComponent extends ListingComponent {
+export class GroupsUserComponent implements OnInit {
 
-    user: any = { groups: [] };
+    private readonly juicebox = inject(JuiceboxService);
+    private readonly userService = inject(UsersService);
+    private readonly route = inject(ActivatedRoute);
+    private readonly dialog = inject(DialogService);
+    private readonly pipe = inject(UserTranslationPipe);
+    private readonly destroyRef = inject(DestroyRef);
 
-    loading = signal<boolean>(false);
-    cascadeToChildren = signal<boolean>(false);
+    private userId = '';
 
-    searchTerm = signal<string>('');
+    protected readonly organisations = signal<Array<{ _id: string; name: string }>>([]);
+    protected readonly selectedOrganisation = signal<string>('');
+    protected readonly groups = signal<GroupOption[]>([]);
+    protected readonly selectedGroup = signal<string | null>(null);
+    protected readonly rows = signal<GroupRow[]>([]);
+    protected readonly loading = signal(false);
+    protected readonly addPromise = signal<Promise<unknown> | null>(null);
 
-    organisations = signal<any[]>([]);
-    organisationTree = signal<OrgNode[]>([]);
-    allGroups = signal<any[]>([]);
+    protected readonly displayedColumns = ['name', 'roles', 'actions'];
 
-    expandedOrgs = signal<Set<string>>(new Set());
-    selectedGroupKeys = signal<string[]>([]);
-
-    userGroupMatrix = signal<{ [orgId: string]: { [groupKey: string]: boolean } }>({});
-    originalMatrix = signal<{ [orgId: string]: { [groupKey: string]: boolean } }>({});
-
-    promiseBtn: any;
-
-    /** Groups currently displayed as columns. */
-    protected readonly filteredGroups = computed(() => {
-        const selected = this.selectedGroupKeys();
-        return this.allGroups().filter(g => selected.includes(g.key));
-    });
-
-    protected readonly isSearching = computed(() => this.searchTerm().trim().length > 0);
-
-    /** What each group grants, one "role: permissions" line per role (the old tab's roles column) */
-    protected readonly groupRoles = computed(() => {
-        const texts: Record<string, string> = {};
-        for (const group of this.allGroups()) {
-            texts[group.key] = (group.roles ?? []).map(role => {
-                const translated = this.pipe.transform(role.role);
-                const name = typeof translated === 'string' && !translated.startsWith('@') ? translated : role.role;
-                const permissions = Object.keys(role.permissions ?? {}).filter(key => role.permissions[key]).join(', ');
-                return `${name}: ${permissions}`;
-            }).join('\n');
-        }
-        return texts;
-    });
-
-    /** Flat list of orgs matching the org search. */
-    protected readonly searchResults = computed(() => {
-        const term = this.searchTerm().toLowerCase().trim();
-        if (!term) return [];
-        return this.organisations().filter(o => o.name.toLowerCase().includes(term));
-    });
-
-    /** Flat ordered list of org rows respecting expand/collapse state. */
-    protected readonly visibleRows = computed<VisibleRow[]>(() => {
-        const expanded = this.expandedOrgs();
-        const rows: VisibleRow[] = [];
-        const walk = (nodes: OrgNode[], level: number) => {
-            for (const n of nodes) {
-                const hasChildren = !!n.children && n.children.length > 0;
-                const isExpanded = expanded.has(n._id);
-                rows.push({ node: n, level, hasChildren, expanded: isExpanded });
-                if (hasChildren && isExpanded) {
-                    walk(n.children, level + 1);
-                }
-            }
-        };
-        walk(this.organisationTree(), 0);
-        return rows;
-    });
-
-    /**
-     * As in the old admin: adding a group needs groups:role update, removing one needs users:role update.
-     * The grid enforces this per cell; Save then stores whatever the user was allowed to change.
-     */
-    protected readonly canAdd = signal(false);
-    protected readonly canRemove = signal(false);
-
-    protected readonly hasChanges = computed(() => {
-        const current = this.userGroupMatrix();
-        const original = this.originalMatrix();
-        for (const orgId of Object.keys(current)) {
-            const a = current[orgId] || {};
-            const b = original[orgId] || {};
-            for (const key of Object.keys(a)) {
-                if (!!a[key] !== !!b[key]) return true;
-            }
-        }
-        return false;
-    });
-
-    constructor(
-        protected override juicebox: JuiceboxService,
-        private userService: UsersService,
-        public route: ActivatedRoute,
-        public dialog: DialogService,
-        private pipe: UserTranslationPipe,
-    ) {
-        super();
-    }
-
-    override async ngOnInit() {
-        this.canAdd.set(!!this.juicebox.hasPermission('groups:role#updated|update'));
-        this.canRemove.set(!!this.juicebox.hasPermission('users:role#updated|update'));
-        this.route.parent.params.subscribe(async (params): Promise<any> => {
+    ngOnInit() {
+        this.route.parent.params.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(async params => {
             const result = await this.userService.getUser(params['id']);
-            if (!result.success) return false;
+            if (!result.success) return;
 
-            this.user = result.payload;
-            if (!this.user.groups) this.user.groups = [];
-
-            await this.initializeMatrix(params['id']);
+            this.userId = result.payload._id;
+            await this.loadUserGroups();
         });
     }
 
-    private async getGroups() {
-        const result = await this.userService.getAllGroups();
-        if (!result.success) return [];
-        return result.payload || [];
-    }
-
-    async initializeMatrix(user_id: string): Promise<any> {
+    /** The user's groups in an organisation (their first without one), and which groups can still be added there */
+    private async loadUserGroups(organisationId?: string): Promise<void> {
         this.loading.set(true);
+        try {
+            const groupsResult = await this.userService.getAllGroups();
+            const allGroups: UserGroup[] = groupsResult.success ? groupsResult.payload ?? [] : [];
 
-        const [groups, orgsResult, userGroupsResult] = await Promise.all([
-            this.getGroups(),
-            this.juicebox.getOrganisations(user_id),
-            this.userService.getUserGroups(user_id)
-        ]);
+            const organisationsResult = await this.juicebox.getOrganisations(this.userId);
+            if (!organisationsResult.payload?.length) {
+                this.rows.set([]);
+                return;
+            }
+            this.organisations.set(organisationsResult.payload);
+            const selected = organisationId ?? organisationsResult.payload[0]._id;
+            this.selectedOrganisation.set(selected);
 
-        if (!orgsResult.payload || !orgsResult.payload.length) {
+            const userGroupsResult = await this.userService.getUserGroups(this.userId);
+            const userGroups: UserGroup[] = (userGroupsResult.success && userGroupsResult.payload?.groups?.[selected]) || [];
+
+            this.groups.set(allGroups.map(group => ({
+                key: group.key,
+                name: group.name,
+                disabled: userGroups.some(userGroup => userGroup.key === group.key)
+            })));
+            this.rows.set(userGroups.map(group => ({ group, roles: this.groupRoles(group) })));
+        } finally {
             this.loading.set(false);
-            return false;
-        }
-
-        this.organisations.set(orgsResult.payload);
-        const tree = this.buildTreeStructure(orgsResult.payload);
-        this.organisationTree.set(tree);
-
-        // Expand roots by default.
-        const expanded = new Set<string>();
-        tree.forEach(r => expanded.add(r._id));
-        this.expandedOrgs.set(expanded);
-
-        const sortedGroups = [...groups].sort((a, b) =>
-            a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
-        );
-        this.allGroups.set(sortedGroups);
-        this.selectedGroupKeys.set(sortedGroups.map(g => g.key));
-
-        const matrix: { [orgId: string]: { [key: string]: boolean } } = {};
-        const flat = this.flattenTree(tree);
-        const userGroups = userGroupsResult?.payload?.groups || {};
-
-        for (const org of flat) {
-            matrix[org._id] = {};
-            for (const g of sortedGroups) {
-                matrix[org._id][g.key] = !!(userGroups[org._id] && userGroups[org._id].some((x: any) => x.key === g.key));
-            }
-        }
-
-        this.userGroupMatrix.set(matrix);
-        this.originalMatrix.set(this.deepCloneMatrix(matrix));
-        this.loading.set(false);
-    }
-
-    toggleGroupAssignment(orgId: string, groupKey: string, isChecked: boolean) {
-        if (!this.mayChange(orgId, groupKey, isChecked)) return;
-        const next = this.deepCloneMatrix(this.userGroupMatrix());
-        if (!next[orgId]) next[orgId] = {};
-        next[orgId][groupKey] = isChecked;
-
-        if (this.cascadeToChildren()) {
-            const org = this.findOrgInTree(this.organisationTree(), orgId);
-            if (org && org.children) {
-                this.applyCascadeToChildren(next, org.children, groupKey, isChecked);
-            }
-        }
-
-        this.userGroupMatrix.set(next);
-    }
-
-    private applyCascadeToChildren(
-        matrix: { [orgId: string]: { [key: string]: boolean } },
-        children: OrgNode[],
-        groupKey: string,
-        isChecked: boolean
-    ) {
-        for (const child of children) {
-            if (!matrix[child._id]) matrix[child._id] = {};
-            if (this.mayChange(child._id, groupKey, isChecked)) matrix[child._id][groupKey] = isChecked;
-            if (child.children?.length) {
-                this.applyCascadeToChildren(matrix, child.children, groupKey, isChecked);
-            }
         }
     }
 
-    /** Setting a cell back to its saved state is always allowed; otherwise adding or removing needs its permission */
-    private mayChange(orgId: string, groupKey: string, assigned: boolean): boolean {
-        const saved = !!this.originalMatrix()[orgId]?.[groupKey];
-        if (assigned === saved) return true;
-        return assigned ? this.canAdd() : this.canRemove();
+    private groupRoles(group: UserGroup): Array<{ role: string; permissions: string }> {
+        return (group.roles ?? []).map(role => ({
+            role: role.role,
+            permissions: Object.keys(role.permissions ?? {}).filter(key => role.permissions[key]).join(', ')
+        }));
     }
 
-    /** Used by unsavedChangesGuard: grid edits are only stored on Save. */
-    hasUnsavedChanges(): boolean {
-        return this.hasChanges();
+    protected async organisationChanged(organisationId: string) {
+        this.rows.set([]);
+        await this.loadUserGroups(organisationId);
     }
 
-    async saveChanges() {
-        this.promiseBtn = (async () => {
+    protected addGroup() {
+        this.addPromise.set((async () => {
+            const groupKey = this.selectedGroup();
             try {
-                const current = this.userGroupMatrix();
-                const original = this.originalMatrix();
-
-                const additions: { orgId: string; groupKey: string }[] = [];
-                const removals: { orgId: string; groupKey: string }[] = [];
-
-                for (const orgId of Object.keys(current)) {
-                    for (const groupKey of Object.keys(current[orgId])) {
-                        const now = !!current[orgId][groupKey];
-                        const before = !!(original[orgId] && original[orgId][groupKey]);
-                        if (now === before) continue;
-                        if (now) additions.push({ orgId, groupKey });
-                        else removals.push({ orgId, groupKey });
+                const result = await this.userService.addGroupToUser(groupKey, this.userId, this.selectedOrganisation());
+                if (!result.success) {
+                    if (result.error) {
+                        const translated: string = this.pipe.transform(result.error);
+                        // Only an error the dictionary has a text for is shown
+                        if (!translated.startsWith('@')) {
+                            this.juicebox.showToast('error', this.pipe.transform('error'), translated);
+                        }
                     }
-                }
-
-                if (!additions.length && !removals.length) {
-                    this.juicebox.showToast('info', this.pipe.transform('no_changes_to_save'));
                     return;
                 }
-
-                if (removals.length && !(await this.confirmRemovals(removals))) return;
-                this.loading.set(true);
-
-                let failed: Result<unknown> | null = null;
-                try {
-                    for (const { orgId, groupKey } of additions) {
-                        const result = await this.userService.addGroupToUser(groupKey, this.user._id, orgId);
-                        if (!result?.success) failed ??= result ?? { success: false };
-                    }
-                    for (const { orgId, groupKey } of removals) {
-                        const result = await this.userService.deleteGroupFromUser(groupKey, this.user._id, orgId);
-                        if (!result?.success) failed ??= result ?? { success: false };
-                    }
-                } catch {
-                    failed ??= { success: false };
-                }
-
-                if (failed) {
-                    const translated = failed.error ? this.pipe.transform(failed.error) : '';
-                    const message = translated && !translated.startsWith('@')
-                        ? translated
-                        : failed.error || this.pipe.transform('error_adding_group_to_user');
-                    this.juicebox.showToast('error', this.pipe.transform('error'), message);
-                } else {
-                    this.juicebox.showToast('success', this.pipe.transform('success'), this.pipe.transform('successfully_updated'), { timeOut: 1000 });
-                }
-
-                // Reload so the grid shows what was actually saved, also after a partial failure
-                await this.initializeMatrix(this.user._id);
-            } finally {
-                this.loading.set(false);
+                this.juicebox.showToast('success', this.pipe.transform('success'),
+                    this.pipe.transform('successfully_added') + ' ' + groupKey, { timeOut: 1000 });
+            } catch {
+                this.juicebox.showToast('error', this.pipe.transform('error'), this.pipe.transform('error_adding_group_to_user'));
             }
-        })();
+
+            await this.loadUserGroups(this.selectedOrganisation());
+            this.selectedGroup.set(null);
+        })());
     }
 
-    private async confirmRemovals(removals: { orgId: string; groupKey: string }[]): Promise<boolean> {
-        const names = [...new Set(removals.map(({ groupKey }) =>
-            this.allGroups().find(group => group.key === groupKey)?.name ?? groupKey))];
+    protected deleteGroup(group: UserGroup) {
         const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
             disableClose: true, closeOnEscape: false,
             data: {
-                subject: `${this.pipe.transform('groups')}: ${names.join(', ')}`,
+                subject: this.pipe.transform('group') + ': ' + group.name,
                 action: this.pipe.transform('remove'),
                 destructive: true
             }
         });
-        return !!(await firstValueFrom(dialogRef.closed));
+        dialogRef.closed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(async confirmed => {
+            if (!confirmed) return;
+            const result = await this.userService.deleteGroupFromUser(group.key, this.userId, this.selectedOrganisation());
+            if (!result.success) {
+                this.juicebox.showToast('error', 'Error', result.error);
+                return;
+            }
+
+            this.juicebox.showToast('success', this.pipe.transform('success'),
+                this.pipe.transform('successfully_deleted') + ' ' + group.name, { timeOut: 1000 });
+            await this.loadUserGroups(this.selectedOrganisation());
+            this.selectedGroup.set(null);
+        });
     }
 
-    toggleNode(orgId: string) {
-        const next = new Set(this.expandedOrgs());
-        if (next.has(orgId)) next.delete(orgId);
-        else next.add(orgId);
-        this.expandedOrgs.set(next);
-    }
-
-    clearSearch() {
-        this.searchTerm.set('');
-    }
-
-    async openGroupEditor() {
+    /** The editor of the groups themselves; afterwards the tab is read again, from the user's first organisation */
+    protected openGroupEditor() {
         const dialogRef = this.dialog.open(GroupsModalComponent, {
             width: '1200px',
             maxWidth: '90vw',
             disableClose: true
         });
-        dialogRef.closed.subscribe(async () => {
-            if (this.user?._id) {
-                await this.initializeMatrix(this.user._id);
-            }
+        dialogRef.closed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+            if (this.userId) void this.loadUserGroups();
         });
-    }
-
-    private buildTreeStructure(flatOrganisations: any[]): OrgNode[] {
-        const map = new Map<string, OrgNode>();
-        const roots: OrgNode[] = [];
-
-        flatOrganisations.forEach(org => {
-            map.set(String(org._id), {
-                _id: org._id,
-                name: org.name,
-                parent_id: org.parent_id,
-                ancestors: org.ancestors || [],
-                children: []
-            });
-        });
-
-        flatOrganisations.forEach(org => {
-            const node = map.get(String(org._id));
-            if (!node) return;
-            const parentId = org.parent_id ? String(org.parent_id) : null;
-
-            if (parentId && map.has(parentId)) {
-                map.get(parentId)!.children.push(node);
-            } else if (parentId && org.ancestors?.length) {
-                const closest = org.ancestors.find((id: string) => map.has(String(id)));
-                if (closest) map.get(String(closest))!.children.push(node);
-                else roots.push(node);
-            } else {
-                roots.push(node);
-            }
-        });
-
-        const sortChildren = (nodes: OrgNode[]) => {
-            nodes.forEach(n => {
-                if (n.children.length) {
-                    n.children.sort((a, b) => a.name.localeCompare(b.name));
-                    sortChildren(n.children);
-                }
-            });
-        };
-        roots.sort((a, b) => a.name.localeCompare(b.name));
-        sortChildren(roots);
-        return roots;
-    }
-
-    private flattenTree(nodes: OrgNode[]): OrgNode[] {
-        const out: OrgNode[] = [];
-        const walk = (list: OrgNode[]) => {
-            for (const n of list) {
-                out.push(n);
-                if (n.children?.length) walk(n.children);
-            }
-        };
-        walk(nodes);
-        return out;
-    }
-
-    private findOrgInTree(nodes: OrgNode[], orgId: string): OrgNode | null {
-        for (const n of nodes) {
-            if (n._id === orgId) return n;
-            if (n.children?.length) {
-                const found = this.findOrgInTree(n.children, orgId);
-                if (found) return found;
-            }
-        }
-        return null;
-    }
-
-    private deepCloneMatrix(
-        m: { [orgId: string]: { [key: string]: boolean } }
-    ): { [orgId: string]: { [key: string]: boolean } } {
-        const out: { [orgId: string]: { [key: string]: boolean } } = {};
-        for (const k of Object.keys(m)) out[k] = { ...m[k] };
-        return out;
     }
 }

@@ -70,6 +70,9 @@
             @if (passwordForm.controls.password.touched && passwordForm.controls.password.errors?.['password']) {
               <app-error>{{ 'pass_regex_error' | translate }}</app-error>
             }
+            @if (passwordForm.controls.password.touched && passwordForm.controls.password.errors?.['passwordPolicy']; as missedRule) {
+              <app-error>{{ missedRule | passwordPolicyMessage }}</app-error>
+            }
           </app-form-field>
         </div>
 
@@ -99,7 +102,7 @@
     </app-card>
 
     <!-- Wallet Authorization -->
-    @if (user()) {
+    @if (user() && showWallet) {
       <app-card class="details-card">
         <header class="card-head">
           <div>

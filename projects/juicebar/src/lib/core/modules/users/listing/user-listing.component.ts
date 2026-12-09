@@ -18,6 +18,8 @@ import { LoginAsAnotherUserComponent } from './login-as-another-user/login-as-an
 import { FilterConfig, FilterBarComponent } from '../../../shared/components/filter-bar/filter-bar.component';
 import {SHARED_IMPORTS} from '../../../shared/shared-imports';
 import {injectListingPane, injectListingState} from '../../../shared/components/listing-pane/listing-pane';
+import {injectUsersListingSwitches, injectUsersOptions, translateTabLabel} from '../users-customization';
+import {ProperCasePipe} from '../../../shared/pipes/proper-case.pipe';
 
 /** What the listing shows, kept for coming back from a user and for the compact list next to an open user */
 interface UsersListingState {
@@ -51,7 +53,8 @@ export interface Sort {
         CompactRowDefDirective,
         HeaderDefDirective,
         RouterLink,
-        NgTemplateOutlet
+        NgTemplateOutlet,
+        ProperCasePipe
     ]
 })
 export class UserListingComponent extends ListingComponent implements OnInit, OnDestroy {
@@ -69,6 +72,18 @@ export class UserListingComponent extends ListingComponent implements OnInit, On
     protected readonly itemsPerPageSig = signal<number>(10);
     /** The header's text filters the listing comes back with, shown in their fields */
     protected typed: Record<string, string> = {};
+    /** The project shows names with capitals (UsersOptions.properCaseNames) */
+    protected readonly properCaseNames = !!injectUsersOptions().properCaseNames;
+    /** The project's own switches next to the filters, each on while its term is part of the filter */
+    private readonly projectSwitches = injectUsersListingSwitches();
+    protected readonly listingSwitches = computed(() => {
+        const filtered = new Set(this.filterSig().map(term => term.property));
+        return this.projectSwitches.map(listingSwitch => ({
+            property: listingSwitch.term.property,
+            label: translateTabLabel(this.i18n, listingSwitch.label),
+            on: filtered.has(listingSwitch.term.property),
+        }));
+    });
     protected readonly canLoginAsOther = computed(() =>
         this.juicebox.getUser().attributes?.settings?.twoFactor === 'totp'
     );
@@ -282,6 +297,15 @@ export class UserListingComponent extends ListingComponent implements OnInit, On
             await this.fetchUsers();
     }
 
+    /** A project's switch: its term joins or leaves the filter, and the list is read again */
+    async onListingSwitch(property: string, on: boolean) {
+        const listingSwitch = this.projectSwitches.find(candidate => candidate.term.property === property);
+        if (!listingSwitch) return;
+        const others = this.filterSig().filter(term => term.property !== property);
+        this.filterSig.set(on ? [...others, {language: false, fullText: true, ...listingSwitch.term}] : others);
+        await this.fetchUsers();
+    }
+
     async delete(user: User) {
         const dialogRef = this.dialog.open(ConfirmationDialogComponent, {
             disableClose: true,
@@ -299,6 +323,9 @@ export class UserListingComponent extends ListingComponent implements OnInit, On
             this.usersService.deleteUser(user._id).then(async (result) => {
                 if (result.success) {
                     this.juicebox.showToast('success', this.i18n.transform('successfully_deleted'));
+                } else if (result.error === 'not_allowed') {
+                    // The account also belongs to an organisation outside the session's scope
+                    this.juicebox.showToast('error', this.i18n.transform('account_change_not_allowed'));
                 } else {
                     this.juicebox.showToast('error', this.i18n.transform('error_while_deleting'));
                 }

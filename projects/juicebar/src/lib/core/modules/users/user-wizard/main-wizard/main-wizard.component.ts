@@ -6,6 +6,7 @@ import { UserTranslationPipe } from '../../i18n/user.translation';
 import { UsersService } from '../../users.service';
 import { JuiceboxService} from '../../../../shared/services/Juicebox.service';
 import { TraineesService } from '../../../../shared/services/trainees.service';
+import { EmailDomainsService } from '../../../../shared/services/email-domains.service';
 import { Trainee } from '../../../../shared/models/trainee.model';
 import { PromiseButtonDirective } from '../../../../shared/directives/PromiseButton';
 import { injectCustomUserTabs, injectUsersOptions } from '../../users-customization';
@@ -51,6 +52,8 @@ export class MainWizardComponent implements OnInit {
     private readonly options = injectUsersOptions();
     protected readonly showNickname = !this.options.hiddenFields?.includes('nickname');
     protected readonly createFromTrainees = !!this.options.createFromTrainees;
+    protected readonly showLegend = !!this.options.requiredFieldsLegend;
+    private readonly emailDomains = inject(EmailDomainsService);
     readonly multipleTabs = this.extraSteps.length > 0;
     private readonly tabPaths = ['main', ...this.extraSteps.map(step => step.route)];
 
@@ -87,13 +90,19 @@ export class MainWizardComponent implements OnInit {
 
         this.userForm = new FormGroup({
             entity_id: new FormControl(null),
-            salutation: new FormControl(''),
+            salutation: new FormControl(this.options.wizardPreselects ? (this.salutations?.[0]?.key ?? null) : ''),
             firstname: new FormControl('', Validators.required),
-            email: new FormControl(null, [Validators.required, Validators.email]),
+            email: new FormControl(null, [Validators.required, Validators.email, this.emailDomains.validator]),
             lastname: new FormControl('', Validators.required),
             nickname: new FormControl(''),
-            language: new FormControl(this.languages ? this.languages[0].code : '')
+            language: new FormControl(this.options.wizardPreselects
+                ? (this.juicebox.getOptions()?.default_language || this.languages?.[0]?.code || '')
+                : (this.languages ? this.languages[0].code : ''))
         });
+
+        // The backend's allowed e-mail domains, where it has any
+        await this.emailDomains.load();
+        this.userForm.controls['email'].updateValueAndValidity();
 
         if (this.createFromTrainees) {
             await this.typed();
@@ -114,14 +123,18 @@ export class MainWizardComponent implements OnInit {
             const result = await this.userService.createUser({
                 ...fields,
                 ...(entity_id ? { entity_id } : {}),
-                redirect_url: window.location.protocol + '//' + window.location.host
+                redirect_url: this.options.redirectToAdminBase
+                    ? document.baseURI
+                    : window.location.protocol + '//' + window.location.host
             });
             if (result.success) {
                 this.userForm.markAsPristine();
                 this.juicebox.showToast('success', this.i18n.transform('user_profile_created'));
                 // The listing starts afresh, as before, rather than on the page the wizard was opened from
                 this.listingState.forget('users');
-                await this.router.navigate(['/main/users']);
+                await this.router.navigate(this.options.openUserAfterCreate
+                    ? ['/main/users/details/' + result.payload._id + '/details-user']
+                    : ['/main/users']);
             } else {
                 this.juicebox.showToast('error', this.i18n.transform(result.error));
             }

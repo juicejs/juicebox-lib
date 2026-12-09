@@ -1,4 +1,5 @@
-import {Component, inject, OnInit, ChangeDetectionStrategy, signal} from '@angular/core';
+import {Component, computed, DestroyRef, inject, OnInit, ChangeDetectionStrategy, signal} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { DialogService } from '../../../../ui-components';
@@ -46,6 +47,21 @@ export class LoginComponent implements OnInit {
 
     organisation: any;
 
+    /** The backend's company logins (GET /auth/sso/providers); none on a backend without them */
+    private readonly ssoProviders = signal<Array<{ id: string, enabled?: boolean, verified_domains?: string[] }>>([]);
+    private readonly typedEmail = signal('');
+    /** The company login that signs in the typed e-mail's domain, or null: the password form stays as it is */
+    protected readonly ssoProvider = computed(() => {
+        const email = this.typedEmail().trim().toLowerCase();
+        const domain = email.includes('@') ? email.split('@').pop() : null;
+        if (!domain) return null;
+        return this.ssoProviders().find(provider => provider.enabled !== false &&
+            (provider.verified_domains || []).some(verified => verified.toLowerCase() === domain)) || null;
+    });
+    /** The one-time code a company login came back with, kept while the user picks an organisation */
+    protected readonly ssoCode = signal<string | null>(null);
+    private readonly destroyRef = inject(DestroyRef);
+
     autoLanguagePipe: AutoLanguagePipe;
     mainTranslationPipe: MainTranslationPipe;
 
@@ -76,6 +92,8 @@ export class LoginComponent implements OnInit {
             organisation_id: new FormControl(null),
             two_factor_authorisation_code: new FormControl(null)
         })
+        this.loginForm.controls['email'].valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(email => this.typedEmail.set(email || ''));
 
         // Router path -> browser URL, so apps served under a base href (e.g. /backend/) land inside the app
         this.returnUrl = this.location.prepareExternalUrl(sessionStorage.getItem('postLoginRedirect') || '/');
@@ -100,6 +118,65 @@ export class LoginComponent implements OnInit {
         this.fetchVersionData();
         this.setTitle();
 
+        void this.fetchSsoProviders();
+        // Back from a company login: ?sso_code= or ?sso_error=
+        const ssoCode = this.route.snapshot.queryParams['sso_code'];
+        const ssoError = this.route.snapshot.queryParams['sso_error'];
+        if ((ssoCode || ssoError) && !this.juicebox.isLoggedIn()) {
+            window.history.replaceState(null, '', window.location.pathname);
+            if (ssoError) this.errorMessage.set(ssoError === 'no_account' ? 'sso_no_account' : 'sso_failed');
+            else this.loginWithSso(ssoCode);
+        }
+    }
+
+    /** A backend without company logins, or one that fails here, leaves the password form exactly as it is */
+    private async fetchSsoProviders() {
+        try {
+            const response = await fetch(this.juicebox.getEndPoint() + '/auth/sso/providers');
+            const result = await response.json();
+            this.ssoProviders.set(result?.success && Array.isArray(result.payload) ? result.payload : []);
+        } catch {
+            this.ssoProviders.set([]);
+        }
+    }
+
+    /** To the identity provider; it comes back to this page with ?sso_code= or ?sso_error= */
+    startSso() {
+        const provider = this.ssoProvider();
+        if (!provider) return;
+        window.location.href = this.juicebox.getEndPoint() + '/auth/sso/login?provider=' + encodeURIComponent(provider.id);
+    }
+
+    /** Swaps the one-time code for a session; a user with several organisations picks one first */
+    loginWithSso(code: string, organisationId?: string) {
+        this.ssoCode.set(code);
+        this.promiseBtn = (async () => {
+            this.errorMessage.set(null);
+            const result: any = await this.juicebox.auth('juicebox:sso', { code }, organisationId || null);
+            if (!result || !result.success) {
+                this.ssoCode.set(null);
+                this.org.set(false);
+                this.errorMessage.set('sso_failed');
+                return;
+            }
+            if (result.organisations && result.organisations.length) {
+                this.org.set(true);
+                this.selectLoginOrganisation(result.organisations);
+                return;
+            }
+            if (result.user?.attributes?.settings?.language) {
+                this.juicebox.setLanguage(result.user.attributes.settings.language)
+            }
+            const accepted = await this.showWelcomeDialogue(result.welcomeMessageKey);
+            if (accepted) document.location.replace(this.returnUrl);
+        })();
+    }
+
+    /** The organisations to pick from, starting on the user's default one where the backend names it, else the first */
+    private selectLoginOrganisation(organisations: Array<{ _id: string, name: string, isDefault?: boolean }>) {
+        this.organisations.set([...organisations]);
+        this.organisation = (organisations.find(organisation => organisation.isDefault) || organisations[0])._id;
+        this.loginForm.patchValue({ organisation_id: this.organisation });
     }
 
     private setTitle() {
@@ -158,9 +235,7 @@ export class LoginComponent implements OnInit {
 
             if (result.organisations && result.organisations.length) {
                 this.org.set(true);
-                this.organisations.set([...result.organisations]);
-                this.organisation = this.organisations()[0]._id;
-                this.loginForm.patchValue({ organisation_id: this.organisation });
+                this.selectLoginOrganisation(result.organisations);
             } else if (result.twoFactor && result.twoFactor.strategy && result.twoFactor.timestamp) {
                 //Open field to confirm two factor auth
                 this.twoFactorAuthTimestamp.set(result.twoFactor.timestamp);
@@ -184,6 +259,12 @@ export class LoginComponent implements OnInit {
     }
 
     loginWithOrg() {
+        const ssoCode = this.ssoCode();
+        if (ssoCode) {
+            if (this.loginForm.value.organisation_id) this.loginWithSso(ssoCode, this.loginForm.value.organisation_id);
+            return;
+        }
+
         this.loginForm.markAllAsTouched();
         if (!this.loginForm.value.email || !this.loginForm.value.password || !this.loginForm.value.organisation_id) {
             this.errorMessage.set('fields_required');

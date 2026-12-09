@@ -1,4 +1,16 @@
 export const globalDictionary = {
+  "set_password_welcome": {
+    "en_GB": "Welcome. Please set a password for your account.",
+    "de_DE": "Willkommen. Bitte legen Sie ein Passwort für Ihren Zugang fest."
+  },
+  "invalid_activation_link": {
+    "en_GB": "This activation link is no longer valid. Please ask your administrator for a new one.",
+    "de_DE": "Dieser Aktivierungslink ist nicht mehr gültig. Bitte fordern Sie einen neuen bei Ihrem Administrator an."
+  },
+  "sso_required": {
+    "en_GB": "This account signs in with your company account. Please use the company login.",
+    "de_DE": "Dieses Konto meldet sich über Ihr Firmenkonto an. Bitte nutzen Sie den Firmen-Login."
+  },
   "users": {
     "en_GB": "Users",
     "de_DE": "Benutzer",

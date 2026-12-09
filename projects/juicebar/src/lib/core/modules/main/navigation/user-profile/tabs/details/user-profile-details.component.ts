@@ -8,6 +8,9 @@ import { ConfirmationDialogComponent } from '../../../../../../shared/components
 import { TotpTwoFaModalComponent, TotpDialogData } from '../../components/totp-two-fa-modal/totp-two-fa-modal.component';
 import { MainTranslationPipe } from '../../../../i18n/main.translation';
 import { SHARED_IMPORTS } from '../../../../../../shared/shared-imports';
+import { BASE_APP_CONFIG } from '../../../../../../../config/base-app.config';
+import { PasswordPolicyService } from '../../../../../../shared/password-policy/password-policy.service';
+import { PasswordPolicyMessagePipe } from '../../../../../../shared/password-policy/password-policy-message.pipe';
 
 interface IUserSettings {
   language?: string;
@@ -31,13 +34,15 @@ function passwordMatchValidator(group: AbstractControl): ValidationErrors | null
   templateUrl: './user-profile-details.component.html',
   styleUrls: ['./user-profile-details.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, SHARED_IMPORTS, MainTranslationPipe]
+  imports: [ReactiveFormsModule, SHARED_IMPORTS, MainTranslationPipe, PasswordPolicyMessagePipe]
 })
 export class UserProfileDetailsComponent implements OnInit {
   private juicebox = inject(JuiceboxService);
   private helper = inject(HelperService);
   private usersService = inject(UsersService);
   private dialog = inject(DialogService);
+  private passwordPolicy = inject(PasswordPolicyService);
+  protected readonly showWallet = !inject(BASE_APP_CONFIG, { optional: true })?.hideWalletAuthorization;
   private i18n = new MainTranslationPipe(this.juicebox);
 
   protected readonly user = signal<any>(null);
@@ -71,6 +76,8 @@ export class UserProfileDetailsComponent implements OnInit {
   ngOnInit() {
     const u = this.juicebox.getUser();
     this.user.set(u);
+    // A project with the backend's password rules (BaseAppConfig.passwordPolicy)
+    void this.passwordPolicy.apply(this.passwordForm.controls.password, this.passwordForm.controls.repeatPassword);
 
     const settings: IUserSettings = u?.attributes?.settings ?? {};
 

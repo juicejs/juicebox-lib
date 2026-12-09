@@ -112,11 +112,29 @@ export class RolesUserComponent implements OnInit {
     private async getUserRoles() {
         const orgId = this.selectedOrganisation();
         this.user.roles = this.user.roles[orgId] ? this.user.roles[orgId] : [];
+
+        // Where the backend knows each role's origin, the rows carry it (`source`, `groupBaseline`, `deviations`)
+        // and the table shows it; a backend without that answer shows the roles alone
+        const withOrigin = await this.rolesWithOrigin(orgId);
+        if (withOrigin) {
+            this.rows.set(withOrigin);
+            return;
+        }
+
         this.rows.set([...(this.user.roles.sort((a,b) => {
             if (a.role < b.role) return -1;
             if (a.role > b.role) return 1;
             return 0;
         }))]);
+    }
+
+    private async rolesWithOrigin(organisationId: string): Promise<any[] | null> {
+        try {
+            const result = await this.userService.getUserRolesWithProvenance(this.userId, organisationId);
+            return result?.success && Array.isArray(result.payload) ? [...result.payload] : null;
+        } catch {
+            return null;
+        }
     }
 
     private async getAvailableRoles(): Promise<any> {
@@ -209,6 +227,19 @@ export class RolesUserComponent implements OnInit {
         });
     }
 
+    /** Sets a role the user changed back to what their group gives */
+    resetToGroup(row: { role: string }) {
+        this.promiseBtn = (async () => {
+            const result = await this.userService.resetRole(this.user._id, row.role, this.selectedOrganisation());
+            if (!result || !result.success) {
+                this.juicebox.showToast("error", "Error", this.i18n.transform('role_reset_failed'));
+                return;
+            }
+            this.juicebox.showToast("success", "Success", this.i18n.transform('role_reset'), { timeOut: 1000 });
+            await this.getUserData();
+        })();
+    }
+
     async toggleVisibility(role: string, visible: boolean, permissions: { [key: string]: boolean }) {
         permissions["juicebox:visible"] = visible;
         this.rows.set([...this.rows()]);
@@ -224,6 +255,8 @@ export class RolesUserComponent implements OnInit {
         }
 
         this.juicebox.showToast("success", "Success");
+        // What differs from the group changed with the permission
+        if (this.rows().some(row => row.source)) await this.getUserData();
     }
 
     async organisationChanged(event) {

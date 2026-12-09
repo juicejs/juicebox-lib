@@ -7,6 +7,9 @@
                     <div class="card-sub">{{ 'basic_identity_and_locale' | translate }}</div>
                 </div>
             </header>
+            @if (showLegend) {
+                <p class="required-fields-legend"><span aria-hidden="true">*</span> {{ 'indicates_required_field' | translate }}</p>
+            }
             <form class="card-body" [formGroup]="userForm">
                 <div class="field-row">
                     <div class="field">
@@ -88,6 +91,8 @@
                             }
                             @if (userForm.controls['email'].touched && userForm.controls['email'].errors?.['email']) {
                                 <app-error>{{ 'invalid_email' | translate }}</app-error>
+                            } @else if (userForm.controls['email'].touched && userForm.controls['email'].errors?.['emailDomain']) {
+                                <app-error>{{ 'email_domain_not_allowed' | translate }}</app-error>
                             }
                         </app-form-field>
                     </div>
@@ -103,6 +108,8 @@
                             }
                             @if (userForm.controls['email'].touched && userForm.controls['email'].errors?.['email']) {
                                 <app-error>{{ 'invalid_email' | translate }}</app-error>
+                            } @else if (userForm.controls['email'].touched && userForm.controls['email'].errors?.['emailDomain']) {
+                                <app-error>{{ 'email_domain_not_allowed' | translate }}</app-error>
                             }
                         </app-form-field>
                         <div class="field-hint">{{ 'used_for_signin_and_notifications' | translate }}</div>

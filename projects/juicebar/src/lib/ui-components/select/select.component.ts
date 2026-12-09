@@ -1,8 +1,9 @@
 import {
   Component, ChangeDetectionStrategy, ViewEncapsulation, input, output, model, signal,
-  contentChildren, computed, ElementRef, inject, AfterContentInit, OnDestroy,
-  forwardRef, linkedSignal, DOCUMENT, afterRenderEffect, viewChild
+  contentChildren, contentChild, computed, ElementRef, inject, AfterContentInit, OnDestroy,
+  forwardRef, linkedSignal, DOCUMENT, afterRenderEffect, viewChild, Directive, TemplateRef
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { FormsModule, NG_VALUE_ACCESSOR, ControlValueAccessor } from '@angular/forms';
 import { FormFieldComponent } from '../form-field/form-field.component';
@@ -41,13 +42,23 @@ export class OptionComponent {
   }
 }
 
+/**
+ * A project's own content above a select's options, as ng-select's header template was:
+ * `<ng-template appSelectHeader>…</ng-template>` inside the `app-select`. Two buttons that look like the
+ * select's own "Select all" / "Clear all" use the classes `app-select-multi-actions` and `app-select-action-btn`.
+ */
+@Directive({ selector: 'ng-template[appSelectHeader]' })
+export class SelectHeaderDirective {
+  readonly template = inject(TemplateRef);
+}
+
 @Component({
   selector: 'app-select',
   templateUrl: './select.component.html',
   styleUrls: ['./select.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  imports: [OverlayModule, FormsModule],
+  imports: [OverlayModule, FormsModule, NgTemplateOutlet],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -76,6 +87,8 @@ export class SelectComponent implements AfterContentInit, OnDestroy, ControlValu
   clearLabel = input<string>('Clear');
   /** "Select all" and "Clear all" above a multiple select's options; `false` leaves them out (ng-select had none) */
   bulkActions = input<boolean>(true);
+  /** The project's own content above the options (`<ng-template appSelectHeader>`) */
+  protected readonly header = contentChild(SelectHeaderDirective);
 
   selectionChange = output<{ value: any }>();
   /** The text typed in the search field ('' when it is cleared) */

@@ -98,6 +98,9 @@ export * from './lib/core/modules/users/listing/create-vendor/create-vendor.comp
 export * from './lib/core/shared/services/configuration.service';
 // Projects add their own users-listing buttons with UsersService.addCustomActionButton
 export * from './lib/core/modules/users/users.service';
+// For a project's own users tabs (componentOverrides): the module's texts and the editor of the groups themselves
+export * from './lib/core/modules/users/i18n/user.translation';
+export * from './lib/core/modules/users/listing/groups-modal/groups-modal.component';
 // Other modules link locations (trainings, offers, events, …) with the old LocationsService
 export * from './lib/core/modules/locations/locations.service';
 export * from './lib/core/modules/locations/locations.types';
@@ -108,9 +111,15 @@ export * from './lib/core/modules/categories/categories.types';
 // Guards: projects put `canDeactivate: [unsavedChangesGuard]` on their own routes, as with the old UnsavedChangesGuard
 export * from './lib/core/shared/guards/unsaved-changes.guard';
 
+// The backend's password rules (BaseAppConfig.passwordPolicy), for a project's own password fields
+export * from './lib/core/shared/password-policy/password-policy';
+export * from './lib/core/shared/password-policy/password-policy.service';
+export * from './lib/core/shared/password-policy/password-policy-message.pipe';
+
 // Pipes
 export * from './lib/core/shared/i18n/shared-translation.pipe';
 export * from './lib/core/shared/pipes/time-ago.pipe';
+export * from './lib/core/shared/pipes/proper-case.pipe';
 export * from './lib/core/modules/main/i18n/main.translation';
 
 
@@ -133,6 +142,7 @@ export * from './lib/core/shared/services/Juicebox.service';
 export * from './lib/core/shared/services/sidebar.service';
 export * from './lib/core/shared/services/brand.service';
 export * from './lib/core/shared/services/helper.service';
+export * from './lib/core/shared/services/email-domains.service';
 export * from './lib/core/shared/services/CustomDatepickerI18n';
 export * from './lib/core/shared/services/juice.service';
 

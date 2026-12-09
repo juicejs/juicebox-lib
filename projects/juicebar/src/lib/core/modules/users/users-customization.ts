@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { USERS_CUSTOMIZATION, UsersOptions } from '../../../config/base-app.config';
+import { USERS_CUSTOMIZATION, UsersListingSwitch, UsersOptions } from '../../../config/base-app.config';
 import { CustomTab, getCustomTabs } from '../../../config/route-customization';
 import { JuiceboxService } from '../../shared/services/Juicebox.service';
 import { UserTranslationPipe } from './i18n/user.translation';
@@ -22,7 +22,17 @@ export function translateTabLabel(pipe: UserTranslationPipe, label: string): str
   return typeof translated === 'string' && !translated.startsWith('@') ? translated : label;
 }
 
-/** The project's users options (provideUsers({ options })). Call in an injection context. */
+/**
+ * The project's users options (provideUsers({ options })); options given as a function are worked out now.
+ * Call in an injection context.
+ */
 export function injectUsersOptions(): UsersOptions {
-  return inject(USERS_CUSTOMIZATION, { optional: true })?.options ?? {};
+  const options = inject(USERS_CUSTOMIZATION, { optional: true })?.options;
+  return (typeof options === 'function' ? options() : options) ?? {};
+}
+
+/** The switches the project adds to the users list that this user has (provideUsers({ listingSwitches })). Call in an injection context. */
+export function injectUsersListingSwitches(): UsersListingSwitch[] {
+  const switches = inject(USERS_CUSTOMIZATION, { optional: true })?.listingSwitches ?? [];
+  return switches.filter(listingSwitch => !listingSwitch.visible || listingSwitch.visible());
 }

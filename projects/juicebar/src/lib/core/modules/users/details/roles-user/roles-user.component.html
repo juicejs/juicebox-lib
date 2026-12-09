@@ -71,6 +71,11 @@
                     <th cdk-header-cell *cdkHeaderCellDef>{{ 'name' | translate }}</th>
                     <td cdk-cell *cdkCellDef="let row">
                         <div class="row-name">{{ row.role | translate }}</div>
+                        @if (row.source === 'user') {
+                            <span class="role-source source-user">{{ 'user_defined' | translate }}</span>
+                        } @else if (row.source === 'group') {
+                            <span class="role-source source-group">{{ 'follows_group' | translate }}</span>
+                        }
                     </td>
                 </ng-container>
 
@@ -95,24 +100,61 @@
                                     [(checked)]="row.permissions[permission.key]"
                                     [hasPermissions]="'users:role#updated|update'"
                                     (change)="togglePermission(row.role, row.permissions)"
+                                    [class.permission-deviates]="row.groupBaseline && !!row.permissions[permission.key] !== !!row.groupBaseline[permission.key]"
                                     class="permission-chip">
-                                    {{ permission.key }}
+                                    {{ permission.key === 'mine-only' ? ('mine-only' | translate) : permission.key }}
                                 </app-checkbox>
                             }
                         </div>
+                        @if (row.source === 'user' && row.deviations?.length) {
+                            <table class="role-deviations">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">{{ 'permissions' | translate }}</th>
+                                        <th scope="col">{{ 'group_value' | translate }}</th>
+                                        <th scope="col">{{ 'user_value' | translate }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (deviation of row.deviations; track deviation.permission) {
+                                        <tr>
+                                            <td>{{ deviation.permission }}</td>
+                                            <td [class.deviation-yes]="deviation.groupValue" [class.deviation-no]="!deviation.groupValue">
+                                                {{ (deviation.groupValue ? 'yes' : 'no') | translate }}
+                                            </td>
+                                            <td [class.deviation-yes]="deviation.userValue" [class.deviation-no]="!deviation.userValue">
+                                                {{ (deviation.userValue ? 'yes' : 'no') | translate }}
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
                     </td>
                 </ng-container>
 
                 <ng-container cdkColumnDef="actions">
                     <th cdk-header-cell *cdkHeaderCellDef class="col-actions">{{ 'actions' | translate }}</th>
                     <td cdk-cell *cdkCellDef="let row" class="col-actions">
-                        <button [attr.aria-label]="'remove' | translate" app-button
-                                appearance="icon"
-                                [hasPermissions]="'users:role#updated|update'"
-                                [title]="'remove' | translate"
-                                (click)="removeRole(row); $event.stopPropagation();">
-                            <app-icon [icon]="'delete'"></app-icon>
-                        </button>
+                        @if (row.source === 'user' && row.groupBaseline) {
+                            <button [attr.aria-label]="'reset_to_group' | translate" app-button
+                                    appearance="icon"
+                                    [hasPermissions]="'users:role#updated|update'"
+                                    [title]="'reset_to_group' | translate"
+                                    (click)="resetToGroup(row); $event.stopPropagation();">
+                                <app-icon [icon]="'undo'"></app-icon>
+                            </button>
+                        }
+                        <!-- A role a group gives is not removed here -->
+                        @if (!row.groupBaseline) {
+                            <button [attr.aria-label]="'remove' | translate" app-button
+                                    appearance="icon"
+                                    [hasPermissions]="'users:role#updated|update'"
+                                    [title]="'remove' | translate"
+                                    (click)="removeRole(row); $event.stopPropagation();">
+                                <app-icon [icon]="'delete'"></app-icon>
+                            </button>
+                        }
                     </td>
                 </ng-container>
 

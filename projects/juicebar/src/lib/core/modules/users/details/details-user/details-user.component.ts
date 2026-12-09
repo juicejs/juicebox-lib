@@ -10,6 +10,10 @@ import { ConfirmationDialogComponent} from '../../../../shared/components/confir
 import { DialogService } from '../../../../../ui-components';
 import { SHARED_IMPORTS } from '../../../../shared/shared-imports';
 import { injectUsersOptions } from '../../users-customization';
+import { BASE_APP_CONFIG } from '../../../../../config/base-app.config';
+import { EmailDomainsService } from '../../../../shared/services/email-domains.service';
+import { PasswordPolicyService } from '../../../../shared/password-policy/password-policy.service';
+import { PasswordPolicyMessagePipe } from '../../../../shared/password-policy/password-policy-message.pipe';
 
 @Component({
     selector: 'app-details-user',
@@ -19,7 +23,8 @@ import { injectUsersOptions } from '../../users-customization';
     imports: [
     ReactiveFormsModule,
     SHARED_IMPORTS,
-    UserTranslationPipe
+    UserTranslationPipe,
+    PasswordPolicyMessagePipe
 ]
 })
 export class DetailsUserComponent implements OnInit {
@@ -37,6 +42,9 @@ export class DetailsUserComponent implements OnInit {
     protected readonly showDepartment = !this.options.hiddenFields?.includes('department');
     protected readonly readonlyEmail = !!this.options.readonlyFields?.includes('email');
     protected readonly showPassword = !this.options.hidePassword;
+    protected readonly showLegend = !!this.options.requiredFieldsLegend;
+    protected readonly showWallet = !inject(BASE_APP_CONFIG, { optional: true })?.hideWalletAuthorization;
+    private readonly setAdminSeparately = !!this.options.setAdminSeparately;
     protected readonly languages = signal<any[]>([]);
 
     private static passwordValidatorRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d@$!%*#?&:{}<>+-_()|~]{8,64}$/;
@@ -50,6 +58,8 @@ export class DetailsUserComponent implements OnInit {
     /** Permissions don't change within a session, so they're read once */
     protected readonly isSuperAdmin = !!this.juicebox.hasPermission('users:role#super-admin');
     private userPipe = inject(UserTranslationPipe);
+    private passwordPolicy = inject(PasswordPolicyService);
+    private emailDomains = inject(EmailDomainsService);
 
     private static customPassword(control: AbstractControl): ValidationErrors | null {
         const regex = DetailsUserComponent.passwordValidatorRegex;
@@ -63,12 +73,14 @@ export class DetailsUserComponent implements OnInit {
 
         this.user.set(userData);
         this.walletCtrl.setValue(userData.wallet ?? '');
+        // The backend's allowed e-mail domains, where it has any
+        await this.emailDomains.load();
 
         this.userForm.set(new FormGroup({
             salutation: new FormControl(userData.salutation ?? null),
             firstname: new FormControl(userData.firstname ?? null, Validators.required),
             lastname: new FormControl(userData.lastname ?? null, Validators.required),
-            email: new FormControl(userData.email ?? null, [Validators.email, Validators.required]),
+            email: new FormControl(userData.email ?? null, [Validators.email, Validators.required, this.emailDomains.validator]),
             nickname: new FormControl(userData.nickname ?? null, Validators.nullValidator),
             department: new FormControl(userData.department ?? null),
             language: new FormControl(userData.attributes?.settings?.language ?? null),
@@ -80,6 +92,8 @@ export class DetailsUserComponent implements OnInit {
             password: new FormControl('', [Validators.required, DetailsUserComponent.customPassword]),
             repeatPassword: new FormControl('', [Validators.required, DetailsUserComponent.customPassword])
         }, CustomValidators.passwordMatch));
+        // A project with the backend's password rules (BaseAppConfig.passwordPolicy)
+        void this.passwordPolicy.apply(this.passwordForm().controls['password'], this.passwordForm().controls['repeatPassword']);
 
         this.languages.set(this.juicebox.getOptions()?.languages.map(l => ({
             code: l.code,
@@ -95,13 +109,22 @@ export class DetailsUserComponent implements OnInit {
         if (form.invalid) return;
 
         this.updatePromise.set((async () => {
-            const result = await this.userService.updateUser(this.user()._id, form.value);
-            if (result.success) {
-                form.markAsPristine();
-                this.juicebox.showToast('success', this.userPipe.transform('user_profile_updated'));
-            } else {
-                this.juicebox.showToast('error', this.userPipe.transform(result.error));
+            // Where the admin flag has its own call, updateUser goes without it
+            const { admin, ...withoutAdmin } = form.value;
+            const result = await this.userService.updateUser(this.user()._id, this.setAdminSeparately ? withoutAdmin : form.value);
+            if (!result.success) {
+                this.juicebox.showToast('error', this.accountChangeError(result.error));
+                return;
             }
+            if (this.setAdminSeparately && form.get('admin')?.dirty) {
+                const adminResult = await this.userService.setAdmin(this.user()._id, !!admin);
+                if (!adminResult?.success) {
+                    this.juicebox.showToast('error', this.userPipe.transform(adminResult?.error));
+                    return;
+                }
+            }
+            form.markAsPristine();
+            this.juicebox.showToast('success', this.userPipe.transform('user_profile_updated'));
         })());
     }
 
@@ -121,9 +144,17 @@ export class DetailsUserComponent implements OnInit {
                 return;
             }
             if (!result.success && result.error) {
-                this.juicebox.showToast('error', this.userPipe.transform(result.error));
+                this.juicebox.showToast('error', this.accountChangeError(result.error));
             }
         })());
+    }
+
+    /**
+     * A backend answers a profile or password change with `not_allowed` when the account also belongs to an
+     * organisation outside the session's scope; that gets its own text. Any other error is its own key.
+     */
+    private accountChangeError(error: string): string {
+        return this.userPipe.transform(error === 'not_allowed' ? 'account_change_not_allowed' : error);
     }
 
     generateRandomPassword() {

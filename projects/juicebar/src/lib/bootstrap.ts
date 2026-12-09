@@ -129,6 +129,12 @@ function generateRoutes(modules: ModuleConfig[], mainRoutes?: ModuleConfig[], fe
         import('./core/modules/main/login/reset-password/reset-password.component').then(m => m.ResetPasswordComponent),
     },
     {
+      // Target of the link in an invitation mail, where a backend invites users this way: the invited user sets a password
+      path: 'set-password/:hash',
+      loadComponent: () =>
+        import('./core/modules/main/login/set-password/set-password.component').then(m => m.SetPasswordComponent),
+    },
+    {
       path: '',
       redirectTo: 'main',
       pathMatch: 'full' as const,

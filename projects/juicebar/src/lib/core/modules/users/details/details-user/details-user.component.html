@@ -1,3 +1,6 @@
+@if (showLegend) {
+    <p class="required-fields-legend"><span aria-hidden="true">*</span> {{ 'indicates_required_field' | translate }}</p>
+}
 <div class="details-page">
     <!-- Left column: Profile -->
     @if (userForm(); as form) {
@@ -85,6 +88,8 @@
                         }
                         @if (form.controls['email'].touched && form.controls['email'].errors?.['email']) {
                             <app-error>{{ 'invalid_email' | translate }}</app-error>
+                        } @else if (form.controls['email'].touched && form.controls['email'].errors?.['emailDomain']) {
+                            <app-error>{{ 'email_domain_not_allowed' | translate }}</app-error>
                         }
                     </app-form-field>
                     <div class="field-hint">{{ 'used_for_signin_and_notifications' | translate }}</div>
@@ -168,6 +173,9 @@
                             @if (pwForm.controls['password'].errors.password) {
                                 <app-error>{{ 'pass_regex_error' | translate }}</app-error>
                             }
+                            @if (pwForm.controls['password'].errors.passwordPolicy; as missedRule) {
+                                <app-error>{{ missedRule | passwordPolicyMessage }}</app-error>
+                            }
                         }
 
                         @if (pwForm.errors?.['mismatch'] && pwForm.controls['repeatPassword'].touched) {
@@ -222,7 +230,7 @@
                 </app-card>
             }
 
-            @if (user()) {
+            @if (user() && showWallet) {
                 <app-card class="details-card" [hasPermissions]="'users:role#admin'">
                     <header class="card-head">
                         <div>

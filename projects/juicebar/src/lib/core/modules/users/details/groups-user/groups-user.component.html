@@ -1,44 +1,44 @@
 <div class="groups-user">
 
-    <!-- Toolbar -->
     <div class="groups-toolbar">
         <div class="toolbar-left">
-            <app-slide-toggle
-                [checked]="cascadeToChildren()"
-                (toggled)="cascadeToChildren.set($event)"
-                [disabled]="loading()">
-            </app-slide-toggle>
-            <label class="cascade-label" (click)="cascadeToChildren.set(!cascadeToChildren())">
-                {{ 'auto_assign_to_child_organisations' | translate }}
-            </label>
-        </div>
+            <div class="tool-label">{{ 'organisation' | translate }}</div>
 
-        <div class="toolbar-right">
-            <div class="visible-groups">
-                <app-form-field appearance="outline" class="groups-picker">
-                    <app-select [value]="selectedGroupKeys()"
-                                (selectionChange)="selectedGroupKeys.set($event.value)"
-                                [multiple]="true"
-                                [searchable]="true"
-                                placeholder="{{ 'select_groups_to_show' | translate }}"
-                                searchPlaceholder="{{ 'search' | translate }}">
-                        @for (group of allGroups(); track group.key) {
-                            <app-option [value]="group.key">{{ group.name }}</app-option>
-                        }
-                    </app-select>
-                </app-form-field>
-            </div>
+            <app-form-field appearance="outline" class="org-picker">
+                <app-select [value]="selectedOrganisation()"
+                            (selectionChange)="organisationChanged($event.value)"
+                            [searchable]="true"
+                            placeholder="{{ 'organisation' | translate }}">
+                    @for (organisation of organisations(); track organisation._id) {
+                        <app-option [value]="organisation._id">{{ organisation.name }}</app-option>
+                    }
+                </app-select>
+            </app-form-field>
+
+            <app-form-field appearance="outline" class="group-picker">
+                <app-select [value]="selectedGroup()"
+                            (selectionChange)="selectedGroup.set($event.value)"
+                            [searchable]="true"
+                            [clearable]="true"
+                            placeholder="{{ 'group' | translate }}">
+                    @for (group of groups(); track group.key) {
+                        <app-option [value]="group.key" [disabled]="group.disabled">{{ group.name }}</app-option>
+                    }
+                </app-select>
+            </app-form-field>
 
             <button app-button
                     appearance="raised"
                     color="primary"
-                    [promiseBtn]="promiseBtn"
-                    [disabled]="!hasChanges() || loading()"
-                    (click)="saveChanges()">
-                <app-icon [icon]="'save'"></app-icon>
-                {{ 'save' | translate }}
+                    [promiseBtn]="addPromise()"
+                    [hasPermissions]="'groups:role#updated|update'"
+                    (click)="addGroup()">
+                <app-icon [icon]="'add'"></app-icon>
+                {{ 'add' | translate }}
             </button>
+        </div>
 
+        <div class="toolbar-right">
             <button app-button
                     appearance="stroked"
                     [hasPermissions]="'groups:role#read'"
@@ -49,116 +49,56 @@
         </div>
     </div>
 
-    <!-- Matrix table -->
-    <div class="matrix-wrap">
+    <div class="groups-table">
         @if (loading()) {
-            <div class="matrix-loading">
+            <div class="groups-loading">
                 <app-progress-spinner mode="indeterminate"></app-progress-spinner>
             </div>
         }
 
-        @if (filteredGroups().length === 0) {
-            <div class="matrix-empty">
-                <div class="matrix-empty-title">{{ 'no_groups_visible' | translate }}</div>
-                <div class="matrix-empty-text">{{ 'pick_groups_to_show' | translate }}</div>
-            </div>
+        @if (rows().length === 0) {
+            <div class="groups-empty">{{ 'no_data_to_display' | translate }}</div>
         } @else {
-            <div class="matrix-scroll">
-                <table class="matrix-table">
-                    <thead>
-                        <tr>
-                            <th class="org-col">
-                                <div class="org-search">
-                                    <app-icon [icon]="'search'"></app-icon>
-                                    <input [attr.aria-label]="'organisation' | translate" type="text"
-                                           [placeholder]="'organisation' | translate"
-                                           [ngModel]="searchTerm()"
-                                           (ngModelChange)="searchTerm.set($event)">
-                                    @if (isSearching()) {
-                                        <button [attr.aria-label]="'clear' | translate" class="org-search-clear" (click)="clearSearch()">
-                                            <app-icon [icon]="'close'"></app-icon>
-                                        </button>
-                                    }
+            <table cdk-table [dataSource]="rows()" class="data-table">
+                <ng-container cdkColumnDef="name">
+                    <th cdk-header-cell *cdkHeaderCellDef>{{ 'name' | translate }}</th>
+                    <td cdk-cell *cdkCellDef="let row">
+                        <div class="row-name">{{ row.group.name }}</div>
+                    </td>
+                </ng-container>
+
+                <ng-container cdkColumnDef="roles">
+                    <th cdk-header-cell *cdkHeaderCellDef>{{ 'roles' | translate }}</th>
+                    <td cdk-cell *cdkCellDef="let row">
+                        <div class="group-roles">
+                            @for (role of row.roles; track role.role) {
+                                <div>
+                                    <strong>{{ role.role | translate }}:</strong>
+                                    <span class="role-permissions">{{ role.permissions }}</span>
                                 </div>
-                            </th>
-                            @for (group of filteredGroups(); track group.key) {
-                                <th class="group-col">
-                                    @if (groupRoles()[group.key]; as roles) {
-                                        <div class="group-col-name" tabindex="0"
-                                             [appTooltip]="roles" [appTooltipTitle]="group.name">{{ group.name }}</div>
-                                    } @else {
-                                        <div class="group-col-name" [title]="group.name">{{ group.name }}</div>
-                                    }
-                                </th>
                             }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (isSearching()) {
-                            @for (org of searchResults(); track org._id) {
-                                <tr>
-                                    <td class="org-cell">
-                                        <div class="org-row">
-                                            <span class="bullet">•</span>
-                                            <strong>{{ org.name }}</strong>
-                                        </div>
-                                    </td>
-                                    @for (group of filteredGroups(); track group.key) {
-                                        <td class="group-cell">
-                                            <input type="checkbox"
-                                                   [checked]="!!userGroupMatrix()[org._id]?.[group.key]"
-                                                   [disabled]="!!originalMatrix()[org._id]?.[group.key] ? !canRemove() : !canAdd()"
-                                                   (change)="toggleGroupAssignment(org._id, group.key, $any($event.target).checked)">
-                                        </td>
-                                    }
-                                </tr>
-                            }
-                            @if (searchResults().length === 0) {
-                                <tr>
-                                    <td [attr.colspan]="filteredGroups().length + 1" class="empty-row">
-                                        {{ 'no_data_to_display' | translate }}
-                                    </td>
-                                </tr>
-                            }
-                        } @else {
-                            @for (row of visibleRows(); track row.node._id) {
-                                <tr>
-                                    <td class="org-cell">
-                                        <div class="org-row" [style.padding-left.px]="row.level * 20">
-                                            @if (row.hasChildren) {
-                                                <button class="chevron-btn"
-                                                        (click)="toggleNode(row.node._id)"
-                                                        [attr.aria-label]="'toggle'">
-                                                    <app-icon [icon]="row.expanded ? 'expand_more' : 'chevron_right'"></app-icon>
-                                                </button>
-                                            } @else {
-                                                <span class="bullet">•</span>
-                                            }
-                                            <strong>{{ row.node.name }}</strong>
-                                        </div>
-                                    </td>
-                                    @for (group of filteredGroups(); track group.key) {
-                                        <td class="group-cell">
-                                            <input type="checkbox"
-                                                   [checked]="!!userGroupMatrix()[row.node._id]?.[group.key]"
-                                                   [disabled]="!!originalMatrix()[row.node._id]?.[group.key] ? !canRemove() : !canAdd()"
-                                                   (change)="toggleGroupAssignment(row.node._id, group.key, $any($event.target).checked)">
-                                        </td>
-                                    }
-                                </tr>
-                            }
-                        }
-                    </tbody>
-                </table>
-            </div>
+                        </div>
+                    </td>
+                </ng-container>
+
+                <ng-container cdkColumnDef="actions">
+                    <th cdk-header-cell *cdkHeaderCellDef class="col-actions">{{ 'actions' | translate }}</th>
+                    <td cdk-cell *cdkCellDef="let row" class="col-actions">
+                        <button app-button
+                                appearance="icon"
+                                [attr.aria-label]="'delete' | translate"
+                                [title]="'delete' | translate"
+                                [hasPermissions]="'users:role#updated|update'"
+                                (click)="deleteGroup(row.group)">
+                            <app-icon [icon]="'delete'"></app-icon>
+                        </button>
+                    </td>
+                </ng-container>
+
+                <tr cdk-header-row *cdkHeaderRowDef="displayedColumns"></tr>
+                <tr cdk-row *cdkRowDef="let row; columns: displayedColumns;"></tr>
+            </table>
         }
     </div>
-
-    @if (hasChanges()) {
-        <div class="changes-hint">
-            <app-icon [icon]="'info'"></app-icon>
-            <span>{{ 'unsaved_changes_hint' | translate }}</span>
-        </div>
-    }
 
 </div>

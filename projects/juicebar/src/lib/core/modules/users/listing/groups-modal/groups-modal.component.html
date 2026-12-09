@@ -134,7 +134,7 @@
                                             [disabled]="!isGroupsSuperAdmin"
                                             (change)="updateGroupRolePermission(row)"
                                             class="perm-chip">
-                                            {{ permission.key }}
+                                            {{ permission.key === 'mine-only' ? ('mine-only' | translate) : permission.key }}
                                         </app-checkbox>
                                     }
                                 </div>

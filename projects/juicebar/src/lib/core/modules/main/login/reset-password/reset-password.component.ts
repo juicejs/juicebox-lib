@@ -9,6 +9,8 @@ import {GlobalTranslationPipe} from '../../../../i18n/global.translation';
 import {SHARED_IMPORTS} from '../../../../shared/shared-imports';
 import {ButtonComponent} from '../../../../../ui-components';
 import {ThemeService} from '../../../../shared/services/theme.service';
+import {PasswordPolicyService} from '../../../../shared/password-policy/password-policy.service';
+import {PasswordPolicyMessagePipe} from '../../../../shared/password-policy/password-policy-message.pipe';
 
 @Component({
     selector: 'app-reset-password',
@@ -19,7 +21,8 @@ import {ThemeService} from '../../../../shared/services/theme.service';
     ReactiveFormsModule,
     SHARED_IMPORTS,
     GlobalTranslationPipe,
-    ButtonComponent
+    ButtonComponent,
+    PasswordPolicyMessagePipe
 ]
 })
 export class ResetPasswordComponent implements OnInit, OnDestroy {
@@ -37,6 +40,7 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
     private helper = inject(HelperService);
     private router = inject(Router);
     private themeService = inject(ThemeService);
+    private passwordPolicy = inject(PasswordPolicyService);
 
     i18n: GlobalTranslationPipe = new GlobalTranslationPipe(this.juicebox);
 
@@ -63,6 +67,8 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
             password: new FormControl(null, [Validators.required, ResetPasswordComponent.customPassword]),
             repeatPassword: new FormControl(null, [Validators.required, ResetPasswordComponent.customPassword])
         }, CustomValidators.passwordMatch);
+        // A project with the backend's password rules (BaseAppConfig.passwordPolicy)
+        void this.passwordPolicy.apply(this.resetPasswordForm.controls['password'], this.resetPasswordForm.controls['repeatPassword']);
 
     }
 

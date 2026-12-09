@@ -740,6 +740,11 @@ export class JuiceboxService {
         return this._language;
     }
 
+    /** The project's own words for a text (`BaseAppConfig.textOverrides`); null where the lib's text stays */
+    getTextOverride(key: string, language: string): string | null {
+        return this.appConfig?.textOverrides?.(key, language) || null;
+    }
+
     getAllSystemLanguages(): Array<string> {
         const options = this.getOptions();
         if (!options || !options.languages) {

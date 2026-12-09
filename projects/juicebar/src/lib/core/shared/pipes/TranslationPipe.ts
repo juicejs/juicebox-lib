@@ -27,6 +27,11 @@ export abstract class TranslationPipe implements PipeTransform {
             else return value[Object.keys(value)[0]];
         }
 
+        // the project's own words for this text (BaseAppConfig.textOverrides)
+        const override = this.juicebox.getTextOverride?.(value, lang);
+        if (override)
+            return args && args.length ? this.includeArguments(override, args) : override;
+
         if (!this.dictionary)
             return '@' + value;
 

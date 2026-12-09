@@ -1,4 +1,28 @@
 export const sharedDictionary = {
+  "pass_min_length": {
+    "en_GB": "Password must be at least {min} characters long",
+    "de_DE": "Das Passwort muss mindestens {min} Zeichen lang sein"
+  },
+  "pass_max_length": {
+    "en_GB": "Password must be at most {max} characters long",
+    "de_DE": "Das Passwort darf höchstens {max} Zeichen lang sein"
+  },
+  "pass_requires_lowercase": {
+    "en_GB": "Password must contain a lowercase letter (a–z)",
+    "de_DE": "Das Passwort muss einen Kleinbuchstaben (a–z) enthalten"
+  },
+  "pass_requires_uppercase": {
+    "en_GB": "Password must contain an uppercase letter (A–Z)",
+    "de_DE": "Das Passwort muss einen Großbuchstaben (A–Z) enthalten"
+  },
+  "pass_requires_digit": {
+    "en_GB": "Password must contain a digit (0–9)",
+    "de_DE": "Das Passwort muss eine Ziffer (0–9) enthalten"
+  },
+  "pass_requires_special": {
+    "en_GB": "Password must contain a special character (for example , ! $ # %)",
+    "de_DE": "Das Passwort muss ein Sonderzeichen enthalten (z. B. , ! $ # %)"
+  },
   "are_you_sure": {
     "en_GB": "Are you sure you want to",
     "de_DE": "Sind Sie sicher, dass sie die",

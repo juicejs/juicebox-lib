@@ -55,7 +55,6 @@ export function buildUsersRoute(overrides?: ComponentOverride[]): Routes {
           {
             path: 'groups-user',
             loadComponent: () => import('./details/groups-user/groups-user.component').then(m => m.GroupsUserComponent),
-            canDeactivate: [unsavedChangesGuard],
           },
           {
             path: 'sidebar-user',

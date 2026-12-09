@@ -1,4 +1,56 @@
 export const usersDictionary = {
+  "mine-only": {
+    "en_GB": "Mine only",
+    "de_DE": "Nur Meine"
+  },
+  "indicates_required_field": {
+    "en_GB": "indicates a required field",
+    "de_DE": "kennzeichnet ein erforderliches Feld"
+  },
+  "email_domain_not_allowed": {
+    "en_GB": "This email domain is not allowed.",
+    "de_DE": "Diese E-Mail-Domain ist nicht zulässig."
+  },
+  "account_change_not_allowed": {
+    "en_GB": "You cannot change or delete this user: the user also belongs to an organisation outside the active organisation, or you may not manage users there. Switch to an organisation that includes all of the user's organisations, or ask an administrator.",
+    "de_DE": "Sie können diesen Benutzer nicht ändern oder löschen: Der Benutzer gehört auch einer Organisation außerhalb der aktiven Organisation an, oder Sie dürfen dort keine Benutzer verwalten. Wechseln Sie in eine Organisation, die alle Organisationen des Benutzers umfasst, oder wenden Sie sich an einen Administrator."
+  },
+  "follows_group": {
+    "en_GB": "Follows group",
+    "de_DE": "Folgt Gruppe"
+  },
+  "user_defined": {
+    "en_GB": "User-defined",
+    "de_DE": "Benutzerdefiniert"
+  },
+  "reset_to_group": {
+    "en_GB": "Reset to group",
+    "de_DE": "Auf Gruppe zurücksetzen"
+  },
+  "group_value": {
+    "en_GB": "Group",
+    "de_DE": "Gruppe"
+  },
+  "user_value": {
+    "en_GB": "User",
+    "de_DE": "Benutzer"
+  },
+  "role_reset": {
+    "en_GB": "Role reset to group",
+    "de_DE": "Rolle auf Gruppe zurückgesetzt"
+  },
+  "role_reset_failed": {
+    "en_GB": "Reset failed",
+    "de_DE": "Zurücksetzen fehlgeschlagen"
+  },
+  "yes": {
+    "en_GB": "Yes",
+    "de_DE": "Ja"
+  },
+  "no": {
+    "en_GB": "No",
+    "de_DE": "Nein"
+  },
   "channel_access_refresh_disclaimer": {
     "en_GB": "Changes you make here are applied to the User after they refresh the page",
     "de_DE": "Änderungen, die Sie hier vornehmen, sind für den Benutzer sichtbar, nachdem er die Seite aktualisiert hat."

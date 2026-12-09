@@ -2,7 +2,11 @@
 
 <!-- A user in the compact list and in the phone list: the name, and the e-mail hidden as in the table -->
 <ng-template #userRow let-row>
-  <span class="dt-list-title">{{ row.firstname }} {{ row.lastname }}</span>
+  @if (properCaseNames) {
+    <span class="dt-list-title">{{ row.firstname | properCase }} {{ row.lastname | properCase }}</span>
+  } @else {
+    <span class="dt-list-title">{{ row.firstname }} {{ row.lastname }}</span>
+  }
   <span class="dt-list-subtitle hidden-email">{{ row.email }}</span>
 </ng-template>
 
@@ -31,6 +35,11 @@
       (filterSearched)="onFilterSearched($event)"
       (filterScrolledToEnd)="onFilterScrolledToEnd($event)">
     </filter-bar>
+    @for (listingSwitch of listingSwitches(); track listingSwitch.property) {
+      <app-slide-toggle [checked]="listingSwitch.on" (toggled)="onListingSwitch(listingSwitch.property, $event)">
+        {{ listingSwitch.label }}
+      </app-slide-toggle>
+    }
   </div>
 
   <div class="w-100 p-0">
@@ -42,6 +51,7 @@
       [pageSize]="itemsPerPageSig()"
       [pageIndex]="pageSig() - 1"
       [pageSizeOptions]="[10, 20, 30, 50]"
+      [showPaginator]="count() > 0"
       [sort]="sortSig()"
       [rowsPerPageLabel]="'rows_per_page' | translate"
       (pageChange)="onPageChange($event)"
@@ -60,7 +70,7 @@
                  [placeholder]="'firstname' | translate"
                  [value]="typed['firstname'] ?? ''"
                  debounceKeyUp
-                 [debounceTime]="500"
+                 [debounceTime]="300"
                  (onEvent)="onFilter('firstname', $event.target['value'])"
                  (click)="$event.stopPropagation()"
                  (focus)="$event.stopPropagation()"
@@ -75,7 +85,7 @@
                  [placeholder]="'lastname' | translate"
                  [value]="typed['lastname'] ?? ''"
                  debounceKeyUp
-                 [debounceTime]="500"
+                 [debounceTime]="300"
                  (onEvent)="onFilter('lastname', $event.target['value'])"
                  (click)="$event.stopPropagation()"
                  (focus)="$event.stopPropagation()"
@@ -90,7 +100,7 @@
                  [placeholder]="'email' | translate"
                  [value]="typed['email'] ?? ''"
                  debounceKeyUp
-                 [debounceTime]="500"
+                 [debounceTime]="300"
                  (onEvent)="onFilter('email', $event.target['value'])"
                  (click)="$event.stopPropagation()"
                  (focus)="$event.stopPropagation()"
@@ -101,9 +111,13 @@
       <ng-template [cellDef]="'firstname'" let-row>
         <a class="dt-row-link name-cell" [routerLink]="['/main/users/details', row._id]" (click)="$event.stopPropagation()">
           <span class="name-avatar" aria-hidden="true">{{ (row.firstname?.[0] ?? '') + (row.lastname?.[0] ?? '') }}</span>
-          <span class="name-text">{{ row.firstname }}</span>
+          <span class="name-text">{{ properCaseNames ? (row.firstname | properCase) : row.firstname }}</span>
         </a>
       </ng-template>
+
+      @if (properCaseNames) {
+        <ng-template [cellDef]="'lastname'" let-row>{{ (row.lastname | properCase) ?? '-' }}</ng-template>
+      }
 
       <ng-template [cellDef]="'email'" let-row>
         <span class="hidden-email">{{row.email}}</span>

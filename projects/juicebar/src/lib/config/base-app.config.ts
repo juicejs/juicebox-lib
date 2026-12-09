@@ -56,10 +56,46 @@ export interface UsersOptions {
   hideOrganisationsTab?: boolean;
   /** The create wizard picks the email from trainees without a user profile and links the trainee */
   createFromTrainees?: boolean;
+  /** The list shows first and last names with a capital at the start of each word ("anna-maria" as "Anna-Maria") */
+  properCaseNames?: boolean;
+  /**
+   * For a backend whose `users.updateUser` leaves the admin flag alone: user details save the Admin switch with
+   * `users.setAdmin`, after the other fields, and only when it was changed.
+   */
+  setAdminSeparately?: boolean;
+  /** "* indicates a required field" above the create wizard's and the user details' forms */
+  requiredFieldsLegend?: boolean;
+  /** The create wizard starts with the first salutation and the system's default language (`default_language`) chosen */
+  wizardPreselects?: boolean;
+  /**
+   * The link in a new user's mail leads back to the admin's own address (`document.baseURI`, e.g.
+   * `https://host/backend/`) instead of the host alone: for an admin that is not served at the host's root.
+   */
+  redirectToAdminBase?: boolean;
+  /** After creating a user the wizard opens that user; without it, the list */
+  openUserAfterCreate?: boolean;
+}
+
+/**
+ * A switch a project adds to the users list's filters. While it is on, its search term is part of what the list
+ * asks the backend for, e.g. `{property: 'demo', term: 'true', fullText: true, language: false}`.
+ */
+export interface UsersListingSwitch {
+  /** A text of the users module's dictionary, or plain text */
+  label: string;
+  term: {property: string; term: string; fullText?: boolean; language?: boolean};
+  /** Only for some users: answered when the list opens, in an injection context; without it everyone has the switch */
+  visible?: () => boolean;
 }
 
 export interface UsersCustomization extends ModuleCustomization {
-  options?: UsersOptions;
+  /**
+   * The options, or a function that answers them when a users screen opens: for a project whose systems differ, e.g.
+   * by the backend's title. It runs in an injection context, after sign-in, so it can `inject(JuiceboxService)`.
+   */
+  options?: UsersOptions | (() => UsersOptions);
+  /** Switches the project adds next to the list's filters */
+  listingSwitches?: UsersListingSwitch[];
 }
 
 /** Project-specific behaviour of the exports module */
@@ -159,6 +195,13 @@ export interface SidebarCountConfig {
   refresh?: 'navigation' | 'load';
 }
 
+/**
+ * A project's own words for the lib's texts: gets a text's key (as in the dictionaries, e.g. 'occupations') and the
+ * language shown (e.g. 'de_DE') and answers the project's text, or nothing to keep the lib's. It is asked for every
+ * text of every module, the sidebar's names included, so it should only look the key up.
+ */
+export type TextOverrides = (key: string, language: string) => string | null | undefined;
+
 export interface BaseAppConfig {
   /** API used in development (`ng serve`). Production reads `url` from config.json instead. */
   apiUrl: string;
@@ -174,6 +217,16 @@ export interface BaseAppConfig {
   loginLanguage?: string;
   /** Colours, logo, login picture and favicon of this project */
   theme?: JuicebarTheme;
+  /**
+   * 'backend': the rules for a new password (user details, the profile, the reset-password page) are the backend's
+   * `users.getPasswordPolicy`, and the field names the rule a password misses. Without it the fields keep the fixed
+   * rule: 8 to 64 characters with a lower case letter, an upper case letter and a digit.
+   */
+  passwordPolicy?: 'backend';
+  /** Hides the wallet authorization (Web3 sign-in) cards on the profile and on user details, for a project without wallets */
+  hideWalletAuthorization?: boolean;
+  /** Other words for some of the lib's texts, e.g. a project that calls occupations "Tasks"; without it every text is the lib's */
+  textOverrides?: TextOverrides;
   /** A number next to the modules' names in the sidebar, answered by the project; without it the sidebar shows none */
   sidebarCount?: SidebarCountConfig;
   modules: ModuleConfig[];

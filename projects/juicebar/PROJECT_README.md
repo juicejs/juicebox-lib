@@ -87,6 +87,36 @@ Overrides, and `providers` for services the override components need. The editor
 | `hidePassword: true` | Hides the password section on user details |
 | `hideOrganisationsTab: true` | Hides the organisations tab |
 | `createFromTrainees: true` | The create wizard picks the email from trainees that have no user profile yet, and links the trainee |
+| `setAdminSeparately: true` | For a backend whose `users.updateUser` leaves the admin flag alone: user details save the Admin switch with `users.setAdmin`, when it was changed |
+| `requiredFieldsLegend: true` | "* indicates a required field" above the create wizard's and the user details' forms |
+| `wizardPreselects: true` | The create wizard starts with the first salutation and the system's default language (`default_language`) chosen |
+| `redirectToAdminBase: true` | The link in a new user's mail leads back to the admin's own address (`document.baseURI`, e.g. `https://host/backend/`) instead of the host alone |
+| `openUserAfterCreate: true` | After creating a user the wizard opens that user; without it, the list |
+| `properCaseNames: true` | The list shows first and last names with a capital at the start of each word ("anna-maria" as "Anna-Maria"); the `properCase` pipe does the same in a project's own screens |
+
+An e-mail address (create wizard, user details) is checked against the backend's allowed domains where it has any
+(its `users:allowed-email-domains` configuration; an address outside them may be approved on its own,
+`users.isEmailApproved`). A backend without that configuration allows every address.
+
+The roles tab asks the backend where each role comes from (`users.getUserRolesWithProvenance`) and shows what the
+answer has: "Follows group" or "User-defined" on a role, the permissions that differ from the group's, and "Reset to
+group" in place of Remove for a role a group gives. A backend without that answer shows the roles alone.
+
+`listingSwitches` adds the project's own switches next to the list's filters. While a switch is on, its search term
+is part of what the list asks the backend for; `visible` limits it to some users:
+
+```ts
+provideUsers({
+  listingSwitches: [{
+    label: 'Demo accounts',
+    term: { property: 'demo', term: 'true' },
+    visible: () => inject(JuiceboxService).hasPermission('users:role#super-admin'),
+  }],
+})
+```
+
+`options` may also be a function that answers them when a users screen opens, for a project whose systems differ: it
+runs after sign-in in an injection context, e.g. `options: () => ({ hidePassword: inject(JuiceboxService).getProjectTitle() === 'Intranet' })`.
 
 **Exports**
 
@@ -173,6 +203,9 @@ provideJuicebar(
     authenticator: 'juicebox:cse:user', // optional login authenticator
     privacyPolicyLink: 'https://…',     // optional; translation key or URL
     theme: { primary: '#243088' },      // optional; see Theme
+    textOverrides: (key, language) => …, // optional; see Own words
+    passwordPolicy: 'backend',          // optional; see Password rules
+    hideWalletAuthorization: true,      // optional; no wallet (Web3 sign-in) cards on the profile and user details
     sidebarCount: { … },                // optional; see Sidebar numbers
     mainRoutes: [ … ],                  // the project's modules
     modules: [],                        // pages outside the shell
@@ -199,6 +232,41 @@ theme: {
 - A user's `attributes.organisationLogo` still replaces the logo in the sidebar.
 - The files go in the project's `public/` folder, like the old `themes/<project>/images`.
 - The title comes from `config.json`'s `title` (login) and the backend's juicebox options.
+
+**Own words.** `textOverrides` gives some of the lib's texts the project's words, e.g. a project that calls
+occupations "Tasks". It gets a text's key (as in the lib's dictionaries) and the language shown, and answers the
+project's text, or nothing to keep the lib's:
+
+```ts
+const TEXTS: Record<string, Record<string, string>> = {
+  de_DE: { occupations: 'Tasks', occupation: 'Task' },
+};
+
+textOverrides: (key, language) => TEXTS[language]?.[key],
+```
+
+It is asked for every text of every module and for the modules' names in the sidebar (by sidebar id, then by label),
+so it should only look the key up. `{{name}}` places in the project's text are filled like the lib's. Without
+`textOverrides` every text is the lib's.
+
+**Password rules.** A new password (on user details, the profile and the reset-password page) must have 8 to 64
+characters with a lower case letter, an upper case letter and a digit. With `passwordPolicy: 'backend'` the rules are
+the backend's instead (`users.getPasswordPolicy`: lengths, and whether a lower case letter, an upper case letter, a
+digit or a special character is needed), every character is allowed, and the field names the rule a password misses.
+Until the backend answers, and where it has no policy, the fields ask for what they ask for without the option. A
+project's own password fields use the same rules with `PasswordPolicyService` (`apply(password, repeatPassword)`)
+and the `passwordPolicyMessage` pipe.
+
+**Signing in.** Two things the login has for a backend that offers them, and that change nothing on one that doesn't:
+
+- *Company login (SSO).* The login page asks the backend for its company logins (`GET /auth/sso/providers`). For an
+  e-mail of a login's verified domain it shows "Continue with company login" in place of the password and goes to
+  the identity provider (`/auth/sso/login`); back with `?sso_code=` it signs in (`juicebox:sso`), back with
+  `?sso_error=` it says why not.
+- *Invitation links.* `set-password/<hash>` is where an invitation mail's link leads: the invited user sets a
+  password, which activates the account (`users.isActivationHashValid`, `users.activateUser`).
+
+Where a user has several organisations, the picker at sign-in starts on the one the backend marks as their default.
 
 **Sidebar numbers.** `sidebarCount` puts a number next to the modules' names in the sidebar. The project answers it;
 the lib only shows it:

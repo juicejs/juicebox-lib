@@ -133,6 +133,33 @@ export class UsersService {
         )
     }
 
+    /** The admin flag by its own call, for a backend whose updateUser leaves it alone (UsersOptions.setAdminSeparately) */
+    setAdmin(userId: string, admin: boolean): Promise<Result> {
+        return this.juice.request(
+            'users',
+            'setAdmin',
+            [userId, admin]
+        );
+    }
+
+    /** The user's roles in an organisation, each with where it comes from; not every backend has this */
+    getUserRolesWithProvenance(userId: string, organisationId: string): Promise<Result> {
+        return this.juice.request(
+            'users',
+            'getUserRolesWithProvenance',
+            [userId, organisationId]
+        );
+    }
+
+    /** Sets a role the user changed back to what their group gives */
+    resetRole(userId: string, role: string, organisationId: string): Promise<Result> {
+        return this.juice.request(
+            'users',
+            'resetRoleToGroup',
+            [userId, role, organisationId]
+        );
+    }
+
     updatePermissions(userId: string, role: string, permissions: { [key: string]: boolean }, organisationId: string): Promise<Result> {
         return this.juice.request(
             'users',

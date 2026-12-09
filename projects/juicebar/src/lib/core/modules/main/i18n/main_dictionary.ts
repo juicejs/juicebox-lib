@@ -1,4 +1,16 @@
 export const mainDictionary = {
+  "sso_continue": {
+    "en_GB": "Continue with company login",
+    "de_DE": "Weiter mit Firmen-Login"
+  },
+  "sso_no_account": {
+    "en_GB": "There is no account for this company login yet. Please contact your administrator.",
+    "de_DE": "Für diesen Firmen-Login gibt es noch kein Konto. Bitte wenden Sie sich an Ihren Administrator."
+  },
+  "sso_failed": {
+    "en_GB": "Company login failed, please try again",
+    "de_DE": "Firmen-Login fehlgeschlagen. Bitte versuchen Sie es erneut"
+  },
   "use_next_ui": {
     "en_GB": "Beta UX/UI",
     "de_DE": "Beta UX/UI"

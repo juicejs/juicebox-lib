@@ -2,7 +2,7 @@ import {Component, signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {provideJuicebarTesting} from '../../../testing/juicebar-testing';
-import {OptionComponent, SelectComponent} from './select.component';
+import {OptionComponent, SelectComponent, SelectHeaderDirective} from './select.component';
 
 @Component({
   imports: [ReactiveFormsModule, SelectComponent, OptionComponent],
@@ -114,5 +114,50 @@ describe('SelectComponent', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.picked.value).toEqual([]);
     expect(element.querySelector('.app-select-clear')).toBeNull();
+  });
+});
+
+@Component({
+  imports: [SelectComponent, OptionComponent, SelectHeaderDirective],
+  template: `
+    <app-select [value]="picked()" (selectionChange)="picked.set($event.value)" [multiple]="true" [bulkActions]="false">
+      <ng-template appSelectHeader>
+        <div class="app-select-multi-actions">
+          <button type="button" class="app-select-action-btn pick-all" (click)="picked.set(['a', 'b'])">Take both</button>
+        </div>
+      </ng-template>
+      <app-option value="a">Hall A</app-option>
+      <app-option value="b">Hall B</app-option>
+    </app-select>
+  `,
+})
+class HeaderHostComponent {
+  picked = signal<string[]>([]);
+}
+
+describe('SelectComponent: a project\'s own header above the options', () => {
+  afterEach(() => document.querySelector('.cdk-overlay-container')?.replaceChildren());
+
+  it('shows the header in the panel, as ng-select\'s header template did, and leaves what its buttons do to the project', async () => {
+    TestBed.configureTestingModule({imports: [HeaderHostComponent], providers: provideJuicebarTesting()});
+    const fixture = TestBed.createComponent(HeaderHostComponent);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(document.querySelector('.pick-all')).toBeNull();
+    element.querySelector<HTMLButtonElement>('.app-select-trigger')!.click();
+    await fixture.whenStable();
+
+    const panel = document.querySelector<HTMLElement>('.app-select-panel')!;
+    // The project's buttons only: the select's own "Select all" / "Clear all" are switched off here
+    expect(Array.from(panel.querySelectorAll('.app-select-action-btn')).map(b => b.textContent?.trim())).toEqual(['Take both']);
+    expect(panel.querySelector('.pick-all')!.compareDocumentPosition(panel.querySelector('.app-select-options')!)
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    panel.querySelector<HTMLButtonElement>('.pick-all')!.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.picked()).toEqual(['a', 'b']);
+    expect(Array.from(element.querySelectorAll('.app-select-chip-label')).map(chip => chip.textContent?.trim())).toEqual(['Hall A', 'Hall B']);
   });
 });

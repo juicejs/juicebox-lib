@@ -6,7 +6,7 @@
     </header>
 
     <app-card-content>
-      <form id="login-form" [formGroup]="loginForm" class="login-form" (ngSubmit)="org() ? loginWithOrg() : login()">
+      <form id="login-form" [formGroup]="loginForm" class="login-form" (ngSubmit)="org() ? loginWithOrg() : (ssoProvider() ? startSso() : login())">
         <app-form-field appearance="outline" class="full-width">
           <app-label>{{ 'email' | translate }}</app-label>
           <input
@@ -20,6 +20,8 @@
           }
         </app-form-field>
 
+        <!-- An e-mail of a company login's domain, or a company login under way, has no password here -->
+        @if (!ssoProvider() && !ssoCode()) {
         <app-form-field appearance="outline" class="full-width">
           <app-label>{{ 'password' | translate }}</app-label>
           <input
@@ -32,6 +34,7 @@
             <app-error>{{ 'password_required' | translate }}</app-error>
           }
         </app-form-field>
+        }
 
         @if (org()) {
           <app-form-field appearance="outline" class="full-width">
@@ -103,7 +106,7 @@
         form="login-form"
         class="login-button"
         [promiseBtn]="promiseBtn">
-        {{ 'sign_in' | translate }}
+        {{ (ssoProvider() && !org() ? 'sso_continue' : 'sign_in') | translate }}
       </button>
 
       <!-- COMMENTED: Web3 login button disabled
@@ -124,6 +127,7 @@
       -->
     </app-card-actions>
 
+    @if (!ssoProvider() && !ssoCode()) {
     <app-card-footer class="login-footer">
       <button
         app-button
@@ -134,6 +138,7 @@
         {{ 'forgot_password' | translate }}?
       </button>
     </app-card-footer>
+    }
   </app-card>
 
   @if (version) {
